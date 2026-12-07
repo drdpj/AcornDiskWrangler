@@ -25,6 +25,7 @@
 
 #include <diskwrangler/fs/dfs/dfsvolume.h>
 #include <diskwrangler/fs/fat/fatvolume.h>
+#include <diskwrangler/fs/usage.h>
 
 using dw::fs::AttrSpec;
 using dw::fs::AttrValues;
@@ -297,6 +298,59 @@ bool AdfsVolume::parsePath(const QString &text, Path *out, QString *err) const {
     return true;
 }
 
+// ------------------------------------------------------------------------------------------------ the disc map
+
+bool AdfsVolume::usage(dw::fs::UsageSink *sink, QString *err) const {
+    using dw::fs::Use;
+    if (!m_img->isAdfs()) { *err = "not an ADFS disc"; return false; }
+    dw::device::Linear &lin = m_img->linear();
+    // Only sectors both the map and the disc have: a hybrid's map claims more than the file holds.
+    const quint32 n = quint32(qMin<quint64>(m_img->totalSectors(), m_img->fullSize() / SectorSize));
+    QVector<bool> said(int(n), false);
+    auto mark = [&](quint32 start, quint32 count, Use u, int owner) {
+        if (start >= n || count == 0) return;
+        count = qMin(count, n - start);
+        sink->mark(lin, qint64(start) * SectorSize, qint64(count) * SectorSize, u, owner, start, SectorSize);
+        for (quint32 i = start; i < start + count; ++i) said[int(i)] = true;
+    };
+    mark(0, 2, Use::Map, -1);
+    QSet<quint32> seen;
+    std::function<void(quint32, const Path &, int)> walk = [&](quint32 sector, const Path &path, int depth) {
+        if (depth > 64 || seen.contains(sector)) return;
+        seen.insert(sector);
+        mark(sector, DirSectors, Use::Directory, sink->owner(path, path.isRoot() ? QString("$") : QString()));
+        Dir d;
+        QString e;
+        if (!m_img->readDir(sector, &d, &e)) return;
+        for (const Entry &en : d.entries) {
+            const Path p = path.child(en.name());
+            if (en.isDir()) walk(en.sin, p, depth + 1);
+            else mark(en.sin, sectorsFor(en.length), Use::File, sink->owner(p));
+        }
+    };
+    walk(RootSector, Path(), 0);
+    if (m_shared) return true;                    // the hybrid: the rest is DOS Plus's
+    for (const FsMap::Run &r : m_img->fsMap().runs) {
+        if (r.start >= n) continue;
+        const quint32 len = qMin(r.len, n - r.start);
+        sink->markFree(lin, qint64(r.start) * SectorSize, qint64(len) * SectorSize, {}, -1, r.start, SectorSize);
+        for (quint32 i = r.start; i < r.start + len; ++i) said[int(i)] = true;
+    }
+    for (quint32 i = 0; i < n;) {                 // used in the map, but no file or directory has it
+        if (said[int(i)]) { ++i; continue; }
+        quint32 j = i;
+        while (j < n && !said[int(j)]) ++j;
+        sink->mark(lin, qint64(i) * SectorSize, qint64(j - i) * SectorSize, Use::Lost, -1, i, SectorSize);
+        i = j;
+    }
+    return true;
+}
+
+bool AdfsVolume::eraseDeleted(dw::fs::WipeResult *r, QString *err) {
+    if (m_shared) return true;                    // the hybrid's ADFS is never changed
+    return m_img->eraseDirSlack(&r->entries, err);
+}
+
 QString AdfsVolume::displayPath(const Path &p) const { return p.isRoot() ? QString("$") : "$." + p.parts.join('.'); }
 
 // ------------------------------------------------------------------ OpenedDisc
@@ -429,6 +483,7 @@ bool OpenedDisc::open(const QString &path, const DiskInfo &info, QString *err) {
     auto mountDos = [&](bool ok) {
         if (!ok) { m_dos->detach(); return; }
         dw::fs::Disc::Mount m("DOS", std::make_shared<dw::fat::FsVolume>(m_dos), false, QString(), "DOS");
+        m.nested = kind == DiskInfo::Adfs;        // the partition lies in $.DOS.DRIVE_C: its map replaces the file's
         m.touched = [this] { return m_img.pendingTouches(m_dos->sin(), sectorsFor(m_dos->length())); };
         m_disc.addMount(m);
     };
@@ -441,7 +496,7 @@ bool OpenedDisc::open(const QString &path, const DiskInfo &info, QString *err) {
         break;
     case DiskInfo::AdfsDosHybrid:
         m_img.setAdfsLocked(true);
-        m_disc.addMount({"ADFS", std::make_shared<AdfsVolume>(&m_img), true, "the ADFS side of a hybrid disc", "ADFS"});
+        m_disc.addMount({"ADFS", std::make_shared<AdfsVolume>(&m_img, true), true, "the ADFS side of a hybrid disc", "ADFS"});
         mountDos(m_dos->attachFormat(&m_img, 0, len, dw::fat::FmtAcorn640, &e));
         break;
     case DiskInfo::DosAcorn800:
@@ -467,7 +522,50 @@ bool OpenedDisc::open(const QString &path, const DiskInfo &info, QString *err) {
     default: break;
     }
     if (m_disc.mounts().isEmpty() && !m_window) { *err = "nothing on the disc could be read: " + e; close(); return false; }
+    m_disc.setMapLayout(mapLayout(kind));
     return true;
+}
+
+// How the disc map draws a raw file (it has no tracks of its own): an Acorn double-sided floppy by its side order's
+// tracks; DFS 10 and ADFS 16 sectors of 256 bytes a track; a PC disc by its boot sector's geometry. Sector IDs from 0
+// (Acorn's), from 1 on a PC disc. A hard disc, or
+// anything else, gets the core's own rows.
+dw::device::RawLayout OpenedDisc::mapLayout(DiskInfo::Kind kind) {
+    dw::device::RawLayout l;
+    if (m_img.containerKind() != dw::device::Kind::Raw) return l;
+    const quint64 size = m_img.fullSize();
+    const dw::device::SideOrder &so = m_img.sideLayout();
+    l.seclen = SectorSize;
+    l.firstId = kind == DiskInfo::DosPc ? 1 : 0;  // Acorn's floppies number their sectors from 0, a PC's from 1
+    if (so.doubleSided()) {
+        if (kind == DiskInfo::DosAcorn800) l.seclen = 1024;
+        l.sectrk = int(so.trackBytes / quint32(l.seclen));
+        l.cyls = int(so.cylinders);
+        l.heads = 2;
+        l.sideBySide = so.sequential;
+        return l;
+    }
+    switch (kind) {
+    case DiskInfo::Dfs: l.sectrk = 10; break;
+    case DiskInfo::Adfs: if (size <= 655360) l.sectrk = 16; break;
+    case DiskInfo::DosPc: {
+        QByteArray b;
+        QString e;
+        if (!m_img.linear().read(0, 512, &b, &e) || b.size() < 512) break;
+        const int bps = quint8(b[11]) | quint8(b[12]) << 8, spt = quint8(b[24]) | quint8(b[25]) << 8,
+                  heads = quint8(b[26]) | quint8(b[27]) << 8;
+        if (bps < 128 || spt < 1 || spt > 63 || heads < 1 || heads > 2 || size % (quint64(bps) * spt * heads)) break;
+        l.seclen = bps;
+        l.sectrk = spt;
+        l.heads = heads;
+        l.cyls = int(size / (quint64(bps) * spt * heads));
+        return l;
+    }
+    default: break;
+    }
+    if (l.sectrk == 0) return dw::device::RawLayout();
+    l.cyls = int((size + quint64(l.sectrk) * l.seclen - 1) / (quint64(l.sectrk) * l.seclen));
+    return l;
 }
 
 bool OpenedDisc::followDriveC() {
@@ -478,6 +576,7 @@ bool OpenedDisc::followDriveC() {
     if (have == (m >= 0)) return false;
     if (have) {
         dw::fs::Disc::Mount d("DOS", std::make_shared<dw::fat::FsVolume>(m_dos), false, QString(), "DOS");
+        d.nested = true;
         d.touched = [this] { return m_img.pendingTouches(m_dos->sin(), sectorsFor(m_dos->length())); };
         m_disc.addMount(d);
     } else {

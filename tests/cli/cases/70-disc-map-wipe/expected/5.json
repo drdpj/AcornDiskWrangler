@@ -1,0 +1,31 @@
+{
+    "changes": [
+        {
+            "from": null,
+            "note": "13 sector(s) filled with 00, 0 deleted entries erased",
+            "op": "wipe",
+            "path": "",
+            "vol": ""
+        }
+    ],
+    "command": "wipe",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img_m.adm",
+    "ok": true,
+    "result": {
+        "bytes": 3255,
+        "entries": 0,
+        "fill": "00",
+        "sectors": 13,
+        "skipped": [
+        ]
+    },
+    "saved": true,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": null,
+    "warnings": [
+    ]
+}

@@ -103,6 +103,15 @@ it at an existing Master 512 disc image or a DOSBOOT file.
   into that directory. **New directory** (F7) works on ADFS and DOS discs.
 * **Boot option** (Edit menu): what SHIFT+BREAK does - nothing, `*LOAD`, `*RUN` or `*EXEC !BOOT` - for ADFS discs
   and each side of a DFS disc.
+* **Disc map** (Tools menu): what every sector of the disc holds, a row per track and a square per sector - the
+  free space map, directories, files, free space (blank, or still holding old data), sectors marked used that no
+  file owns, and the deleted files a DOS partition still has. Files selected in the window are picked out on the
+  map; click a square to select its file and see that sector's details and bytes beside the map (the arrow keys move
+  on). A hard disc is drawn as a strip, each square a run of sectors, with a list of its runs under it (one row per
+  stretch of one kind and file). The DOS Plus partition on a hard disc is shown as DOS sees it. Tapes have no map.
+* **Clear unused space** (Tools menu, or the map's button): fills every free sector with one byte (E5 unless you
+  say otherwise) and erases what deleted files left in the directories, so nothing of them is left on the disc.
+  Files are never touched, nor the ADFS side of the 640K hybrid disc; the change is made when you save.
 * **Side order** (Tools menu): a double-sided image stores its sides in one of two orders. The order is detected
   when the image opens; if files look scrambled, *Read as* the other order. *Convert* rewrites the image in the
   other order, for emulators that expect it.
@@ -179,6 +188,10 @@ onto a tape under a name already there is added too; only a file identical to on
 it); `--replace` replaces the first file of that name.
 
 `acorndw new --list` lists the formats that `--format` takes.
+
+`acorndw map disc.adl` shows what each sector holds, a line per track (a hard disc, or `--runs`: a line per run of
+sectors of one kind and file); `acorndw wipe disc.adl` clears unused space
+(`--fill=00` for another byte, `--keep-deleted` to leave the directories alone).
 
 `--dry-run` does everything, including every check, and writes nothing. Use it before a `put`, `rm` or `script` on a
 disc you care about:

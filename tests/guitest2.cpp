@@ -19,6 +19,7 @@
 #include "windowhelp.h"
 #include "viewer.h"
 #include <diskwrangler/app/fileopen.h>
+#include <diskwrangler/ui/discmap.h>
 #include <diskwrangler/xfer/mime.h>
 #include <QApplication>
 #include <QTabBar>
@@ -201,6 +202,10 @@ int main(int argc,char**argv){
         CHECK(empty.tabWidget()->tabBar()->isHidden());                     // no disc: no tab (not an "ADFS" one)
         QLabel* st=nullptr; for(QLabel* l : empty.statusBar()->findChildren<QLabel*>()) if(l->text().contains("drop one here")) st=l;
         CHECK(st!=nullptr);
+        QStringList tools;                                                  // Check disc, then the disc map's two (core v1.7.0)
+        for(QAction* m : A->menuBar()->actions()) if(m->menu() && m->text()=="&Tools")
+            for(QAction* a : m->menu()->actions()) tools << (a->isSeparator()?QString("-"):a->text().remove('&'));
+        CHECK(tools.mid(0,3)==QStringList({"Check disc","Disc map...","Clear unused space..."}));
     }
 
     // ---------------------------------------------------------------- copy and paste, with the platform's keys
@@ -496,6 +501,85 @@ int main(int argc,char**argv){
         MainWindow* O=openWin(d+"/new.ssd");
         CHECK(O->atomDisc());
         O->close(); pump();
+    }
+
+    // ---------------------------------------------------------------- the disc map and Clear unused space (series map-acorn)
+    {
+        using Act=dw::ui::DiscWindow::Act;
+        auto mapOf=[](MainWindow* w)->dw::ui::DiscMapWindow*{ w->action(Act::DiscMap)->trigger(); pump(); return w->discMapWindow(); };
+        auto count=[](const dw::fs::UsageMap& m,dw::fs::Use u){ int n=0; for(const dw::fs::UsageCell& c : m.cells) if(c.use==u) ++n; return n; };
+        // every disc of the folder: the map, in the disc's own tracks (an Acorn floppy's sectors from 0, a PC's from 1)
+        struct Want { MainWindow* w; int cells, rows, firstId; } wants[]={{A,800,80,0},{B,2560,160,0},{C,1440,160,1},{F,2560,160,0},{G,800,160,0}};
+        for(const Want& x : wants){
+            dw::ui::DiscMapWindow* m=mapOf(x.w);
+            CHECK(m && m->isVisible() && x.w->action(Act::DiscMap)->isEnabled());
+            if(!m) continue;
+            printf("  map of %s: %d cells, %d rows, notes: %s\n",qPrintable(QFileInfo(x.w->document()->path()).fileName()),int(m->map().cells.size()),
+                   m->grid()->rows(),qPrintable(m->map().notes.join("; ")));
+            CHECK(m->map().cells.size()==x.cells && m->grid()->rows()==x.rows && m->map().tracks.value(0).ids.value(0)==x.firstId && m->map().notes.isEmpty());
+            CHECK(count(m->map(),dw::fs::Use::Outside)==0 && m->map().conflicts==0);
+        }
+        // the hard disc: a strip of runs; the DOS Plus partition shown as DOS's, not as the file $.DOS.DRIVE_C
+        {
+            dw::ui::DiscMapWindow* m=mapOf(D);
+            CHECK(m && m->map().synthetic && m->map().cells.size()>dw::ui::DiscMapGrid::MaxCells);
+            int dos=-1, adfs=-1;
+            for(int i=0;i<D->document()->disc().mounts().size();++i){ const QString l=D->document()->disc().mounts()[i].label; if(l=="DOS") dos=i; if(l=="ADFS") adfs=i; }
+            int asFile=0, asDos=0;
+            if(m) for(const dw::fs::UsageCell& c : m->map().cells){
+                if(c.owner>=0 && m->map().owners[c.owner].path==dw::fs::Path({"DOS","DRIVE_C"})) ++asFile;
+                if(c.mount==dos) ++asDos; }
+            printf("  hard disc: DOS mount %d (%d sectors), ADFS %d, shown as the file: %d\n",dos,asDos,adfs,asFile);
+            CHECK(dos>adfs && adfs>=0 && asDos>1000 && asFile==0);
+            // its runs listed under the strip (the owner: "an RLE type map"); a row shows its first sector
+            CHECK(m && m->runsList()->isVisibleTo(m) && m->runs().size()>100 && m->runsList()->topLevelItemCount()==m->runs().size());
+            if(m && m->runs().size()>3){ m->runsList()->setCurrentItem(m->runsList()->topLevelItem(2));
+                CHECK(m->grid()->current()==m->runs()[2].first && m->detailText().contains("$.Format")); }
+        }
+        // the ADFS L disc: a file selected in the window is picked out on the map; a click on its cell selects it
+        {
+            dw::ui::DiscMapWindow* m=B->discMapWindow();
+            QTreeWidget* t=wt::adfsTree(B);
+            QTreeWidgetItem* it=nullptr; for(QTreeWidgetItem* r : t->findItems("*",Qt::MatchWildcard|Qt::MatchRecursive)) if(!it && !r->data(0,RoleIsDir).toBool() && !r->data(0,RoleIsRoot).toBool()) it=r;
+            CHECK(it!=nullptr);
+            const QString name=it?it->text(0):QString();
+            if(it){ t->clearSelection(); t->setCurrentItem(it); it->setSelected(true); pump(); }
+            int owner=-1; for(int o : m->grid()->highlight()) owner=o;
+            CHECK(m->grid()->highlight().size()==1 && owner>=0 && m->map().owners[owner].path.name()==name);
+            int cell=-1; for(int i=0;i<m->map().cells.size() && cell<0;++i) if(m->map().cells[i].owner==owner) cell=i;
+            t->clearSelection(); pump();
+            m->showCell(cell); emit m->grid()->ownerClicked(owner); pump();
+            CHECK(B->selectedFiles().size()==1 && B->selectedFiles()[0].path.name()==name);
+            CHECK(m->detailText().contains(name) && m->detailText().contains("Sector") && m->hexText().startsWith("0000  "));
+            // cleared from the map window's own button, with no questions: free sectors E5, the map redrawn at once
+            const bool before=dw::ui::DiscWindow::autoAnswer; dw::ui::DiscWindow::autoAnswer=true;
+            QPushButton* clear=nullptr; for(QPushButton* b : m->findChildren<QPushButton*>()) if(b->text().startsWith("Clear unused")) clear=b;
+            CHECK(clear && clear->isEnabled());
+            if(clear) clear->click(); pump();
+            dw::ui::DiscWindow::autoAnswer=before;
+            int notE5=0; QString err;
+            for(int i=0;i<m->map().cells.size();++i) if(dw::fs::useIsFree(m->map().cells[i].use)){
+                QByteArray b; B->document()->disc().sectorBytes(m->map(),i,&b); if(b!=QByteArray(256,char(0xE5))) ++notE5; }
+            CHECK(B->document()->dirty() && count(m->map(),dw::fs::Use::FreeData)==0 && count(m->map(),dw::fs::Use::FreeBlank)>0 && notE5==0);
+            m->close(); pump();
+        }
+        // the hybrid: the ADFS side is read-only, so only DOS's free space is cleared, and it says so
+        {
+            dw::fs::WipeResult r; QString err;
+            CHECK(F->action(Act::ClearUnused)->isEnabled());
+            CHECK(F->clearUnusedSpace(dw::fs::WipeOptions(),&r,&err) && r.sectors>0);
+            printf("  hybrid: %d sectors, skipped: %s\n",r.sectors,qPrintable(r.skipped.join("; ")));
+            CHECK(r.skipped.size()==1 && r.skipped[0].startsWith("ADFS"));
+        }
+        // a tape: no disc map
+        {
+            QFile::copy(d+"/h.uef",d+"/map.uef");
+            MainWindow* T=openWin(d+"/map.uef");
+            CHECK(!T->action(Act::DiscMap)->isEnabled() && !T->action(Act::ClearUnused)->isEnabled());
+            T->close(); pump();
+        }
+        for(MainWindow* w : {A,C,D,F,G}) if(w->discMapWindow()) w->discMapWindow()->close();
+        pump();
     }
 
     // ---------------------------------------------------------------- save everything, check the files

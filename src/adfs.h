@@ -176,6 +176,7 @@ public:
     quint32 totalSectors() const { return m_map.total; }
     quint32 freeSectors() const { return m_map.freeSectors(); }
     quint32 largestFreeRun() const { return m_map.largestRun(); }
+    const FsMap &fsMap() const { return m_map; }   // the free space map as it is now (the disc map reads it)
 
     // Full check of the (staged) free space map and directory tree.
     Report validate() const;
@@ -219,6 +220,10 @@ public:
     bool setBootOption(int opt, QString *err);
     // Replaces name/attributes/load/exec of an entry (length, sector and seq are kept).
     bool replaceEntry(quint32 parent, const QString &oldName, const Entry &updated, QString *err);
+    // Clear unused space (core v1.7.0): zero the bytes left in every directory after its last entry (ADFS closes a
+    // directory up when a file goes, leaving the old last entry's bytes behind). Only the slots after the
+    // terminator change; a directory that can't be read is left alone. *entries counts the slots that held anything.
+    bool eraseDirSlack(int *entries, QString *err);
 
 private:
     bool openContainer(const QString &path, const dw::device::SideOrder &sides, QString *err);

@@ -123,6 +123,18 @@ files (see Build).
   the import hooks) and drops the protected flag (owner's rule; `acorndw` does the same in
   `Backend::prepareIncoming`); tape to tape keeps it. A TZX / CDT / TAP file is named and not opened. File > New
   image's "Tape (UEF)" (`NewDisc::Uef`, preset `uef`) makes an empty gzip UEF.
+- **The disc map** (series map-acorn; core v1.7.0, `core/diskwrangler/fs/usage.h`, `ui/discmap.h`): Tools > *Disc map...*
+  and *Clear unused space...* are the kit's `Act::DiscMap` / `Act::ClearUnused` (texts in `actionSpec`, placed after
+  Check disc: CP/M and FLEX Disk Wrangler put them in the same place). `AdfsVolume::usage` reports the map (sectors
+  0-1), every directory's five sectors, every file's, the free runs and what the map holds as used that nothing owns
+  (lost); `eraseDeleted` is `Image::eraseDirSlack` (the bytes after a directory's terminator: Acorn's ADFS leaves the
+  old last entry there; this program's own writes zero them). On the 640K hybrid (`AdfsVolume(img, shared)`) ADFS
+  reports only its own objects, never the rest as lost (its map claims everything as used and more sectors than the
+  file holds), and clears nothing. The DOS Plus partition in `$.DOS.DRIVE_C` is a `Mount::nested` mount, so the map
+  shows it as DOS sees it. DFS and FAT are the core's modules. A raw file has no tracks: `OpenedDisc::mapLayout`
+  gives the map the disc's own (side order's tracks; DFS 10, ADFS 16 sectors of 256; a PC disc's BPB; sector IDs
+  from 0, a PC's from 1); a hard disc is the core's rows of 16, drawn as a strip with its runs listed under it (`map` gives runs too). A tape has
+  none (the actions grey: the kit sets them in `updateUi`, after this program's own `updateActions`).
 - **Panes.** `paneGroups()` = "ADFS", "DOS", "DFS", "Tape", shown as tabs that come and go with the disc (`paneShown`,
   `paneTitle`; with no disc the tab bar is hidden and only the empty ADFS pane shows, to take drops); each mount of
   the document is in one group (`paneOf(mount)` / `mountOf(pane)`, never `if (pane == ...)` in the kit). `refresh()` follows `$.DOS.DRIVE_C` (`OpenedDisc::followDriveC`) and makes every pane again;

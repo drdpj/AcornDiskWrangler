@@ -774,6 +774,34 @@ bool Image::replaceEntry(quint32 parent, const QString &oldName, const Entry &up
 
 // ----------------------------------------------------------------- validate
 
+bool Image::eraseDirSlack(int *entries, QString *err) {
+    if (!checkAdfs(err)) return false;
+    QSet<quint32> seen;
+    std::function<void(quint32, int)> walk = [&](quint32 sector, int depth) {
+        if (depth > 64 || seen.contains(sector) || quint64(sector) + DirSectors > m_map.total) return;
+        seen.insert(sector);
+        Dir d;
+        QString e;
+        if (!readDir(sector, &d, &e)) return;    // Check reports it
+        const QByteArray raw = readSectors(sector, DirSectors);
+        QByteArray w = raw;
+        for (int slot = d.entries.size(); slot < MaxDirEntries; ++slot) {
+            bool any = false;
+            for (int i = 0; i < 26; ++i) {
+                const int at = 5 + slot * 26 + i;
+                any = any || raw[at];
+                w[at] = 0;
+            }
+            if (any) ++*entries;
+        }
+        if (w != raw) writeSectors(sector, w);
+        for (const Entry &en : d.entries)
+            if (en.isDir()) walk(en.sin, depth + 1);
+    };
+    walk(RootSector, 0);
+    return staged(err);
+}
+
 Report Image::validate() const {
     Report r;
     if (!m_isAdfs) return r;          // DFS / DOS volumes are checked by their own validators

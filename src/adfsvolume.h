@@ -45,7 +45,9 @@ public:
 // file type and date that a stamped load/exec carries). Volume attributes: title and boot option.
 class AdfsVolume : public dw::fs::Volume {
 public:
-    explicit AdfsVolume(Image *img) : m_img(img) {}       // the Image must outlive the volume, and be open
+    // shared: the disc is the 640K ADFS/DOS Plus hybrid, whose map claims every sector it doesn't hold as free: its
+    // disc map then reports only ADFS's own sectors (map, directories, files), never the rest as lost.
+    explicit AdfsVolume(Image *img, bool shared = false) : m_img(img), m_shared(shared) {}   // the Image must outlive the volume, and be open
     Image *image() const { return m_img; }
     // DFS files copied in: a letter other than $ becomes a subdirectory of the target (docs/design.md, "DFS
     // directory letters"); flattened, every file goes in the target directory.
@@ -71,6 +73,11 @@ public:
     bool setVolumeAttrs(const dw::fs::AttrValues &a, QString *err) override;
     dw::fs::Report check() const override { return m_img->validate(); }
     bool reload(QString *err) override { return m_img->reload(err); }
+    // The disc map (core v1.7.0): sectors 0-1 the map, each directory's five sectors, each file's, the free runs,
+    // and what the map says is used but nothing owns (lost). Clearing erases the directories' slack.
+    bool hasUsage() const override { return m_img->isAdfs(); }
+    bool usage(dw::fs::UsageSink *sink, QString *err) const override;
+    bool eraseDeleted(dw::fs::WipeResult *r, QString *err) override;
 
     // retro-files "acorn": load and exec as 8 hex digits (files only), access as letters "LWRE"
     QMap<QString, QJsonObject> toRetro(const dw::fs::Entry &e) const override;
@@ -88,6 +95,7 @@ private:
     Image *m_img;
     AdfsNameRules m_names;
     bool m_flatten = false;
+    bool m_shared = false;
 };
 
 // Everything an opened disc holds, the way the main window shows it: owns the Image and the volumes, and is the
@@ -181,6 +189,7 @@ public:
     QString readOnlyWhy(int mount) const override;
 
 private:
+    dw::device::RawLayout mapLayout(DiskInfo::Kind kind);
     void reloadMounts();
     bool attachDriveC(QString *err);
     bool sameFiles(const dw::tape::TapeFile &written, QString *err) const;

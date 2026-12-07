@@ -18,6 +18,14 @@
 this program's code, so that it can catch the program and the program's tests agreeing on the same mistake.
 
   acorncheck.py <image> ... [--sequential <image> ...]
+  acorncheck.py --map <image> <map.json> [--sequential]
+
+--map compares an ADFS disc's map (`acorndw map --json`, saved to a file) with this reader's own: sectors 0-1 the map,
+every directory's five sectors and every file's owned by its path, every free run free (blank when all its bytes are
+one value, else holding data), and nothing else (lost). Each cell's place in the file is worked out from its
+cylinder, side and position on the track, the file holding the tracks side 0, side 1 of each cylinder in turn (b-em),
+or all of side 0 then side 1 with --sequential. Sectors of $.DOS.DRIVE_C the map gives to the DOS Plus partition are
+left to DOS's own checks; on the 640K hybrid only ADFS's own objects are compared (the rest is DOS's).
 
 Images after --sequential are read as sequential files (all of side 0, then all of side 1; b-em's
 SDF_SIDES_SEQUENTIAL). For an L disc, whose sectors are numbered side 0 first, that is simply sector s at s * 256.
@@ -79,7 +87,7 @@ def u(b, n):
     return int.from_bytes(b[:n], 'little')
 
 
-def check_adfs(path, data, sequential=False):
+def check_adfs(path, data, sequential=False, objects=None):
     problems = []
     bad = problems.append
     l = len(data) == 655360 and not sequential
@@ -121,6 +129,8 @@ def check_adfs(path, data, sequential=False):
                 bad('%s.%s: runs off the disc' % (path, name)); continue
             if n:
                 used.append((start, n))
+            if objects is not None and n:
+                objects.append((start, n, 'D' if isdir else '#', path + '.' + name))
             if isdir:
                 walk(start, path + '.' + name, depth + 1, sin)
             else:
@@ -131,6 +141,11 @@ def check_adfs(path, data, sequential=False):
                         stats['basic'] += 1
                     else:
                         bad('%s.%s: BBC BASIC program does not read intact (data in the wrong place?)' % (path, name))
+    if objects is not None:
+        objects.append((0, 2, 'M', None))
+        objects.append((2, 5, 'D', '$'))
+        objects.extend((a, n, 'free', None) for a, n in free)
+        objects.append(('total', total, d, None))
     walk(2, '$', 0, 2)
     spans = sorted(used + [(a, n) for a, n in free])
     for (a, n), (b, m) in zip(spans, spans[1:]):
@@ -232,7 +247,80 @@ def check_ssd(path, data):
     return problems, 'DFS single-sided: catalogue plausible%s' % (', Watford 62-file' if w else '')
 
 
+def check_map(path, data, mapfile, sequential=False):
+    """The map acorndw gives against this reader's own (see --map above)."""
+    import json
+    doc = json.load(open(mapfile))
+    m = doc.get('result', doc)
+    objects = []
+    problems, what = check_adfs(path, data, sequential, objects)
+    if problems:
+        return problems, what
+    total, disc = [(n, d) for a, n, d, _ in objects if a == 'total'][0]
+    hybrid = len(data) == 655360 and total * SECTOR > len(data)
+    heads = 1 + max(t['head'] for t in m['tracks'])
+    track_bytes = {(t['cyl'], t['head']): len(t['use']) * t['size'] for t in m['tracks']}
+    side_bytes = sum(b for (c, h), b in track_bytes.items() if h == 0)
+    cells = {}                                  # file offset -> (letter, owner path, owner's volume)
+    for t in m['tracks']:
+        c, h = t['cyl'], t['head']
+        base = h * side_bytes + c * track_bytes[(c, h)] if sequential and heads == 2 else (c * heads + h) * track_bytes[(c, h)]
+        for i, letter in enumerate(t['use']):
+            o = t['owner'][i]
+            own = m['owners'][o] if o >= 0 else None
+            cells[base + i * t['size']] = (letter, own['path'] if own else None, own['vol'] if own else None)
+
+    def offset(s):                              # the file offset of ADFS sector s, as Disc.sector reads it
+        if disc.l:
+            track, sec = divmod(s, 16)
+            side = 0
+            if track >= 80:
+                track, side = track - 80, 1
+            return ((track * 2 + side) * 16 + sec) * SECTOR
+        return s * SECTOR
+
+    bad = problems.append
+    want = {}                                   # ADFS sector -> (letter or 'free', path)
+    for a, n, kind, p in objects:
+        if a == 'total':
+            continue
+        for s in range(a, a + n):
+            if s < len(data) // SECTOR:
+                want[s] = (kind, p)
+    drive_c = [(a, n) for a, n, k, p in objects if p == '$.DOS.DRIVE_C' and k == '#']
+    counted, in_dos = 0, [0]
+    for s in range(min(total, len(data) // SECTOR)):
+        if hybrid and s not in want:
+            continue
+        got = cells.get(offset(s))
+        if got is None:
+            bad('sector &%X: not in the map' % s); continue
+        if any(a <= s < a + n for a, n in drive_c):
+            if got[1] == '$.DOS.DRIVE_C':       # the DOS Plus partition's own report must have replaced the file's
+                bad('sector &%X: shown as the file $.DOS.DRIVE_C, not as the DOS Plus partition in it' % s)
+            in_dos[0] += 1
+            continue
+        kind, p = want.get(s, ('!', None))
+        if kind == 'free':
+            blk = disc.sector(s)
+            kind = '.' if blk.count(blk[0:1]) == len(blk) else 'o'
+        if got[0] != kind or (p is not None and got[1] != p):
+            bad('sector &%X: map says %r %s, expected %r %s' % (s, got[0], got[1], kind, p))
+        counted += 1
+    return problems, '%s; map agrees on %d sectors%s' % (
+        what, counted, ', %d of the DOS Plus partition' % in_dos[0] if in_dos[0] else '')
+
+
 def main(paths):
+    if paths and paths[0] == '--map':
+        seq = '--sequential' in paths
+        image, mapfile = [p for p in paths[1:] if p != '--sequential'][:2]
+        problems, what = check_map(image, open(image, 'rb').read(), mapfile, seq)
+        print('%-50s %s   %s' % (os.path.basename(image), 'FAIL' if problems else 'ok', what))
+        for x in problems[:20]:
+            print('    ' + x)
+        print('ALL OK' if not problems else 'FAILED (%d)' % len(problems))
+        return 1 if problems else 0
     failed, seq = 0, False
     for p in paths:
         if p == '--sequential':

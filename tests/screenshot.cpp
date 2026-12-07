@@ -20,8 +20,10 @@
 // The DSD gets some host files dropped on drive 0 (dfs.png), and every dialog the main window opens for it is
 // saved as dialog_<slot>.png. Every tab of every further image is saved
 // as <outdir>/<image file name>_<tab>.png, at a wide (1300px) and at the default window size, so
-// both the column stretch and the narrow-window case can be checked.
+// both the column stretch and the narrow-window case can be checked. The disc map window (series map-acorn) is saved
+// as map_dfs.png for the first image and <image file name>_map.png for each further one that has a map.
 #include "mainwindow.h"
+#include <diskwrangler/ui/discmap.h>
 #include "windowhelp.h"
 #include <QApplication>
 #include <QDialog>
@@ -102,6 +104,18 @@ static bool dialogShot(MainWindow &w, const char *slot, const QString &outdir) {
     pump();
     return taken;
 }
+// The disc map window (Tools > Disc map...), with the first file's first sector shown beside the map.
+static bool mapShot(MainWindow &w, const QString &file) {
+    QMetaObject::invokeMethod(&w, "showDiscMap"); pump();
+    dw::ui::DiscMapWindow *m = w.discMapWindow();
+    if (!m) { printf("FAIL: no disc map window\n"); return false; }
+    for (int i = 0; i < m->map().cells.size(); ++i)
+        if (m->map().cells[i].use == dw::fs::Use::File) { m->showCell(i); break; }
+    m->resize(1100, 640); pump();
+    m->grab().save(file); printf("wrote %s\n", qPrintable(file));
+    m->close(); pump();
+    return true;
+}
 int main(int argc, char **argv) {
     QApplication app(argc, argv);
     QApplication::setOrganizationName("acorndiskwrangler-shots"); QApplication::setApplicationName("s");
@@ -115,14 +129,16 @@ int main(int argc, char **argv) {
     // first file row is selected in the visible tab
     bool dialogsOk = true;
     selectFirstFile(qobject_cast<QTreeWidget *>(a.tabWidget()->currentWidget()));
-    for (const char *slot : {"newImageDialog", "editProperties", "viewSelected", "bootOptionDialog", "checkImage", "about"})
+    for (const char *slot : {"newImageDialog", "editProperties", "viewSelected", "bootOptionDialog", "checkImage", "about", "clearUnused"})
         dialogsOk = dialogShot(a, slot, out) && dialogsOk;
+    dialogsOk = mapShot(a, out + "/map_dfs.png") && dialogsOk;
     for (int i = 3; i < argc; ++i) {
         MainWindow w; w.resize(1300, 560); w.show();
         w.openFile(argv[i]); pump();
         QString base = out + "/" + QFileInfo(argv[i]).fileName();
         for (int t = 0; t < w.tabWidget()->count(); ++t)
             shoot(w, w.tabWidget()->widget(t), base + "_" + slug(w.tabWidget()->tabText(t)) + ".png");
+        if (w.action(dw::ui::DiscWindow::Act::DiscMap)->isEnabled()) mapShot(w, base + "_map.png");
         MainWindow n; n.show();                  // default size, clamped to the minimum width
         n.openFile(argv[i]); pump();
         for (int t = 0; t < n.tabWidget()->count(); ++t)

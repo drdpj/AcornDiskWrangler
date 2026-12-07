@@ -1,0 +1,36 @@
+#!/bin/bash
+# The disc map and Clear unused space (series map-acorn; core v1.7.0's map and wipe): an ADFS L disc (interleaved file)
+# and an ADFS M disc, each with files written and some removed, so their free space holds old data. The root of the L
+# disc also has bytes after its last entry, as Acorn's ADFS leaves them when it closes a directory up (this program
+# writes the slack as zeros, so the setup puts them there). Before anything is run, the map must agree with
+# acorncheck.py's own reading of the disc.
+python3 -I - <<'PY'
+import os
+os.makedirs('host', exist_ok=True)
+for i, n in enumerate((700, 3000, 1, 5000, 256, 2049)):
+    open('host/F%d' % i, 'wb').write(bytes((k * (i + 3) + i * 41 + 1) & 0xFF for k in range(n)))
+PY
+for d in img.adl img_m.adm; do
+  $TOOL new $d --format=$([ $d = img.adl ] && echo adfs-l || echo adfs-m) --json >/dev/null
+  $TOOL mkdir $d '$.GAMES' --json >/dev/null
+  $TOOL put $d host/F0 host/F1 host/F2 host/F3 '$' --json >/dev/null
+  $TOOL put $d host/F4 host/F5 '$.GAMES' --json >/dev/null
+  $TOOL rm $d '$.F1' '$.GAMES.F4' --json >/dev/null
+done
+python3 -I - <<'PY'
+# img.adl: the root (sectors 2-6, interleaved: the file's first track) gets a stale old entry after its terminator
+d = bytearray(open('img.adl', 'rb').read())
+root = 2 * 256
+n = 0
+while d[root + 5 + n * 26] != 0: n += 1
+slot = root + 5 + n * 26
+d[slot + 1:slot + 26] = b'LD\r\r\r\r\r\r\r' + bytes(range(1, 17))
+d[slot + 26:slot + 52] = b'OLDFILE\r\r\r' + bytes(range(16))
+open('img.adl', 'wb').write(d)
+PY
+mkdir before
+for d in img.adl img_m.adm; do
+  $TOOL get $d '$.F0' '$.F2' '$.F3' '$.GAMES.F5' before/$d --json >/dev/null
+  $TOOL map $d --json > map_before_$d.json
+  python3 -I "$TESTS/acorncheck.py" --map $d map_before_$d.json
+done

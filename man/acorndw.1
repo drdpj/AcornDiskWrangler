@@ -478,6 +478,63 @@ and
 .B \-\-letters
 are as for
 .BR put .
+.SS map
+.B acorndw map
+.I image
+.RB [ \-\-runs | \-\-tracks ]
+.PP
+Show what every sector of the disc holds, one line per track (cylinder/side) and one letter per sector:
+.B M
+the free space map or FAT,
+.B D
+a directory or catalogue,
+.B #
+a file,
+.B B
+boot or system sectors,
+.B .\&
+free and blank (every byte the same),
+.B o
+free but holding old data,
+.B x
+a deleted DOS file's data,
+.B !\&
+marked in use with no file,
+.B \-
+outside every filesystem,
+.B ?\&
+unreadable.
+A raw file has no tracks of its own: an Acorn floppy is drawn in its own tracks (16 sectors of 256 bytes for ADFS,
+10 for DFS, each side in turn), a PC disc by its boot sector, a hard disc in rows of 16 sectors.
+On a hard disc the DOS Plus partition in
+.B $.DOS.DRIVE_C
+is shown as DOS sees it, not as one file.
+A disc of more than 20,000 sectors (a hard disc) is given as runs instead, as
+.B \-\-runs
+asks for on any disc: a line for each stretch of sectors of one kind, owner and volume, with the volume's own
+numbers for them
+.RB ( \-\-tracks
+asks for the grid of a hard disc).
+With
+.BR \-\-json ,
+every sector's (or run's) owner and number too.
+.SS wipe
+.B acorndw wipe
+.I image
+.RB [ \-\-fill= \fIBYTE\fR]
+.RB [ \-\-keep\-deleted ]
+.PP
+Clear unused space: fill every free sector with
+.I BYTE
+(hex,
+.B E5
+if not given), and erase what deleted files left in the directories (the old entries after the last one of an ADFS
+directory or a DFS catalogue; a deleted DOS file's entry).
+Sectors any file uses are never written, nor is anything on a volume that is read-only (the ADFS side of the 640K
+hybrid).
+.B \-\-keep\-deleted
+leaves the directories alone.
+Deleted files can't be recovered afterwards.
 .SS script
 .B acorndw script
 .I image

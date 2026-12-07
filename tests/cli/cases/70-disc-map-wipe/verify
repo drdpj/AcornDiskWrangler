@@ -1,0 +1,34 @@
+#!/bin/bash
+# After the wipes: the map still agrees with acorncheck.py; every free sector is the fill byte; nothing else changed
+# (the files read back the same); the L disc's root has nothing after its terminator; both discs check clean
+set -e
+for d in img.adl img_m.adm; do
+  $TOOL map $d --json > map_after_$d.json
+  python3 -I "$TESTS/acorncheck.py" --map $d map_after_$d.json
+  $TOOL get $d '$.F0' '$.F2' '$.F3' '$.GAMES.F5' after/$d --json >/dev/null
+  $TOOL check $d --strict --json >/dev/null
+done
+diff -r before after
+python3 -I - <<'PY'
+import json
+for img, fill in (('img.adl', 0xE5), ('img_m.adm', 0x00)):
+    data = open(img, 'rb').read()
+    m = json.load(open('map_after_%s.json' % img))['result']
+    heads = 1 + max(t['head'] for t in m['tracks'])
+    free = 0
+    for t in m['tracks']:
+        base = (t['cyl'] * heads + t['head']) * len(t['use']) * t['size']
+        for i, u in enumerate(t['use']):
+            assert u not in 'ox', '%s %d/%d sector %d: %s after a wipe' % (img, t['cyl'], t['head'], i, u)
+            if u == '.':
+                blk = data[base + i * t['size']: base + (i + 1) * t['size']]
+                assert blk == bytes([fill]) * len(blk), '%s %d/%d sector %d: not &%02X' % (img, t['cyl'], t['head'], i, fill)
+                free += 1
+    print('%s: %d free sectors, all &%02X' % (img, free, fill))
+d = open('img.adl', 'rb').read()
+root = 2 * 256
+n = 0
+while d[root + 5 + n * 26] != 0: n += 1
+assert not any(d[root + 5 + n * 26: root + 5 + 47 * 26]), 'slack left in the root'
+print('the root: nothing after entry %d' % n)
+PY

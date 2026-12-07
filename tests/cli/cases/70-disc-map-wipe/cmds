@@ -1,0 +1,12 @@
+# what each sector holds: the L disc as tracks of 16 sectors, side 0 then side 1 of each cylinder; old data in free space
+$TOOL map img.adl --json
+# a fill byte that isn't one
+$TOOL wipe img.adl --fill=1FF --json
+# cleared: free sectors E5, the root's slack (2 old entries) zeroed
+$TOOL wipe img.adl --json
+$TOOL map img.adl --json
+# another byte, and only free space
+$TOOL wipe img_m.adm --fill=0 --keep-deleted --json
+$TOOL map img_m.adm --json
+# a second time: nothing to change
+$TOOL wipe img.adl --json

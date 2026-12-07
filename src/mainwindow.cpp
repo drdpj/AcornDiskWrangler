@@ -229,6 +229,9 @@ dw::ui::DiscWindow::ActionSpec MainWindow::actionSpec(Act a) const {
     // where it works, said wherever the action shows (button, menu, status bar): DFS discs have no directories
     case Act::NewDirectory: return {"New &directory...", {QKeySequence("F7")}, "New dir",
                                     "New directory - on ADFS and DOS (FAT) discs; DFS discs have no directories"};
+    case Act::DiscMap: return {"Disc &map...", {}, QString(), "What every sector of the disc holds"};
+    case Act::ClearUnused: return {"Clear &unused space...", {}, QString(),
+                                   "Fill the sectors no file uses, and erase what deleted files left in the directories"};
     }
     return {};
 }
@@ -382,6 +385,7 @@ MainWindow::MainWindow(QWidget *parent) : DiscWindow(parent) {
     me->addActions({m_actRenameVol, m_actBootOpt});
     QMenu *mt = menuBar()->addMenu("&Tools");
     mt->addAction(m_actCheck);
+    mt->addActions({action(Act::DiscMap), action(Act::ClearUnused)});
     QMenu *ms = mt->addMenu("&Side order (double-sided images)");
     ms->addActions({m_actReadIl, m_actReadSeq});
     ms->addSeparator();
