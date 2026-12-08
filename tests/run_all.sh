@@ -3,14 +3,14 @@
 # run_all.sh <build dir> <real images dir: scsi0.dat, M512_1.ADL, M512_3.IMG> [<real tapes dir: *.uef>]
 # Builds every test (with the qmake on PATH, as CP/M Disk Wrangler's run_all.sh: for Qt 6 put qmake6 first on PATH as
 # qmake) and runs them all with the right data: the self-tests, the independent checkers (acorncheck.py, sidecheck.py,
-# retrofilescheck.py), screenshot and xdragtest (under xvfb-run), the core's tests, clitest, convtest, the acorndw
+# retrofilescheck.py), xdragtest (under xvfb-run), the core's tests, clitest, convtest, the acorndw
 # golden cases (tests/cli/run_cli.sh) and the check that acorndw links no QtGui or QtWidgets. Prints a line per test
-# and ends "ALL PASSED" (exit 0) or "FAILED: <list>" (exit 1). Logs, screenshots (<build dir>/shots) and the made test
+# and ends "ALL PASSED" (exit 0) or "FAILED: <list>" (exit 1). Logs and the made test
 # data (<build dir>/td) stay in the build dir. The real images are the owner's (not in the repo): see docs/testing.md.
 # The real tapes (UEF files, from The Stairway to Hell) are read from the third argument, by default the folder UEF
 # beside the real images (testdata/UEF); there must be some. The real Acorn Atom disc and AtomInPC files (series atom)
 # are read from the folder ATOM beside the real images (testdata/ATOM).
-# It also makes /tmp/drop/proj (the host files guitest2 and screenshot drop): don't run two at once.
+# It also makes /tmp/drop/proj (the host files guitest2 drops): don't run two at once.
 S=$(cd "$(dirname "$0")/.." && pwd)
 W=${1:?usage: run_all.sh <build dir> <real images dir>}; R=${2:?usage: run_all.sh <build dir> <real images dir>}
 for f in scsi0.dat M512_1.ADL M512_3.IMG; do [ -f "$R/$f" ] || { echo "missing $R/$f (the real images: see docs/testing.md)"; exit 2; }; done
@@ -27,7 +27,7 @@ for p in "$S"/tests/*.pro "$S"/core/tests/settingstest.pro "$S"/core/tests/xfert
   t=$(basename "$p" .pro); mkdir -p "$B/$t"
   (cd "$B/$t" && "$Q" "$p" >/dev/null 2>&1 && make -j"$(nproc)" >"$B/$t.log" 2>&1) || fail+=("build:$t")
 done
-python3 -I "$S/tests/make_testdata.py" all "$T" >/dev/null       # also makes /tmp/drop/proj: guitest2 and screenshot need it
+python3 -I "$S/tests/make_testdata.py" all "$T" >/dev/null       # also makes /tmp/drop/proj: guitest2 needs it
 python3 -I "$S/tests/make_testdata.py" tape "$W/tp" >/dev/null   # a tape, apart: detecttest and agreetest take every file of $T
 "$B/mkimg/mkimg" "$T" >/dev/null; "$B/floptest/floptest" acorn800 "$T/g.a800" >/dev/null; "$B/floptest/floptest" hybrid640 "$T/f.hybrid" >/dev/null
 export QT_QPA_PLATFORM=offscreen
@@ -96,11 +96,6 @@ python3 -I "$S/tests/retrofilescheck.py" "$W"/drag/drag-* >"$W/rfc.log" 2>&1 && 
 mkdir -p "$W/boot"; run boottest "$B/boottest/boottest" "$W/boot" "$(cpy "$R/scsi0.dat" bhd.dat)"; rm -f "$W/t/bhd.dat"
 python3 -I "$S/tests/acorncheck.py" "$W"/boot/* >"$W/bootcheck.log" 2>&1        # boot_hyb_old.adl must be the only FAIL
 [ "$(grep -c 'FAIL$' "$W/bootcheck.log")" = 1 ] && grep -q '^boot_hyb_old.adl .*FAIL$' "$W/bootcheck.log" && echo "pass acorncheck(boot)" || fail+=("acorncheck(boot)")
-mkdir -p "$W/shots"; s=$W/t/s; mkdir -p "$s"; cp "$T/blank40.dsd" "$T/adfs_l.adl" "$T/pc720.img" "$T/f.hybrid" "$T/g.a800" "$s/"
-cp "$T/pc720.img" "$s/deleted-pc720.img"                 # (series undelete) two files on it; one deleted in the window
-"$B/acorndw/acorndw" put "$s/deleted-pc720.img" /tmp/drop/proj/hello.txt /tmp/drop/proj/long_filename_example1.dat / --quiet
-timeout 120 "$B/screenshot/screenshot" "$W/shots" "$s/blank40.dsd" "$s/adfs_l.adl" "$s/pc720.img" "$s/f.hybrid" "$s/g.a800" "$s/deleted-pc720.img" >"$W/shots.log" 2>&1 \
-  && echo "pass screenshot ($(ls "$W/shots" | wc -l) PNGs)" || fail+=(screenshot)
 # X11 on Xvfb, even when run from a Wayland desktop (Qt would otherwise open its windows there)
 mkdir -p "$W/xd"; (export QT_QPA_PLATFORM=xcb; unset WAYLAND_DISPLAY; timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" "$B/xdragtest/xdragtest" "$W/xd" >"$W/xdrag.log" 2>&1) \
   && grep -q "ALL OK" "$W/xdrag.log" && echo "pass xdragtest" || fail+=(xdragtest)

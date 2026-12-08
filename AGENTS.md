@@ -323,7 +323,8 @@ files (see Build).
   stay descriptive. Healthy-but-unusual discs (e.g. the 640K hybrid) must not report "warnings".
 - Check any layout change visually: `tests/screenshot <outdir> <dsd> [<image> ...]` renders the DSD
   (with files dropped on it) and every tab of every further image, at 1300px and at the default window
-  size (`*_narrow.png`), offscreen, on copies of the images.
+  size (`*_narrow.png`), offscreen, on copies of the images. `run_all.sh` builds it but doesn't run it: run it
+  by hand to show the owner a new or changed element before it is finalised.
 
 ## Build
 ```
