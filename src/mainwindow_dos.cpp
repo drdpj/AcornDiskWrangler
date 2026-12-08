@@ -45,7 +45,7 @@ bool MainWindow::tapeActive() const { return m_doc.isTape(); }
 QVector<MainWindow::DSel> MainWindow::dosSelected() const {
     QVector<DSel> v;
     for (QTreeWidgetItem *it : m_dosTree->selectedItems()) {
-        if (it->data(0, RoleIsRoot).toBool()) continue;
+        if (it->data(0, RoleIsRoot).toBool() || dw::ui::VolumePane::rowOf(it).isDeleted()) continue;   // Undelete acts on a deleted row
         v.append({it->data(0, RoleParent).toUInt(), it->data(0, RoleName).toString(), it->data(0, RoleIsDir).toBool(),
                   it->data(0, RoleSector).toUInt(), it});
     }
@@ -199,7 +199,7 @@ void MainWindow::renameSelected() {
     bool dos = dosActive();
     QList<QTreeWidgetItem *> items = (dos ? m_dosTree : m_tree)->selectedItems();
     if (items.size() == 1 && items[0]->data(0, RoleIsRoot).toBool()) { renameVolume(); return; }
-    if (items.size() != 1) {
+    if (items.size() != 1 || dw::ui::VolumePane::rowOf(items[0]).isDeleted()) {
         statusBar()->showMessage("Select a single file or directory to rename.", 4000);
         return;
     }

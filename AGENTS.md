@@ -233,10 +233,12 @@ files (see Build).
   (Ctrl+N), Open | Save, Save as (Ctrl+Shift+S), Revert | Create local config file | Close (Ctrl+W), Quit (all windows). Edit:
   View (F3), Extract to folder (Ctrl+E) | Add files (Ctrl+Shift+F), [Add folder (Ctrl+Shift+D), New directory
   (F7)] | Copy, Paste (the platform's keys: `QKeySequence::Copy/Paste`) | Rename (F2), Properties (Alt+Return),
-  Delete (`deleteKeys()`: Delete, plus Cmd+Backspace on macOS) | the disc's own items. Tools: Check disc (Ctrl+K)
+  Delete (`deleteKeys()`: Delete, plus Cmd+Backspace on macOS), Undelete | the disc's own items. View (core v1.8.0,
+  between Edit and Tools): Show deleted files (only a DOS (FAT) volume has any; `decorateDeletedRow` makes its rows no
+  file to this program's own selection code). Tools: Check disc (Ctrl+K)
   first, the program's own tools, then the options with *Keep a .bak copy when saving* last. Buttons: View,
   Extract, Add files, [Add folder, New dir], Rename, Properties, Delete. The context menu is the Edit menu's first
-  four groups. `guitest2` and CP/M and FLEX Disk Wrangler's `guitest`s assert these; change the three programs together.
+  four groups (Undelete after Delete). `guitest2` and CP/M and FLEX Disk Wrangler's `guitest`s assert these; change the three programs together.
 - **Window title and status bar** as CP/M Disk Wrangler's: `<file> * - Acorn Disk Wrangler` (`no disc - ...` when
   empty; `*` = unsaved changes or padding). The status bar's left label (`m_status`, stretched) shows the disc and
   its space, then `  -  `-separated extras (side order, `read-only: <readOnlyReason()>`, padding); with no disc it

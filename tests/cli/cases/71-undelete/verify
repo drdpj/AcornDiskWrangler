@@ -1,0 +1,9 @@
+#!/bin/bash
+# the restored files read back as they went in; the refused undelete changed nothing
+set -e
+cmp before_r.img img_r.img
+mkdir -p out out_d
+$TOOL get img.img GAME.COM SUB/DEEP.DAT README.TXT NOTES.TXT out/ --quiet
+$TOOL get img_d.img README.TXT GAME.COM out_d/ --quiet
+for f in GAME.COM DEEP.DAT README.TXT NOTES.TXT; do cmp "host/$f" "out/$(ls out | grep -ix "$f")"; done
+for f in README.TXT GAME.COM; do cmp "host/$f" "out_d/$(ls out_d | grep -ix "$f")"; done

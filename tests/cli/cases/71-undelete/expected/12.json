@@ -1,0 +1,23 @@
+{
+    "changes": [
+    ],
+    "command": "undelete",
+    "dryRun": false,
+    "error": {
+        "code": 1,
+        "kind": "failed",
+        "message": "/SUB/?EEP.DAT can't be undeleted: clusters 11 to 13 (sectors 32 to 37) are now part of /BIG.DAT",
+        "path": "/SUB/?EEP.DAT"
+    },
+    "exit": 1,
+    "image": "img_r.img",
+    "ok": false,
+    "result": {
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "DOS",
+    "warnings": [
+    ]
+}

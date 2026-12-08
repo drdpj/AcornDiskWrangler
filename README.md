@@ -112,6 +112,11 @@ it at an existing Master 512 disc image or a DOSBOOT file.
 * **Clear unused space** (Tools menu, or the map's button): fills every free sector with one byte (E5 unless you
   say otherwise) and erases what deleted files left in the directories, so nothing of them is left on the disc.
   Files are never touched, nor the ADFS side of the 640K hybrid disc; the change is made when you save.
+* **Show deleted files** (View menu) lists the deleted files on a DOS (FAT) disc or partition greyed among the others,
+  and **Undelete** (Edit menu, the context menu, or the map's button on a deleted file's sector) puts one back while
+  every cluster it needs is still free: DOS lost the name's first letter, so you give it. A file any of whose space
+  has been used again is refused, naming the clusters; nothing is half-restored. Like every change, it is made when
+  you save, and Revert undoes it. ADFS, DFS and tapes keep nothing to undelete a file from.
 * **Side order** (Tools menu): a double-sided image stores its sides in one of two orders. The order is detected
   when the image opens; if files look scrambled, *Read as* the other order. *Convert* rewrites the image in the
   other order, for emulators that expect it.
@@ -192,6 +197,9 @@ it); `--replace` replaces the first file of that name.
 `acorndw map disc.adl` shows what each sector holds, a line per track (a hard disc, or `--runs`: a line per run of
 sectors of one kind and file); `acorndw wipe disc.adl` clears unused space
 (`--fill=00` for another byte, `--keep-deleted` to leave the directories alone).
+
+`acorndw ls pc.img --deleted` lists a DOS (FAT) volume's deleted files and whether each can come back;
+`acorndw undelete pc.img ?AME.COM --as=GAME.COM` puts one back, its first letter given.
 
 `--dry-run` does everything, including every check, and writes nothing. Use it before a `put`, `rm` or `script` on a
 disc you care about:

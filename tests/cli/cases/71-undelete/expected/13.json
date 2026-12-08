@@ -1,0 +1,31 @@
+{
+    "changes": [
+    ],
+    "command": "ls",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img_d.img",
+    "ok": true,
+    "result": {
+        "entries": [
+            {
+                "ask": [
+                    "name"
+                ],
+                "modified": "2000-01-01T00:00:00",
+                "name": "?EADME.TXT",
+                "path": "/?EADME.TXT",
+                "restorable": true,
+                "size": 900,
+                "sizeExact": true
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "DOS",
+    "warnings": [
+    ]
+}

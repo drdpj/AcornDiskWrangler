@@ -1,0 +1,27 @@
+{
+    "changes": [
+        {
+            "from": "/?EADME.TXT",
+            "note": null,
+            "op": "undelete",
+            "path": "/README.TXT",
+            "vol": "DOS"
+        }
+    ],
+    "command": "undelete",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img_d.img",
+    "ok": true,
+    "result": {
+        "from": "/?EADME.TXT",
+        "path": "/README.TXT"
+    },
+    "saved": true,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "DOS",
+    "warnings": [
+    ]
+}

@@ -77,11 +77,14 @@ static void drag(MainWindow& src,DropTree* srcTree,const QStringList& names,Main
     sendDrop(dstTree,m,tgt); delete m; }
 // Runs act on the first modal dialog of type T to appear within 3 s (polling: a fixed delay can fire before a slow
 // dialog shows, which made the tests flaky), else says what was missing.
+// waiting: how many whenModal are waiting for their dialog. The guard (main) leaves a dialog alone while one is: it
+// ticks every 2 s, and could otherwise close an expected dialog in the 50 ms before its waiter sees it
+static int waiting=0;
 template<class T> static void whenModal(std::function<void(T*)> act,const char* missing){
-    auto* t=new QTimer; auto* waited=new int(0); t->setInterval(50);
+    auto* t=new QTimer; auto* waited=new int(0); t->setInterval(50); ++waiting;
     QObject::connect(t,&QTimer::timeout,[t,waited,act,missing]{
-        if(T* w=qobject_cast<T*>(QApplication::activeModalWidget())){ t->stop(); t->deleteLater(); delete waited; act(w); return; }
-        if((*waited+=50)>=3000){ printf("  (%s)\n",missing); t->stop(); t->deleteLater(); delete waited; } });
+        if(T* w=qobject_cast<T*>(QApplication::activeModalWidget())){ t->stop(); t->deleteLater(); delete waited; --waiting; act(w); return; }
+        if((*waited+=50)>=3000){ printf("  (%s)\n",missing); t->stop(); t->deleteLater(); delete waited; --waiting; } });
     t->start(); }
 static void autoYes(){ whenModal<QMessageBox>([](QMessageBox* mb){ auto*b=mb->button(QMessageBox::Yes); if(b) b->click(); else printf("  (no Yes button)\n"); },"expected a prompt"); }
 static MainWindow* openWin(const QString& path){ auto* w=new MainWindow; w->resize(900,600); w->show(); if(!w->openFile(path)){ printf("open failed %s\n",qPrintable(path)); ++fails; } pump(); return w; }
@@ -94,10 +97,11 @@ int main(int argc,char**argv){
     QString d=argv[1];       // directory holding the working copies
     // watchdog: any modal dialog that nobody is expecting is a bug in the app or the test - report it and dismiss it, never hang
     QTimer guard; guard.setInterval(2000);
-    QObject::connect(&guard,&QTimer::timeout,[]{ if(QWidget* m=QApplication::activeModalWidget()){ QString t; if(auto* mb=qobject_cast<QMessageBox*>(m)) t=mb->windowTitle()+": "+mb->text()+" | "+mb->detailedText(); else t=m->windowTitle();
+    QObject::connect(&guard,&QTimer::timeout,[]{ if(waiting) return; if(QWidget* m=QApplication::activeModalWidget()){ QString t; if(auto* mb=qobject_cast<QMessageBox*>(m)) t=mb->windowTitle()+": "+mb->text()+" | "+mb->detailedText(); else t=m->windowTitle();
         printf("  !! unexpected modal dialog [%s]\n",qPrintable(t.replace('\n',' '))); ++fails; m->close(); } });
     guard.start();
     // ---------------------------------------------------------------- open everything
+    QFile::copy(d+"/c.img",d+"/u.img"); QFile::copy(d+"/f.hybrid",d+"/u.hybrid"); QFile::copy(d+"/d.dat",d+"/u.dat");   // undelete's, untouched
     MainWindow* A=openWin(d+"/a.dsd");  MainWindow* B=openWin(d+"/b.adl"); MainWindow* C=openWin(d+"/c.img");
     MainWindow* D=openWin(d+"/d.dat");  MainWindow* E=openWin(d+"/e.ssd"); MainWindow* F=openWin(d+"/f.hybrid"); MainWindow* G=openWin(d+"/g.a800");
     printf("tabs: A=%s B=%s C=%s D=%s E=%s F=%s G=%s\n",qPrintable(tabTexts(*A).join("|")),qPrintable(tabTexts(*B).join("|")),qPrintable(tabTexts(*C).join("|")),qPrintable(tabTexts(*D).join("|")),qPrintable(tabTexts(*E).join("|")),qPrintable(tabTexts(*F).join("|")),qPrintable(tabTexts(*G).join("|")));
@@ -189,7 +193,10 @@ int main(int argc,char**argv){
         for(QToolBar* tb : A->findChildren<QToolBar*>()) for(QPushButton* b : tb->findChildren<QPushButton*>()) buttons << b->text();
         printf("  Edit: %s\n  buttons: %s\n",qPrintable(edit.join(" | ")),qPrintable(buttons.join(" | ")));
         CHECK(edit==QStringList({"View (text / hex / BASIC)","Extract to folder...","-","Add files...","Add folder...","New directory...","-",
-                                 "Copy","Paste","-","Rename...","Properties / attributes...","Delete","-","Rename disc / volume...","Boot option..."}));
+                                 "Copy","Paste","-","Rename...","Properties / attributes...","Delete","Undelete...","-","Rename disc / volume...","Boot option..."}));
+        QStringList bar, view;                                             // the View menu (core v1.8.0), between Edit and Tools
+        for(QAction* m : A->menuBar()->actions()) if(m->menu()){ bar << m->text(); if(m->text()=="&View") for(QAction* a : m->menu()->actions()) view << a->text(); }
+        CHECK(bar==QStringList({"&File","&Edit","&View","&Tools","&Help"}) && view==QStringList({"Show &deleted files"}));
         CHECK(buttons==QStringList({"View","Extract","Add files","Add folder","New dir","Rename","Properties","Delete"}));
         for(const QString& b : buttons) if(b!="Add folder" && b!="New dir") common << b;
         CHECK(common==QStringList({"View","Extract","Add files","Rename","Properties","Delete"}));   // = CP/M Disk Wrangler's, before its Format
@@ -580,6 +587,81 @@ int main(int argc,char**argv){
         }
         for(MainWindow* w : {A,C,D,F,G}) if(w->discMapWindow()) w->discMapWindow()->close();
         pump();
+    }
+
+    // ---------------------------------------------------------------- undelete (series undelete): FAT through the core, in the DOS pane
+    {
+        using Act=dw::ui::DiscWindow::Act;
+        auto deletedRows=[](MainWindow* w){ QVector<QTreeWidgetItem*> out; QTreeWidget* t=wt::dosTree(w); QList<QTreeWidgetItem*> q;
+            for(int i=0;t && i<t->topLevelItemCount();++i) q<<t->topLevelItem(i);
+            while(!q.isEmpty()){ QTreeWidgetItem* it=q.takeFirst(); if(dw::ui::VolumePane::rowOf(it).isDeleted()) out<<it; for(int i=0;i<it->childCount();++i) q<<it->child(i); }
+            return out; };
+        auto choose=[](MainWindow* w,QTreeWidgetItem* it){ w->tabWidget()->setCurrentWidget(wt::dosTree(w)); QTreeWidget* t=it->treeWidget();
+            // current without a selection command: Qt reads the keyboard's modifiers for one, and the copy and paste
+            // section's Ctrl keys can leave them looking held (a toggle)
+            t->clearSelection(); t->setCurrentItem(it,0,QItemSelectionModel::NoUpdate); it->setSelected(true); pump(); };
+        auto status=[](MainWindow* w){ return w->statusBar()->currentMessage(); };
+        const bool before=dw::ui::DiscWindow::autoAnswer; dw::ui::DiscWindow::autoAnswer=true;      // the lost first letter: X
+        QString err;
+        // a PC disc: two files written, one deleted and saved; listed, undeleted from the menu, Revert
+        MainWindow* U=openWin(d+"/u.img");
+        const int um=U->document()->dosMount();
+        dw::fs::Volume* v=U->document()->disc().volume(um);
+        QByteArray gone(3000,0); for(int i=0;i<gone.size();++i) gone[i]=char(i*7);
+        CHECK(v && U->document()->disc().transact([&](QString* e){ return v->write(dw::fs::Path(),"GONE.BIN",gone,{},QDateTime(),false,e)
+                  && v->write(dw::fs::Path(),"KEEP.TXT",QByteArray(700,'k'),{},QDateTime(),false,e); },&err));
+        CHECK(U->deleteFiles({dw::ui::DiscWindow::Item(um,dw::fs::Path({"GONE.BIN"}))},&err) && U->save());
+        QAction* show=U->action(Act::ShowDeleted); QAction* und=U->action(Act::Undelete);
+        CHECK(show && und && show->isEnabled() && !show->isChecked() && !und->isEnabled() && deletedRows(U).isEmpty());
+        show->trigger(); pump();
+        QVector<QTreeWidgetItem*> rows=deletedRows(U);
+        printf("  PC disc: %s; %s\n",rows.isEmpty()?"no deleted row":qPrintable(rows[0]->text(0)),qPrintable(status(U)));
+        CHECK(rows.size()==1 && rows[0]->text(0)=="?ONE.BIN  (deleted)" && rows[0]->toolTip(0)=="Deleted: it can be undeleted" && status(U)=="1 deleted file shown");
+        if(rows.size()==1){
+            choose(U,rows[0]);
+            CHECK(und->isEnabled() && !U->action(Act::Delete)->isEnabled() && !U->action(Act::Copy)->isEnabled() && !U->action(Act::Properties)->isEnabled());
+            CHECK(wt::dosTree(U)->makeMime({rows[0]})==nullptr);           // nothing to drag
+            und->trigger(); pump();
+            QByteArray got; v=U->document()->disc().volume(um);
+            CHECK(v && v->read(dw::fs::Path({"XONE.BIN"}),&got,&err) && got==gone && U->document()->dirty() && v->check().ok());
+            printf("  %s\n",qPrintable(status(U)));
+            CHECK(status(U).startsWith("Undeleted ?ONE.BIN as ") && status(U).endsWith("XONE.BIN"));
+            CHECK(deletedRows(U).isEmpty());
+        }
+        autoYes(); U->action(Act::Revert)->trigger(); pump();
+        CHECK(!U->document()->dirty() && deletedRows(U).size()==1);
+        U->close(); pump();
+        // the hybrid: the ADFS side can't undelete; the count, and ADFS named
+        MainWindow* H=openWin(d+"/u.hybrid");
+        const int hm=H->document()->dosMount();
+        QVector<dw::fs::Entry> l; QString first;
+        if(dw::fs::Volume* hv=H->document()->disc().volume(hm)) if(hv->list(dw::fs::Path(),&l,&err)) for(const dw::fs::Entry& e : l) if(e.kind==dw::fs::NodeKind::File && first.isEmpty()) first=e.name;
+        CHECK(!first.isEmpty() && H->deleteFiles({dw::ui::DiscWindow::Item(hm,dw::fs::Path({first}))},&err));
+        H->action(Act::ShowDeleted)->trigger(); pump();
+        printf("  hybrid: %s\n",qPrintable(status(H)));
+        CHECK(status(H).startsWith("1 deleted file shown; no undelete on ADFS") && deletedRows(H).size()==1);
+        autoYes(); H->action(Act::Revert)->trigger(); pump(); H->close(); pump();
+        // $.DOS.DRIVE_C on the hard disc: a file in it deleted, undeleted from the map's button
+        MainWindow* W=openWin(d+"/u.dat");
+        const int wm=W->document()->dosMount();
+        dw::fs::Volume* wv=W->document()->disc().volume(wm);
+        CHECK(wv && W->document()->disc().transact([&](QString* e){ return wv->write(dw::fs::Path(),"LOST.DAT",QByteArray(5000,'L'),{},QDateTime(),false,e); },&err));
+        CHECK(W->deleteFiles({dw::ui::DiscWindow::Item(wm,dw::fs::Path({"LOST.DAT"}))},&err));
+        W->action(Act::ShowDeleted)->trigger(); pump();
+        W->action(Act::DiscMap)->trigger(); pump();
+        dw::ui::DiscMapWindow* m=W->discMapWindow();
+        int cell=-1;
+        if(m) for(int i=0;i<m->map().cells.size() && cell<0;++i){ const int o=m->map().cells[i].owner; if(o>=0 && m->map().owners[o].path==dw::fs::Path({"?OST.DAT"}) && m->map().cells[i].mount==wm) cell=i; }
+        CHECK(m && cell>=0);
+        if(m && cell>=0){
+            m->showCell(cell); CHECK(m->undeleteShown());
+            m->requestUndelete(); pump();
+            QByteArray got; wv=W->document()->disc().volume(wm);
+            CHECK(wv && wv->read(dw::fs::Path({"XOST.DAT"}),&got,&err) && got==QByteArray(5000,'L') && wv->check().ok());
+            m->close(); pump();
+        }
+        autoYes(); W->action(Act::Revert)->trigger(); pump(); W->close(); pump();
+        dw::ui::DiscWindow::autoAnswer=before;
     }
 
     // ---------------------------------------------------------------- save everything, check the files

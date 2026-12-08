@@ -1,0 +1,32 @@
+{
+    "changes": [
+    ],
+    "command": "ls",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img_r.img",
+    "ok": true,
+    "result": {
+        "entries": [
+            {
+                "ask": [
+                    "name"
+                ],
+                "modified": "2000-01-01T00:00:00",
+                "name": "?EEP.DAT",
+                "path": "/SUB/?EEP.DAT",
+                "restorable": false,
+                "size": 2100,
+                "sizeExact": true,
+                "why": "clusters 11 to 13 (sectors 32 to 37) are now part of /BIG.DAT"
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "DOS",
+    "warnings": [
+    ]
+}

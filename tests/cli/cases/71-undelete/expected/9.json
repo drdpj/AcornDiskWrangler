@@ -1,0 +1,121 @@
+{
+    "changes": [
+    ],
+    "command": "ls",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img.img",
+    "ok": true,
+    "result": {
+        "entries": [
+            {
+                "accessed": null,
+                "attrs": {
+                    "archive": true,
+                    "hidden": false,
+                    "readonly": false,
+                    "system": false
+                },
+                "created": null,
+                "display": "/README.TXT",
+                "kind": "file",
+                "modified": "2000-01-01T00:00:00",
+                "name": "README.TXT",
+                "path": [
+                    "README.TXT"
+                ],
+                "problem": null,
+                "size": 900,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "archive": true,
+                    "hidden": false,
+                    "readonly": false,
+                    "system": false
+                },
+                "created": null,
+                "display": "/GAME.COM",
+                "kind": "file",
+                "modified": "2000-01-01T00:00:00",
+                "name": "GAME.COM",
+                "path": [
+                    "GAME.COM"
+                ],
+                "problem": null,
+                "size": 5000,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "archive": true,
+                    "hidden": false,
+                    "readonly": false,
+                    "system": false
+                },
+                "created": null,
+                "display": "/NOTES.TXT",
+                "kind": "file",
+                "modified": "2000-01-01T00:00:00",
+                "name": "NOTES.TXT",
+                "path": [
+                    "NOTES.TXT"
+                ],
+                "problem": null,
+                "size": 1500,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "archive": false,
+                    "hidden": false,
+                    "readonly": false,
+                    "system": false
+                },
+                "created": null,
+                "display": "/SUB",
+                "kind": "dir",
+                "modified": "2000-01-01T00:00:00",
+                "name": "SUB",
+                "path": [
+                    "SUB"
+                ],
+                "problem": null,
+                "size": 0,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "archive": true,
+                    "hidden": false,
+                    "readonly": false,
+                    "system": false
+                },
+                "created": null,
+                "display": "/SUB/DEEP.DAT",
+                "kind": "file",
+                "modified": "2000-01-01T00:00:00",
+                "name": "DEEP.DAT",
+                "path": [
+                    "SUB",
+                    "DEEP.DAT"
+                ],
+                "problem": null,
+                "size": 2100,
+                "sizeExact": true
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "DOS",
+    "warnings": [
+    ]
+}

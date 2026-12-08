@@ -1,0 +1,26 @@
+#!/bin/bash
+# Undelete (series undelete; core v1.8.0's FAT undelete, ls --deleted and undelete): a PC 720K disc and a DOS Plus
+# 800K disc, each with files put and some removed (FAT keeps a deleted entry with E5 in its first byte, and its first
+# cluster and size; its clusters are free in the FAT). On a copy of the PC disc a new file, put after the deletes,
+# takes GAME.COM's directory slot and DEEP.DAT's clusters. An ADFS disc, which keeps nothing to undelete from.
+python3 -I - <<'PY'
+import os
+os.makedirs('host', exist_ok=True)
+for name, n, k in (('README.TXT', 900, 3), ('GAME.COM', 5000, 7), ('NOTES.TXT', 1500, 11), ('DEEP.DAT', 2100, 13), ('BIG.DAT', 9000, 17)):
+    open('host/' + name, 'wb').write(bytes((i * k + 1) & 0xFF for i in range(n)))
+PY
+touch -d '2000-01-01 00:00:00' host/*
+$TOOL new img.img --format=pc-720 --title=UNDELETE --quiet
+$TOOL put img.img host/README.TXT host/GAME.COM host/NOTES.TXT / --quiet
+$TOOL mkdir img.img SUB --quiet
+$TOOL put img.img host/DEEP.DAT SUB --quiet
+$TOOL rm img.img GAME.COM SUB/DEEP.DAT --quiet
+cp img.img img_r.img
+$TOOL put img_r.img host/BIG.DAT / --quiet
+cp img_r.img before_r.img
+$TOOL new img_d.img --format=dos-800 --quiet
+$TOOL put img_d.img host/README.TXT host/GAME.COM / --quiet
+$TOOL rm img_d.img README.TXT --quiet
+$TOOL new img_a.adl --format=adfs-l --quiet
+$TOOL put img_a.adl host/NOTES.TXT '$' --quiet
+$TOOL rm img_a.adl '$.NOTES_TXT' --quiet

@@ -1,0 +1,23 @@
+{
+    "changes": [
+    ],
+    "command": "undelete",
+    "dryRun": false,
+    "error": {
+        "code": 2,
+        "kind": "usage",
+        "message": "/?AME.COM: its name has lost a character; give the name with --as=NAME",
+        "path": "/?AME.COM"
+    },
+    "exit": 2,
+    "image": "img.img",
+    "ok": false,
+    "result": {
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "DOS",
+    "warnings": [
+    ]
+}

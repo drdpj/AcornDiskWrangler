@@ -1,0 +1,27 @@
+{
+    "changes": [
+        {
+            "from": "/SUB/?EEP.DAT",
+            "note": null,
+            "op": "undelete",
+            "path": "/SUB/DEEP.DAT",
+            "vol": "DOS"
+        }
+    ],
+    "command": "undelete",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img.img",
+    "ok": true,
+    "result": {
+        "from": "/SUB/?EEP.DAT",
+        "path": "/SUB/DEEP.DAT"
+    },
+    "saved": true,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "DOS",
+    "warnings": [
+    ]
+}

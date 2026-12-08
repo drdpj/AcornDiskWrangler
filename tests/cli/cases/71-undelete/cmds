@@ -1,0 +1,25 @@
+# the deleted files of the whole volume: the root's and SUB's, their first letters lost ("?"), both can be undeleted
+$TOOL ls img.img --deleted --json
+# a path with --deleted: refused (it lists the whole volume)
+$TOOL ls img.img SUB --deleted --json
+# no --as (the lost letter must be given); a name a file has; --user (FAT has none)
+$TOOL undelete img.img ?AME.COM --json
+$TOOL undelete img.img ?AME.COM --as=README.TXT --json
+$TOOL undelete img.img ?AME.COM --as=GAME.COM --user=1 --json
+# restored: GAME.COM, then SUB's DEEP.DAT
+$TOOL undelete img.img ?AME.COM --as=GAME.COM --json
+$TOOL undelete img.img SUB/?EEP.DAT --as=DEEP.DAT --json
+$TOOL ls img.img --deleted --json
+$TOOL ls img.img -R --json
+$TOOL check img.img --json
+# BIG.DAT, put after the deletes, took GAME.COM's directory slot (FAT reuses the first deleted entry) and DEEP.DAT's
+# clusters: GAME.COM is gone from the list, DEEP.DAT listed as not restorable and refused, the image unchanged
+$TOOL ls img_r.img --deleted --json
+$TOOL undelete img_r.img SUB/?EEP.DAT --as=DEEP.DAT --json
+# DOS Plus 800K: the same
+$TOOL ls img_d.img --deleted --json
+$TOOL undelete img_d.img ?EADME.TXT --as=README.TXT --json
+$TOOL check img_d.img --json
+# ADFS: no undelete
+$TOOL ls img_a.adl --deleted --json
+$TOOL undelete img_a.adl NOTES --as=NOTES --json

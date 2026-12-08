@@ -115,7 +115,7 @@ void DropTree::startDrag(Qt::DropActions) {
 QVector<DragRef> DropTree::refsFor(const QList<QTreeWidgetItem *> &items) const {
     QVector<DragRef> refs;
     for (QTreeWidgetItem *it : items) {
-        if (it->data(0, RoleIsRoot).toBool()) continue;
+        if (it->data(0, RoleIsRoot).toBool() || rowOf(it).isDeleted()) continue;     // a deleted file: nothing to copy
         bool covered = false;                     // a child of a selected directory is copied with it
         for (QTreeWidgetItem *p = it->parent(); p; p = p->parent())
             if (!p->data(0, RoleIsRoot).toBool() && items.contains(p)) { covered = true; break; }
@@ -226,6 +226,9 @@ dw::ui::DiscWindow::ActionSpec MainWindow::actionSpec(Act a) const {
     case Act::Rename: return {"Re&name...", {QKeySequence("F2")}, "Rename", QString()};
     case Act::Properties: return {"P&roperties / attributes...", {QKeySequence("Alt+Return")}, "Properties", QString()};
     case Act::Delete: return {"&Delete", dw::deleteKeys(), "Delete", QString()};
+    case Act::Undelete: return {"&Undelete...", {}, QString(), "Restore the deleted file chosen (View > Show deleted files; DOS discs)"};
+    case Act::ShowDeleted: return {"Show &deleted files", {}, QString(),
+                                   "List the deleted files a DOS (FAT) disc's directories still hold, greyed, and whether each can be undeleted"};
     // where it works, said wherever the action shows (button, menu, status bar): DFS discs have no directories
     case Act::NewDirectory: return {"New &directory...", {QKeySequence("F7")}, "New dir",
                                     "New directory - on ADFS and DOS (FAT) discs; DFS discs have no directories"};
@@ -290,7 +293,7 @@ bool MainWindow::paneShown(const QString &group) const {
 
 QList<QAction *> MainWindow::contextActions() const {      // the Edit menu's order, as CP/M Disk Wrangler's
     return {m_actView, m_actExtract, nullptr, m_actAddFiles, m_actAddFolder, m_actNewDir, nullptr, m_actCopy, m_actPaste,
-            nullptr, m_actRename, m_actProps, m_actDelete};
+            nullptr, m_actRename, m_actProps, m_actDelete, action(Act::Undelete)};
 }
 
 MainWindow::MainWindow(QWidget *parent) : DiscWindow(parent) {
@@ -380,9 +383,11 @@ MainWindow::MainWindow(QWidget *parent) : DiscWindow(parent) {
     me->addSeparator();
     me->addActions({m_actCopy, m_actPaste});
     me->addSeparator();
-    me->addActions({m_actRename, m_actProps, m_actDelete});
+    me->addActions({m_actRename, m_actProps, m_actDelete, action(Act::Undelete)});
     me->addSeparator();
     me->addActions({m_actRenameVol, m_actBootOpt});
+    QMenu *mv = menuBar()->addMenu("&View");          // (core v1.8.0: the three programs' View menus are the same)
+    mv->addAction(action(Act::ShowDeleted));
     QMenu *mt = menuBar()->addMenu("&Tools");
     mt->addAction(m_actCheck);
     mt->addActions({action(Act::DiscMap), action(Act::ClearUnused)});
@@ -1129,6 +1134,18 @@ QString MainWindow::rootLabel(int mount) const {
     return QString();
 }
 
+// A deleted file's row (View > Show deleted files; only a DOS (FAT) volume has them): no file to this program's own
+// code (the selection, drags, Rename and Properties pass it by), but its parent the directory it is in, so a drop or an
+// import with it current goes where it would with a file of that directory current.
+void MainWindow::decorateDeletedRow(QTreeWidgetItem *it, int mount, const dw::fs::Deleted &d) const {
+    it->setData(0, RoleParent, m_rowDir.value(rowKey(mount, d.dir), 0));
+    it->setData(0, RoleName, QString());
+    it->setData(0, RoleIsDir, false);
+    it->setData(0, RoleIsRoot, false);
+    it->setData(0, RoleSector, 0);
+    it->setIcon(0, style()->standardIcon(QStyle::SP_FileIcon));
+}
+
 // A row's cells, icon and this program's own roles (RoleParent ...: the tests and the drag code read them), from
 // Acorn's own classes: the ADFS entry (its sector, load and exec, date stamp), the FAT entry (cluster, attributes,
 // date) or the DFS catalogue entry (start sector). The kit makes a directory's rows in the volume's order, so the
@@ -1673,7 +1690,7 @@ QVector<dw::ui::DiscWindow::Item> MainWindow::deleteItems() const {
     }
     for (QTreeWidgetItem *it : rows) {
         const dw::ui::PaneRow r = dw::ui::VolumePane::rowOf(it);
-        if (r.valid() && !r.root) v << Item(r.mount, r.path);
+        if (r.valid() && !r.root && !r.isDeleted()) v << Item(r.mount, r.path);
     }
     return v;
 }
@@ -1744,7 +1761,7 @@ QVector<dw::ui::DiscWindow::Item> MainWindow::propertiesItems() const {
     QVector<Item> v;
     for (QTreeWidgetItem *it : currentTree()->selectedItems()) {
         const dw::ui::PaneRow r = dw::ui::VolumePane::rowOf(it);
-        if (r.valid() && !r.root) v << Item(r.mount, r.path);
+        if (r.valid() && !r.root && !r.isDeleted()) v << Item(r.mount, r.path);
     }
     return v;
 }
@@ -1948,7 +1965,7 @@ void MainWindow::extractSelected() {
         } else {
             for (QTreeWidgetItem *it : rows) {
                 const dw::ui::PaneRow r = dw::ui::VolumePane::rowOf(it);
-                if (r.valid() && !r.root) items << Item(r.mount, r.path);
+                if (r.valid() && !r.root && !r.isDeleted()) items << Item(r.mount, r.path);
             }
         }
         for (const Item &i : items)

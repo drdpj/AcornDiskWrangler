@@ -142,6 +142,7 @@ protected:
     QList<QAction *> contextActions() const override;
     QString rootLabel(int mount) const override;
     void decorateRow(QTreeWidgetItem *row, int mount, const dw::fs::Path &path, const dw::fs::Entry *entry) const override;
+    void decorateDeletedRow(QTreeWidgetItem *row, int mount, const dw::fs::Deleted &d) const override;
     void listFailed(QTreeWidgetItem *row, int mount, const dw::fs::Path &path, const QString &err) const override;
     void orderRows(int mount, const dw::fs::Path &dir, QVector<dw::fs::Entry> *entries) const override;
     bool listChildren(int mount, const dw::fs::Path &dir, int depth) const override;

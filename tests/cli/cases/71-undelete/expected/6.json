@@ -1,0 +1,27 @@
+{
+    "changes": [
+        {
+            "from": "/?AME.COM",
+            "note": null,
+            "op": "undelete",
+            "path": "/GAME.COM",
+            "vol": "DOS"
+        }
+    ],
+    "command": "undelete",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img.img",
+    "ok": true,
+    "result": {
+        "from": "/?AME.COM",
+        "path": "/GAME.COM"
+    },
+    "saved": true,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "DOS",
+    "warnings": [
+    ]
+}

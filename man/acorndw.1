@@ -208,6 +208,7 @@ counts warnings as failures too.
 .RI [ path ]
 .RB [ \-R ]
 .RB [ \-d ]
+.RB [ \-\-deleted ]
 .PP
 List a directory: name, type
 .RB ( D
@@ -236,6 +237,31 @@ A tape is listed in its own order, not sorted.
 lists every directory below the path;
 .BR \-d ", " \-\-directory
 shows the path itself.
+.B \-\-deleted
+lists the deleted files of the whole volume instead (no
+.IR path ):
+on a DOS (FAT) volume each as
+.B ?AME.EXT
+(DOS overwrote the first letter of its name), with whether it can be undeleted and, if not, why.
+ADFS, DFS and tapes keep nothing to undelete a file from.
+.SS undelete
+.B acorndw undelete
+.I image path
+.BI \-\-as= name
+.PP
+Put back the deleted DOS (FAT) file that
+.B ls \-\-deleted
+lists as
+.I path
+(such as
+.BR /SUB/?AME.COM ).
+DOS lost the first letter of its name, so the whole name must be given with
+.BR \-\-as .
+DOS keeps only a deleted file's first cluster and size, so, as the usual DOS tools do, it is taken to have been
+stored in the clusters that follow, as many as its size needs: while they are all still free it can be undeleted, its
+clusters chained in the FAT again and its entry given its name. A file any of whose clusters has been used again is
+refused, naming them, and nothing is changed. A deleted directory is listed but not restored. ADFS, DFS and tapes have
+no undelete.
 .SS get
 .B acorndw get
 .I image path... hostdir
@@ -679,6 +705,10 @@ acorndw copy game.uef games.ssd GAME
 # Atom files with AtomInPC headers onto a new Atom disc
 acorndw new atom.ssd \-\-format=atom\-ss40
 acorndw put atom.ssd \-\-fs=atom \-\-atominpc FORM40 FORMAT \(aq$\(aq
+
+# a PC disc's deleted files, then one put back with its first letter
+acorndw ls pc.img \-\-deleted
+acorndw undelete pc.img ?AME.COM \-\-as=GAME.COM
 
 # the listing as JSON, for a script
 acorndw \-\-json ls games.ssd
