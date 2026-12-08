@@ -234,6 +234,19 @@ the envelope for detail. The full schema is in
 page (`man acorndw`, from the `.deb`; [man/acorndw.1](man/acorndw.1) here) and
 [docs/cli.md](https://github.com/drdpj/DiskWranglerCore/blob/main/docs/cli.md).
 
+## Files for RPCEmu and Arculator
+The RISC OS emulators RPCEmu and Arculator share a folder with the computer through their host file system (HostFS),
+which keeps a file's type or load and exec addresses in its name, not in an `.inf` file: `Name,ffb` for a typed file,
+`Name,00001900-00008023` for one with addresses. [tools/inf2hostfs.py](tools/inf2hostfs.py) (Python 3, not part of
+the program) renames files extracted with `.inf` files that way:
+
+```
+python3 tools/inf2hostfs.py -o ~/rpcemu/hostfs/Games extracted-folder   # -n shows the names without writing
+```
+
+It copies, keeping folders; `python3 tools/inf2hostfs.py --help` lists its options. Access (locked) isn't kept, as
+HostFS has no place for it.
+
 ## Limitations
 * ADFS new-map discs (D and E format, from the Archimedes) are recognised but not supported.
 * ADFS: names of up to 10 characters, at most 47 entries in a directory, and each file needs a contiguous run of
