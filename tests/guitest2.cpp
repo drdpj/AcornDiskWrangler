@@ -619,7 +619,8 @@ int main(int argc,char**argv){
         CHECK(rows.size()==1 && rows[0]->text(0)=="?ONE.BIN  (deleted)" && rows[0]->toolTip(0)=="Deleted: it can be undeleted" && status(U)=="1 deleted file shown");
         if(rows.size()==1){
             choose(U,rows[0]);
-            CHECK(und->isEnabled() && !U->action(Act::Delete)->isEnabled() && !U->action(Act::Copy)->isEnabled() && !U->action(Act::Properties)->isEnabled());
+            CHECK(und->isEnabled() && !U->action(Act::Delete)->isEnabled() && !U->action(Act::Copy)->isEnabled() && !U->action(Act::Properties)->isEnabled()
+                  && !U->action(Act::Rename)->isEnabled());
             CHECK(wt::dosTree(U)->makeMime({rows[0]})==nullptr);           // nothing to drag
             und->trigger(); pump();
             QByteArray got; v=U->document()->disc().volume(um);

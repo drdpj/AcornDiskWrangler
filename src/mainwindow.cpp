@@ -1388,7 +1388,9 @@ void MainWindow::updateActions() {
     m_actDelete->setEnabled(canEdit && sel);
     m_actProps->setEnabled(canEdit && sel);
     m_actView->setEnabled(has && sel);
-    m_actRename->setEnabled(canEdit && !ct->selectedItems().isEmpty());
+    bool live = false;                           // a row that isn't a deleted file's (Show deleted files)
+    for (QTreeWidgetItem *it : ct->selectedItems()) live = live || !dw::ui::VolumePane::rowOf(it).isDeleted();
+    m_actRename->setEnabled(canEdit && live);
     m_actRenameVol->setEnabled(canEdit && !tape);
     m_actBootOpt->setEnabled(canEdit && !dosPane && !tape && !(ds >= 0 && m_doc.dfs(ds).atom()));   // the Atom has none
     const bool dfsDisc = has && !tape && m_doc.dfs(0).attached();

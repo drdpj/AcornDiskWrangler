@@ -97,7 +97,9 @@ mkdir -p "$W/boot"; run boottest "$B/boottest/boottest" "$W/boot" "$(cpy "$R/scs
 python3 -I "$S/tests/acorncheck.py" "$W"/boot/* >"$W/bootcheck.log" 2>&1        # boot_hyb_old.adl must be the only FAIL
 [ "$(grep -c 'FAIL$' "$W/bootcheck.log")" = 1 ] && grep -q '^boot_hyb_old.adl .*FAIL$' "$W/bootcheck.log" && echo "pass acorncheck(boot)" || fail+=("acorncheck(boot)")
 mkdir -p "$W/shots"; s=$W/t/s; mkdir -p "$s"; cp "$T/blank40.dsd" "$T/adfs_l.adl" "$T/pc720.img" "$T/f.hybrid" "$T/g.a800" "$s/"
-timeout 120 "$B/screenshot/screenshot" "$W/shots" "$s/blank40.dsd" "$s/adfs_l.adl" "$s/pc720.img" "$s/f.hybrid" "$s/g.a800" >"$W/shots.log" 2>&1 \
+cp "$T/pc720.img" "$s/deleted-pc720.img"                 # (series undelete) two files on it; one deleted in the window
+"$B/acorndw/acorndw" put "$s/deleted-pc720.img" /tmp/drop/proj/hello.txt /tmp/drop/proj/long_filename_example1.dat / --quiet
+timeout 120 "$B/screenshot/screenshot" "$W/shots" "$s/blank40.dsd" "$s/adfs_l.adl" "$s/pc720.img" "$s/f.hybrid" "$s/g.a800" "$s/deleted-pc720.img" >"$W/shots.log" 2>&1 \
   && echo "pass screenshot ($(ls "$W/shots" | wc -l) PNGs)" || fail+=(screenshot)
 # X11 on Xvfb, even when run from a Wayland desktop (Qt would otherwise open its windows there)
 mkdir -p "$W/xd"; (export QT_QPA_PLATFORM=xcb; unset WAYLAND_DISPLAY; timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" "$B/xdragtest/xdragtest" "$W/xd" >"$W/xdrag.log" 2>&1) \
