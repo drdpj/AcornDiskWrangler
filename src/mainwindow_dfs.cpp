@@ -536,6 +536,7 @@ void MainWindow::hostImport(int pane, quint32 dir, const QStringList &paths, boo
     const bool atomInPc = dfs && m_doc.dfs(pane == PaneDfs1 ? 1 : 0).atom() && m_optAtomInPc->isChecked();
     QVector<dw::TransferItem> items = dw::xfer::readHost(paths, acornHostRead(useInf, pane != PaneDos, atomInPc), &problems);
     takeAtomHeaderErrors(&items, &problems);
+    applyHostFsText(&items);
     applyAtomHeaders(&items, true);
     importAll(pane, dir, items, problems, false, false);
 }
@@ -672,7 +673,7 @@ dw::ui::ImportHooks MainWindow::importHooks(int mount) {
                 InfData inf;
                 given = m_optReadInf->isChecked() && readInf(it.hostPath, &inf);
                 if (given) { load = inf.load; exec = inf.exec; flags = inf.flags; }
-                else if (it.attrs.contains("acorn")) {   // no .inf: an Atom file's header (applyAtomHeaders)
+                else if (it.attrs.contains("acorn")) {   // no .inf: an Atom file's header (applyAtomHeaders) or a HostFS name
                     const QJsonObject a = it.attrs.value("acorn");
                     RetroFiles::parseHex(a["load"], &load);
                     RetroFiles::parseHex(a["exec"], &exec);
@@ -893,7 +894,7 @@ void MainWindow::copySelected() {
     bool ok = refItems(pane, refs, &picked, &err) && exportForCopy(picked, &copied, &err);
     QApplication::restoreOverrideCursor();
     if (!ok) { QMessageBox::warning(this, "Copy", err); return; }
-    const int n = publishCopy(copied, RetroFiles::dragSpec(writeInfOnExtract(), QFileInfo(m_doc.path()).fileName(), pane));
+    const int n = publishCopy(copied, RetroFiles::dragSpec(extractNames(), QFileInfo(m_doc.path()).fileName(), pane));
     statusBar()->showMessage(QString("Copied %1 file%2 - Edit > Paste puts %3 into another disc, a folder on the desktop "
                                      "or another program.").arg(n).arg(n == 1 ? "" : "s").arg(n == 1 ? "it" : "them"), 8000);
 }

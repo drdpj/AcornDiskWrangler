@@ -1,0 +1,87 @@
+{
+    "changes": [
+    ],
+    "command": "ls",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img2.adl",
+    "ok": true,
+    "result": {
+        "entries": [
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "00000000",
+                    "execute": false,
+                    "load": "00000000",
+                    "locked": false,
+                    "read": true,
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Alone",
+                "kind": "file",
+                "modified": null,
+                "name": "Alone",
+                "path": [
+                    "Alone"
+                ],
+                "problem": null,
+                "size": 5,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "00008023",
+                    "execute": false,
+                    "load": "00001900",
+                    "locked": false,
+                    "read": true,
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Game",
+                "kind": "file",
+                "modified": null,
+                "name": "Game",
+                "path": [
+                    "Game"
+                ],
+                "problem": null,
+                "size": 4,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "7947C800",
+                    "execute": false,
+                    "load": "FFFFFF49",
+                    "locked": false,
+                    "read": true,
+                    "type": "FFF",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Loose/txt",
+                "kind": "file",
+                "modified": "2000-01-01T00:00:00",
+                "name": "Loose/txt",
+                "path": [
+                    "Loose/txt"
+                ],
+                "problem": null,
+                "size": 5,
+                "sizeExact": true
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "ADFS",
+    "warnings": [
+    ]
+}

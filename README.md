@@ -88,14 +88,18 @@ it at an existing Master 512 disc image or a DOSBOOT file.
   them there), or by pasting files copied there. On ADFS and DFS discs `.inf` sidecar files are read, so load/exec
   addresses and attributes come through (Tools > *Read .inf sidecar files when adding*, on by default). Acorn Atom
   `.atm` files are read by their header (name, load and exec); AtomInPC files (a 16-byte header) are read by theirs
-  when they go onto an Atom disc and Tools > *Read AtomInPC headers when adding to an Atom disc* is on. The
+  when they go onto an Atom disc and Tools > *Read AtomInPC headers when adding to an Atom disc* is on. A file
+  with no `.inf` whose name ends as RPCEmu's and Arculator's HostFS writes it (`Name,ffb`,
+  `Name,00001900-00008023`) gets its type and date, or its addresses, from the name, which loses the suffix (see
+  [Files for RPCEmu and Arculator](#files-for-rpcemu-and-arculator)). The
   window and `acorndw put` read host files the same way, so a file or folder added in one is read just as in the
   other; a file that can't be read or is too large is reported and the rest are still added.
 * **Discs that belong to CP/M Disk Wrangler.** If you open a disc the other program owns and it can't be found,
   the message has a **Locate...** button: pick the program once and it is remembered for next time.
 * **Extract files** by dragging them out, by copying and pasting them into another program, or with Extract
   (Ctrl+E). A tool that supports retro-files receives their addresses and attributes too. `.inf` sidecars are
-  written if Tools > *Write .inf sidecar files when extracting* is on.
+  written if Tools > *Write .inf sidecar files when extracting* is on; with Tools > *Write RISC OS HostFS names when
+  extracting* on instead, the files are named as HostFS names them, with no `.inf`.
 * **View** (double-click or F3) shows text, hex, or a listing of a BBC BASIC program; the text can be copied or
   saved.
 * **Rename** (F2) files, directories and the disc itself. **Properties** (Alt+Enter) sets access attributes and
@@ -236,16 +240,31 @@ page (`man acorndw`, from the `.deb`; [man/acorndw.1](man/acorndw.1) here) and
 
 ## Files for RPCEmu and Arculator
 The RISC OS emulators RPCEmu and Arculator share a folder with the computer through their host file system (HostFS),
-which keeps a file's type or load and exec addresses in its name, not in an `.inf` file: `Name,ffb` for a typed file,
-`Name,00001900-00008023` for one with addresses. [tools/inf2hostfs.py](tools/inf2hostfs.py) (Python 3, not part of
-the program) renames files extracted with `.inf` files that way:
+which keeps a file's type or load and exec addresses in its name, not in an `.inf` file: `Name,ffb` for a typed file
+(its date is the host file's time; a Text file, type `FFF`, has no suffix at all), `Name,00001900-00008023` for one
+with addresses. A `/` in a RISC OS name is a `.` on the host.
+
+Acorn Disk Wrangler reads and writes these names itself:
+
+* **Adding** a file with no `.inf` whose name ends that way (any case) takes its type and date, or its addresses,
+  from the name, and drops the suffix: `BASIC.txt,ffb` becomes `BASIC/txt`, typed BASIC. This is always on. A file
+  with no suffix is Text, as HostFS reads it, when it comes from a folder that holds HostFS-named files or is added
+  together with such files; otherwise it is a plain file with no addresses, as before.
+* **Extracting** (Extract, dragging out, Copy) with Tools > *Write RISC OS HostFS names when extracting* on, or
+  `acorndw get --sidecars=hostfs`, writes HostFS names and no `.inf` files. An ADFS file whose load address holds a
+  type and a date (1981-2100) is `Name,ttt`, dated by the host file's time; anything else, and every DFS and tape
+  file, is `Name,llllllll-eeeeeeee`, its addresses exactly. A clash gets `_2` before the suffix.
+
+For files already extracted with `.inf` files, [tools/inf2hostfs.py](tools/inf2hostfs.py) (Python 3, not part of
+the program) renames them the same way, except that it takes any load address that holds a plausible date as a type:
 
 ```
 python3 tools/inf2hostfs.py -o ~/rpcemu/hostfs/Games extracted-folder   # -n shows the names without writing
 ```
 
-It copies, keeping folders; `python3 tools/inf2hostfs.py --help` lists its options. Access (locked) isn't kept, as
-HostFS has no place for it.
+It copies, keeping folders, and says each file's type and date where the name doesn't show them;
+`python3 tools/inf2hostfs.py --help` lists its options. Either way, access (locked) isn't kept, as HostFS has no place
+for it, and a typed file's date is only in the host file's time, so copy such files in a way that keeps it.
 
 ## Limitations
 * ADFS new-map discs (D and E format, from the Archimedes) are recognised but not supported.

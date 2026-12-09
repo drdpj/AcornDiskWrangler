@@ -146,7 +146,7 @@ QMimeData *DropTree::makeMime(const QList<QTreeWidgetItem *> &items) const {
         if (!win) { *err = "the disc's window was closed during the drag"; return false; }
         return win->exportRefs(pane, refs, out, err);
     };
-    auto *m = new dw::DragOutMime(exporter, RetroFiles::dragSpec(win && win->writeInfOnExtract(),
+    auto *m = new dw::DragOutMime(exporter, RetroFiles::dragSpec(win ? win->extractNames() : RetroFiles::HostNames::Plain,
                                   win ? QFileInfo(win->document()->path()).fileName() : QString(), pane));
     m->setData(DW_MIME_ITEMS, payload);
     m->setData(DW_MIME_SOURCE, sourceTag());
@@ -349,6 +349,10 @@ MainWindow::MainWindow(QWidget *parent) : DiscWindow(parent) {
     sideGroup->addAction(m_actReadSeq);
     m_optReadInf = mk("Read .inf sidecar files when adding");
     m_optWriteInf = mk("Write .inf sidecar files when extracting");
+    m_optWriteHostFs = mk("Write RISC OS HostFS names when extracting");
+    m_optWriteHostFs->setStatusTip("On: files copied out are named as RPCEmu's and Arculator's HostFS keeps them (Name,ttt "
+                                   "or Name,load-exec), with no .inf files");
+    m_optWriteHostFs->setToolTip(m_optWriteHostFs->statusTip());
     m_optBackup = mk("Keep a .bak copy when saving");
     m_actReadAtom = mk("Read as Acorn &Atom DOS (DFS discs)");
     m_actReadAtom->setCheckable(true);
@@ -360,11 +364,16 @@ MainWindow::MainWindow(QWidget *parent) : DiscWindow(parent) {
                                 "length), which is taken off; .atm files are always read by their header");
     m_optLetterDirs = mk("DFS directories become ADFS directories");
     m_optLetterDirs->setStatusTip("On: a DFS file A.NAME copied to ADFS goes into subdirectory A; off: flattened to NAME");
-    for (QAction *a : {m_optReadInf, m_optAtomInPc, m_optWriteInf, m_optBackup, m_optLetterDirs}) a->setCheckable(true);
+    for (QAction *a : {m_optReadInf, m_optAtomInPc, m_optWriteInf, m_optWriteHostFs, m_optBackup, m_optLetterDirs}) a->setCheckable(true);
+    auto *namesGroup = new QActionGroup(this);          // .inf files or HostFS names, or neither
+    namesGroup->setExclusionPolicy(QActionGroup::ExclusionPolicy::ExclusiveOptional);
+    namesGroup->addAction(m_optWriteInf);
+    namesGroup->addAction(m_optWriteHostFs);
     AppSettings st;
     m_optReadInf->setChecked(st.value("readInf", true).toBool());
     m_optAtomInPc->setChecked(st.value("atomInPc", false).toBool());
-    m_optWriteInf->setChecked(st.value("writeInf", true).toBool());
+    m_optWriteHostFs->setChecked(st.value("writeHostFs", false).toBool());
+    if (!m_optWriteHostFs->isChecked()) m_optWriteInf->setChecked(st.value("writeInf", true).toBool());
     m_optBackup->setChecked(st.value("backup", true).toBool());
     m_optLetterDirs->setChecked(st.value("dfsLetterDirs", true).toBool());
 
@@ -397,7 +406,7 @@ MainWindow::MainWindow(QWidget *parent) : DiscWindow(parent) {
     ms->addAction(m_actConvertSides);
     mt->addAction(m_actReadAtom);
     mt->addSeparator();
-    mt->addActions({m_optReadInf, m_optAtomInPc, m_optWriteInf, m_optBackup, m_optLetterDirs});
+    mt->addActions({m_optReadInf, m_optAtomInPc, m_optWriteInf, m_optWriteHostFs, m_optBackup, m_optLetterDirs});
     QMenu *mh = menuBar()->addMenu("&Help");
     mh->addAction("&About Acorn Disk Wrangler...", this, &MainWindow::about);
     mh->addAction("About &Qt...", qApp, &QApplication::aboutQt);
@@ -463,12 +472,13 @@ MainWindow::MainWindow(QWidget *parent) : DiscWindow(parent) {
             statusBar()->showMessage("Nothing was dragged out: the drop wasn't taken, or no file was asked for.", 6000);
         });
     }
-    for (QAction *a : {m_optReadInf, m_optAtomInPc, m_optWriteInf, m_optBackup, m_optLetterDirs})
+    for (QAction *a : {m_optReadInf, m_optAtomInPc, m_optWriteInf, m_optWriteHostFs, m_optBackup, m_optLetterDirs})
         connect(a, &QAction::toggled, this, [this] {
             AppSettings s;
             s.setValue("readInf", m_optReadInf->isChecked());
             s.setValue("atomInPc", m_optAtomInPc->isChecked());
             s.setValue("writeInf", m_optWriteInf->isChecked());
+            s.setValue("writeHostFs", m_optWriteHostFs->isChecked());
             s.setValue("backup", m_optBackup->isChecked());
             s.setValue("dfsLetterDirs", m_optLetterDirs->isChecked());
         });
@@ -678,7 +688,10 @@ bool MainWindow::convertSideOrder(bool toSequential, bool confirm) {
     return true;
 }
 
-bool MainWindow::writeInfOnExtract() const { return m_optWriteInf->isChecked(); }
+RetroFiles::HostNames MainWindow::extractNames() const {
+    using RetroFiles::HostNames;
+    return m_optWriteHostFs->isChecked() ? HostNames::HostFs : m_optWriteInf->isChecked() ? HostNames::Inf : HostNames::Plain;
+}
 
 // ---------------------------------------------------------------- boot option
 
@@ -1916,7 +1929,7 @@ bool MainWindow::tapeProperties(const QVector<Item> &items, PropertiesEdit *edit
 // ------------------------------------------------------------------ extracting
 
 std::shared_ptr<dw::xfer::HostPolicy> MainWindow::hostPolicy(const QVector<dw::TransferItem> &) const {
-    return std::make_shared<RetroFiles::AcornPolicy>(writeInfOnExtract());
+    return std::make_shared<RetroFiles::AcornPolicy>(extractNames());
 }
 
 static void noDates(QVector<dw::TransferItem> *items) {   // Extract has never set the files' dates (a drag does)

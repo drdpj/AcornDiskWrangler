@@ -1,0 +1,11 @@
+# a typed file's date is its file time (the fixtures are dated 2000-01-01 00:00:00 UTC); Text has no suffix unless its
+# name would read as one; the suffix is lower-case; '/' is '.' again; DFS addresses are kept whole (no date in them)
+test "$(date -u -r 'out/Prog,ffb' '+%F %T')" = "2000-01-01 00:00:00"
+test "$(date -u -r out/Typed '+%F %T')" = "1985-03-17 11:30:18"
+test -f 'out/BASIC.txt,ffb' && test -f 'out/Game,00001900-00008023'
+# Notes has no suffix, but its folder is a HostFS one (it holds Prog,ffb): it came in as Text dated by its time
+test -f out/Notes && test "$(date -u -r out/Notes '+%F %T')" = "2000-01-01 00:00:00"
+test -f 'out/Odd,abc,fff' && test "$(date -u -r 'out/Odd,abc,fff' '+%F %T')" = "1985-03-17 11:30:18"
+test "$(ls out | grep -c '\.inf$')" = 0
+test -f 'out/dfs/Prog,fffffb49-ffffc800' || { ls out/dfs; false; }
+test -f 'out/dfs/Game,00001900-00008023'

@@ -1,0 +1,99 @@
+{
+    "changes": [
+        {
+            "from": "BASIC/txt",
+            "note": null,
+            "op": "add",
+            "path": "BASIC.txt,ffb",
+            "vol": "ADFS"
+        },
+        {
+            "from": "Game",
+            "note": null,
+            "op": "add",
+            "path": "Game,00001900-00008023",
+            "vol": "ADFS"
+        },
+        {
+            "from": "Notes",
+            "note": null,
+            "op": "add",
+            "path": "Notes",
+            "vol": "ADFS"
+        },
+        {
+            "from": "Odd,abc",
+            "note": null,
+            "op": "add",
+            "path": "Odd,abc,fff",
+            "vol": "ADFS"
+        },
+        {
+            "from": "Prog",
+            "note": null,
+            "op": "add",
+            "path": "Prog,ffb",
+            "vol": "ADFS"
+        },
+        {
+            "from": "Typed",
+            "note": null,
+            "op": "add",
+            "path": "Typed",
+            "vol": "ADFS"
+        }
+    ],
+    "command": "get",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img.adl",
+    "ok": true,
+    "result": {
+        "manifest": null,
+        "written": [
+            {
+                "from": "BASIC/txt",
+                "host": "BASIC.txt,ffb",
+                "sidecar": false,
+                "size": 5
+            },
+            {
+                "from": "Game",
+                "host": "Game,00001900-00008023",
+                "sidecar": false,
+                "size": 4
+            },
+            {
+                "from": "Notes",
+                "host": "Notes",
+                "sidecar": false,
+                "size": 5
+            },
+            {
+                "from": "Odd,abc",
+                "host": "Odd,abc,fff",
+                "sidecar": false,
+                "size": 1
+            },
+            {
+                "from": "Prog",
+                "host": "Prog,ffb",
+                "sidecar": false,
+                "size": 5
+            },
+            {
+                "from": "Typed",
+                "host": "Typed",
+                "sidecar": false,
+                "size": 5
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "ADFS",
+    "warnings": [
+    ]
+}

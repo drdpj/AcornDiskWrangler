@@ -134,6 +134,7 @@ def is_inf(path):
 
 def convert_file(src, dest_dir, args, stats):
     inf = find_inf(src)
+    note = ""
     if inf is None:
         if args.no_inf == "skip":
             print(f"skip   {src}: no .inf", file=sys.stderr)
@@ -150,9 +151,13 @@ def convert_file(src, dest_dir, args, stats):
         leaf = os.path.basename(src) if args.host_names else name
         out_name, mtime = hostfs_name(
             riscos_leaf(leaf, quoted, os.path.basename(src)), load, exe, args.raw)
+        if mtime is not None:
+            # A typed file's type and date are not in a Text file's name at all: say where they went.
+            when = dt.datetime(1970, 1, 1) + dt.timedelta(seconds=mtime)
+            note = f"  (type {(load >> 8) & 0xFFF:03X}, dated {when:%Y-%m-%d %H:%M:%S} UTC in the file's time)"
 
     dst = os.path.join(dest_dir, out_name)
-    print(f"{src} -> {dst}")
+    print(f"{src} -> {dst}{note}")
     if args.dry_run:
         stats["done"] += 1
         return

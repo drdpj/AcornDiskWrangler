@@ -31,6 +31,7 @@
 #include <diskwrangler/ui/dragoutmime.h>
 #include <diskwrangler/xfer/transferitem.h>
 
+#include "hostpolicy.h"        // HostNames
 #include "mainwindow_p.h"      // the pane numbers
 
 namespace RetroFiles {
@@ -46,9 +47,9 @@ QString filesystemName(int srcPane);
 QString dragDirPrefix();                     // e.g. /tmp/acorndiskwrangler-drag-
 
 // How this program's drags (and Edit > Copy) are written out: the core's DragSpec with Acorn's policy (host-safe
-// names, DFS NAME or D.NAME, .inf sidecars when writeInf is set), the source filesystem of the pane ("adfs", "dfs",
+// names, DFS NAME or D.NAME, .inf sidecars or RISC OS HostFS names as names says), the source filesystem of the pane ("adfs", "dfs",
 // "fat") and this program's drag folders. The window builds a dw::DragOutMime from it and an exporter of
 // TransferItems (MainWindow::exportRefs).
-dw::DragSpec dragSpec(bool writeInf, const QString &imageName, int srcPane);
+dw::DragSpec dragSpec(HostNames names, const QString &imageName, int srcPane);
 
 } // namespace RetroFiles

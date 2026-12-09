@@ -1,0 +1,47 @@
+{
+    "changes": [
+        {
+            "from": "$.Game",
+            "note": null,
+            "op": "add",
+            "path": "Game,00001900-00008023",
+            "vol": "drive 0"
+        },
+        {
+            "from": "$.Prog",
+            "note": null,
+            "op": "add",
+            "path": "Prog,fffffb49-ffffc800",
+            "vol": "drive 0"
+        }
+    ],
+    "command": "get",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img.ssd",
+    "ok": true,
+    "result": {
+        "manifest": null,
+        "written": [
+            {
+                "from": "$.Game",
+                "host": "Game,00001900-00008023",
+                "sidecar": false,
+                "size": 4
+            },
+            {
+                "from": "$.Prog",
+                "host": "Prog,fffffb49-ffffc800",
+                "sidecar": false,
+                "size": 5
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "drive 0",
+    "warnings": [
+    ]
+}

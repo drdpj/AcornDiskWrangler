@@ -17,14 +17,19 @@
  */
 #include "hostpolicy.h"
 
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QHash>
 #include <QJsonObject>
 #include <QRegularExpression>
+#include <QTimeZone>
 #include <diskwrangler/fs/dfs/dfs.h>
 #include <diskwrangler/fs/dfs/inf.h>
 #include <diskwrangler/xfer/hostname.h>
+#include <functional>
+#include <memory>
 
 // --- .inf sidecar files:  NAME LOAD EXEC [LENGTH] [ATTR|L|Locked]
 bool readInf(const QString &hostPath, InfData *out) {
@@ -86,6 +91,25 @@ void applyAtomHeaders(QVector<dw::TransferItem> *items, bool apply) {
     }
 }
 
+static bool readHostFsName(const QString &p, dw::TransferItem *it, bool asText = false);
+
+void applyHostFsText(QVector<dw::TransferItem> *items) {
+    std::function<bool(const QVector<dw::TransferItem> &)> named = [&](const QVector<dw::TransferItem> &v) {
+        for (const dw::TransferItem &t : v)
+            if (t.isDir ? named(t.kids) : t.attrs.value("hostfs").contains("named")) return true;
+        return false;
+    };
+    const bool any = named(*items);
+    std::function<void(QVector<dw::TransferItem> *)> apply = [&](QVector<dw::TransferItem> *v) {
+        for (dw::TransferItem &t : *v) {
+            if (t.isDir) { apply(&t.kids); continue; }
+            const QJsonObject m = t.attrs.take("hostfs");
+            if (any && m.contains("plain")) readHostFsName(m["plain"].toString(), &t, true);
+        }
+    };
+    apply(items);
+}
+
 bool isSidecar(const QString &p, bool useInf) {
     return useInf && p.endsWith(".inf", Qt::CaseInsensitive) && QFileInfo::exists(p.left(p.size() - 4));
 }
@@ -128,12 +152,55 @@ static void markAtomHeader(const QString &p, bool atm, bool atomInPc, dw::Transf
     it->attrs["atomhdr"] = m;
 }
 
+// A file with a RISC OS HostFS name (no .inf read for it): its name and addresses from the name. asText: a plain name
+// read as HostFS reads it, as Text (FFF) dated by the file's time.
+static bool readHostFsName(const QString &p, dw::TransferItem *it, bool asText) {
+    QString name;
+    quint32 load = 0, exec = 0;
+    const QFileInfo fi(p);
+    if (!RetroFiles::parseHostFsName(fi.fileName() + (asText ? ",fff" : ""), fi.lastModified().toMSecsSinceEpoch(), &name, &load, &exec))
+        return false;
+    it->name = name;
+    it->attrs.remove("hostfs");
+    it->sourceFs = "adfs";
+    QJsonObject a;
+    a["load"] = RetroFiles::hex8(load);
+    a["exec"] = RetroFiles::hex8(exec);
+    a["access"] = "WR";
+    it->attrs["acorn"] = a;
+    return true;
+}
+
+// Does a host folder hold a file with a HostFS name? (Then it is a HostFS folder, and its plain names are Text.)
+static bool hostFsFolder(const QString &dir) {
+    QString name;
+    quint32 load, exec;
+    for (const QString &f : QDir(dir).entryList(QDir::Files | QDir::Hidden | QDir::System))
+        if (RetroFiles::parseHostFsName(f, 0, &name, &load, &exec)) return true;
+    return false;
+}
+
 dw::xfer::HostReadOptions acornHostRead(bool useInf, bool atm, bool atomInPc) {
     dw::xfer::HostReadOptions o;
-    o.fileHook = [useInf, atm, atomInPc](const QString &p, bool, dw::TransferItem *it) {
+    auto folders = std::make_shared<QHash<QString, bool>>();      // hostFsFolder, once per folder
+    o.fileHook = [useInf, atm, atomInPc, folders](const QString &p, bool, dw::TransferItem *it) {
         if (isSidecar(p, useInf)) return false;
         InfData inf;
-        if (!useInf || !readInf(p, &inf)) { markAtomHeader(p, atm, atomInPc, it); return true; }
+        if (!useInf || !readInf(p, &inf)) {
+            if (!atomInPc && readHostFsName(p, it)) {
+                it->attrs["hostfs"] = QJsonObject{{"named", true}};        // for applyHostFsText: the batch has one
+                return true;
+            }
+            markAtomHeader(p, atm, atomInPc, it);
+            if (atomInPc || it->attrs.contains("atomhdr")) return true;
+            // a plain name: Text if it is in a HostFS folder, else perhaps (applyHostFsText) if others in the batch are
+            const QString dir = QFileInfo(p).absolutePath();
+            auto f = folders->find(dir);
+            if (f == folders->end()) f = folders->insert(dir, hostFsFolder(dir));
+            if (*f) readHostFsName(p, it, true);
+            else it->attrs["hostfs"] = QJsonObject{{"plain", p}};
+            return true;
+        }
         if (!inf.name.isEmpty()) it->name = inf.name;
         if (!inf.dir.isNull() && dw::dfs::validDir(inf.dir)) { it->name = QString(inf.dir) + "." + it->name; it->sourceFs = "dfs"; }
         else it->sourceFs = "adfs";
@@ -154,6 +221,45 @@ dw::xfer::HostReadOptions acornHostRead(bool useInf, bool atm, bool atomInPc) {
 
 namespace RetroFiles {
 
+// RISC OS time: centiseconds since 1900-01-01; the host's (RPCEmu's view of it) is UTC.
+static const qint64 RoEpochOffsetMs = Q_INT64_C(2208988800) * 1000;
+static qint64 roCs(int year) { return QDateTime(QDate(year, 1, 1), QTime(0, 0), QTimeZone::utc()).toMSecsSinceEpoch() / 10 + RoEpochOffsetMs / 10; }
+
+QString hostFsName(const QString &base, quint32 load, quint32 exec, bool typed, qint64 *stampMs) {
+    if (stampMs) *stampMs = -1;
+    if (typed && (load >> 20) == 0xFFF) {
+        const qint64 cs = qint64((quint64(load & 0xFF) << 32) | exec);
+        if (cs >= roCs(1981) && cs < roCs(2101)) {
+            if (stampMs) *stampMs = cs * 10 - RoEpochOffsetMs;
+            const quint32 type = (load >> 8) & 0xFFF;
+            QString n;
+            quint32 a, b;
+            // Text has no suffix, as HostFS writes it, unless the name itself would be read as one
+            if (type == 0xFFF && !parseHostFsName(base, 0, &n, &a, &b)) return base;
+            return base + QString(",%1").arg(type, 3, 16, QChar('0'));
+        }
+    }
+    return base + QString(",%1-%2").arg(load, 8, 16, QChar('0')).arg(exec, 8, 16, QChar('0'));
+}
+
+bool parseHostFsName(const QString &host, qint64 mtimeMs, QString *name, quint32 *load, quint32 *exec) {
+    static const QRegularExpression typed("^(.+),([0-9A-Fa-f]{3})$"), addrs("^(.+),([0-9A-Fa-f]{8})-([0-9A-Fa-f]{8})$");
+    QRegularExpressionMatch m = addrs.match(host);
+    if (m.hasMatch()) {
+        *load = m.captured(2).toUInt(nullptr, 16);
+        *exec = m.captured(3).toUInt(nullptr, 16);
+    } else if ((m = typed.match(host)).hasMatch()) {
+        // RPCEmu: load = &FFFtttdd, exec = the low 32 bits of the stamp, from the host file's time
+        const quint64 cs = quint64(mtimeMs + RoEpochOffsetMs) / 10;
+        *load = 0xFFF00000u | (m.captured(2).toUInt(nullptr, 16) << 8) | quint32((cs >> 32) & 0xFF);
+        *exec = quint32(cs & 0xFFFFFFFFu);
+    } else {
+        return false;
+    }
+    *name = m.captured(1).replace('.', '/');
+    return true;
+}
+
 QString hex8(quint32 v) { return QString("%1").arg(v, 8, 16, QChar('0')).toUpper(); }
 
 bool parseHex(const QJsonValue &v, quint32 *out) {
@@ -163,17 +269,53 @@ bool parseHex(const QJsonValue &v, quint32 *out) {
     return ok && v.isString();
 }
 
-QString AcornPolicy::hostName(const dw::TransferItem &it) const {
-    if (!it.hostName.isEmpty()) return dw::hostSafeName(it.hostName);    // a tape's second GAME: "GAME (2)"
+QString AcornPolicy::baseName(const dw::TransferItem &it) const {
+    if (!it.hostName.isEmpty()) return it.hostName;                     // a tape's second GAME: "GAME (2)"
     const bool dfs = it.sourceFs == "dfs";
-    return dw::hostSafeName(dfs && it.name.startsWith("$.") ? it.name.mid(2) : it.name);
+    return dfs && it.name.startsWith("$.") ? it.name.mid(2) : it.name;
+}
+
+bool AcornPolicy::hostFsFile(const dw::TransferItem &it) const {
+    return m_names == HostNames::HostFs && !it.isDir && (it.sourceFs == "adfs" || it.sourceFs == "dfs" || it.sourceFs == "cfs") &&
+           it.attrs.contains("acorn");
+}
+
+QString AcornPolicy::hostName(const dw::TransferItem &it) const {
+    if (m_names == HostNames::HostFs && it.sourceFs == "adfs" && it.isDir)    // HostFS's own swap, for folders too
+        return dw::hostSafeName(QString(baseName(it)).replace('/', '.'));
+    if (!hostFsFile(it)) return dw::hostSafeName(baseName(it));
+    quint32 load = 0, exec = 0;
+    const QJsonObject acorn = it.attrs.value("acorn");
+    parseHex(acorn["load"], &load);
+    parseHex(acorn["exec"], &exec);
+    return hostFsName(dw::hostSafeName(QString(baseName(it)).replace('/', '.')), load, exec, it.sourceFs == "adfs");
+}
+
+int AcornPolicy::uniqueAt(const dw::TransferItem &it, const QString &host) const {
+    if (!hostFsFile(it)) return HostPolicy::uniqueAt(it, host);
+    QString name;
+    quint32 load, exec;
+    // the suffix this policy put on (a Text file's has none: then at the end)
+    return parseHostFsName(host, 0, &name, &load, &exec) ? host.lastIndexOf(',') : -1;
 }
 
 void AcornPolicy::afterFile(const dw::TransferItem &it, const QString &absDir, const QString &relDir, const QString &host,
                             dw::xfer::UsedNames &used, QStringList *topLevel, QStringList *errors) const {
     const bool dfs = it.sourceFs == "dfs";
     const bool tape = it.sourceFs == "cfs";
-    if (!m_inf || !(dfs || tape || it.sourceFs == "adfs")) return;
+    if (hostFsFile(it)) {                // a typed file's date is the host file's time; nothing else is written
+        quint32 load = 0, exec = 0;
+        const QJsonObject acorn = it.attrs.value("acorn");
+        parseHex(acorn["load"], &load);
+        parseHex(acorn["exec"], &exec);
+        qint64 ms;
+        hostFsName(QString(), load, exec, it.sourceFs == "adfs", &ms);
+        QFile f(absDir + "/" + host);
+        if (ms >= 0 && !(f.open(QIODevice::Append) && f.setFileTime(QDateTime::fromMSecsSinceEpoch(ms, QTimeZone::utc()), QFileDevice::FileModificationTime)))
+            errors->append(host + ": the date can't be set (" + f.errorString() + ")");
+        return;
+    }
+    if (m_names != HostNames::Inf || !(dfs || tape || it.sourceFs == "adfs")) return;
     if (tape && !it.attrs.contains("acorn")) return;     // a tape's unrecognised data: no file, so no .inf
     const QJsonObject acorn = it.attrs.value("acorn");
     const QString access = acorn["access"].toString();

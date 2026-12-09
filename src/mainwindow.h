@@ -109,7 +109,7 @@ public:
     bool setBootOption(int opt);                     // staged like any edit; shows a message on failure
     bool save() override;
     bool dosEditable() const { return m_img.editable() && m_doc.dosOk(); }
-    bool writeInfOnExtract() const;
+    RetroFiles::HostNames extractNames() const;     // Tools: .inf sidecars, HostFS names or neither
     bool dosActive() const;
     bool tapeActive() const;                             // a tape is open (its pane is the only one)
     QString readOnlyReason() const;                      // empty if the pane in use can be changed
@@ -290,7 +290,7 @@ private:
     QLabel *m_status;
     QAction *m_actOpen, *m_actSave, *m_actSaveAs, *m_actRevert, *m_actClose, *m_actQuit, *m_actCopy, *m_actPaste;
     QAction *m_actAddFiles, *m_actAddFolder, *m_actNewDir, *m_actDelete, *m_actProps, *m_actExtract;
-    QAction *m_actCheck, *m_optReadInf, *m_optWriteInf, *m_optBackup, *m_optLetterDirs, *m_actView, *m_actRename, *m_actRenameVol;
+    QAction *m_actCheck, *m_optReadInf, *m_optWriteInf, *m_optWriteHostFs, *m_optBackup, *m_optLetterDirs, *m_actView, *m_actRename, *m_actRenameVol;
     QAction *m_actNewWin = nullptr;
     QAction *m_actNewImage = nullptr;
     QAction *m_actBootOpt = nullptr;

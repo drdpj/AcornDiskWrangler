@@ -215,6 +215,16 @@ int main(int argc,char**argv){
       QSettings().setValue("writeInf",false);
       { MainWindow w2; w2.show(); CHECK(w2.openFile(adl)); pump(); auto* m2=mimeFor(w2,wt::adfsTree(w2),{find(wt::adfsTree(w2),"Elite")});
         QStringList n2; for(auto&u:m2->urls()) n2<<QFileInfo(u.toLocalFile()).fileName(); CHECK(n2==QStringList({"Elite"})); delete m2; }
+      // RISC OS HostFS names instead (Tools > Write RISC OS HostFS names): no .inf, the addresses in the name (the two
+      // Elites' differ, so their names don't clash; the core's xfertest checks where a clash's _2 goes)
+      QSettings().setValue("writeHostFs",true);
+      { MainWindow w3; w3.show(); CHECK(w3.openFile(adl)); pump(); DropTree* t3=wt::adfsTree(w3);
+        auto* games3=find(t3,"Games"); auto* g3=games3?findIn(games3,"Elite"):nullptr; CHECK(g3);
+        auto* m3=mimeFor(w3,t3,{find(t3,"Elite"),g3});
+        QStringList n3; for(auto&u:m3->urls()) n3<<QFileInfo(u.toLocalFile()).fileName(); n3.sort();
+        CHECK(n3==QStringList({"Elite,00003000-00003000","Elite,ffff1900-ffff8023"}));
+        delete m3; }
+      QSettings().setValue("writeHostFs",false);
       QSettings().setValue("writeInf",true);
     }
 

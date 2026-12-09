@@ -1,0 +1,157 @@
+{
+    "changes": [
+    ],
+    "command": "ls",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img.adl",
+    "ok": true,
+    "result": {
+        "entries": [
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "7947C800",
+                    "execute": false,
+                    "load": "FFFFFB49",
+                    "locked": false,
+                    "read": true,
+                    "type": "FFB",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.BASIC/txt",
+                "kind": "file",
+                "modified": "2000-01-01T00:00:00",
+                "name": "BASIC/txt",
+                "path": [
+                    "BASIC/txt"
+                ],
+                "problem": null,
+                "size": 5,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "00008023",
+                    "execute": false,
+                    "load": "00001900",
+                    "locked": false,
+                    "read": true,
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Game",
+                "kind": "file",
+                "modified": null,
+                "name": "Game",
+                "path": [
+                    "Game"
+                ],
+                "problem": null,
+                "size": 4,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "7947C800",
+                    "execute": false,
+                    "load": "FFFFFF49",
+                    "locked": false,
+                    "read": true,
+                    "type": "FFF",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Notes",
+                "kind": "file",
+                "modified": "2000-01-01T00:00:00",
+                "name": "Notes",
+                "path": [
+                    "Notes"
+                ],
+                "problem": null,
+                "size": 5,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "9B116949",
+                    "execute": false,
+                    "load": "FFFFFF3E",
+                    "locked": false,
+                    "read": true,
+                    "type": "FFF",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Odd,abc",
+                "kind": "file",
+                "modified": "1985-03-17T11:30:18",
+                "name": "Odd,abc",
+                "path": [
+                    "Odd,abc"
+                ],
+                "problem": null,
+                "size": 1,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "7947C800",
+                    "execute": false,
+                    "load": "FFFFFB49",
+                    "locked": false,
+                    "read": true,
+                    "type": "FFB",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Prog",
+                "kind": "file",
+                "modified": "2000-01-01T00:00:00",
+                "name": "Prog",
+                "path": [
+                    "Prog"
+                ],
+                "problem": null,
+                "size": 5,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "9B116949",
+                    "execute": false,
+                    "load": "FFFFFF3E",
+                    "locked": false,
+                    "read": true,
+                    "type": "FFF",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Typed",
+                "kind": "file",
+                "modified": "1985-03-17T11:30:18",
+                "name": "Typed",
+                "path": [
+                    "Typed"
+                ],
+                "problem": null,
+                "size": 5,
+                "sizeExact": true
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "ADFS",
+    "warnings": [
+    ]
+}

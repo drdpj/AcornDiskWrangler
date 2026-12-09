@@ -1,0 +1,5 @@
+#!/bin/bash
+# RISC OS HostFS names (RPCEmu, Arculator): read on import whenever there is no .inf, written by get --sidecars=hostfs
+$TOOL new img.adl --format=adfs-m --title=HOSTFS --quiet
+$TOOL new img.ssd --format=dfs-ss80 --quiet
+$TOOL new img2.adl --format=adfs-m --title=PLAIN --quiet

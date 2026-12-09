@@ -1,0 +1,66 @@
+{
+    "changes": [
+        {
+            "from": "host/Prog,ffb",
+            "note": null,
+            "op": "add",
+            "path": "$.Prog",
+            "vol": "ADFS"
+        },
+        {
+            "from": "host/Game,00001900-00008023",
+            "note": null,
+            "op": "add",
+            "path": "$.Game",
+            "vol": "ADFS"
+        },
+        {
+            "from": "host/BASIC.txt,FFB",
+            "note": null,
+            "op": "add",
+            "path": "$.BASIC/txt",
+            "vol": "ADFS"
+        },
+        {
+            "from": "host/Notes",
+            "note": null,
+            "op": "add",
+            "path": "$.Notes",
+            "vol": "ADFS"
+        },
+        {
+            "from": "host/Typed",
+            "note": null,
+            "op": "add",
+            "path": "$.Typed",
+            "vol": "ADFS"
+        },
+        {
+            "from": "host/Odd,abc",
+            "note": null,
+            "op": "add",
+            "path": "$.Odd,abc",
+            "vol": "ADFS"
+        }
+    ],
+    "command": "put",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img.adl",
+    "ok": true,
+    "result": {
+        "added": 6,
+        "dirs": 0,
+        "renamed": [
+        ],
+        "replaced": 0,
+        "skipped": 0
+    },
+    "saved": true,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "ADFS",
+    "warnings": [
+    ]
+}

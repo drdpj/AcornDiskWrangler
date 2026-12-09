@@ -189,8 +189,13 @@ bool Backend::create(const QString &file, const NewOptions &n, QString *err, int
 }
 
 std::shared_ptr<dw::xfer::HostPolicy> Backend::hostPolicy(const GetOptions &o, QString *err, int *exit) {
-    if (o.sidecars != "inf" && o.sidecars != "none" && !o.sidecars.isEmpty()) { *err = "--sidecars is inf or none"; *exit = ExitUsage; return nullptr; }
-    return std::make_shared<RetroFiles::AcornPolicy>(o.sidecars != "none");
+    if (o.sidecars != "inf" && o.sidecars != "none" && o.sidecars != "hostfs" && !o.sidecars.isEmpty()) {
+        *err = "--sidecars is inf, hostfs or none";
+        *exit = ExitUsage;
+        return nullptr;
+    }
+    using RetroFiles::HostNames;
+    return std::make_shared<RetroFiles::AcornPolicy>(o.sidecars == "none" ? HostNames::Plain : o.sidecars == "hostfs" ? HostNames::HostFs : HostNames::Inf);
 }
 
 bool Backend::readHost(const QStringList &paths, const PutOptions &o, QVector<dw::TransferItem> *items, QStringList *, QString *err, int *exit) {
@@ -200,6 +205,7 @@ bool Backend::readHost(const QStringList &paths, const PutOptions &o, QVector<dw
     // in prepareIncoming, when the target is known (a DOS disc takes the file as it is)
     QVector<dw::TransferItem> got = dw::xfer::readHost(paths, acornHostRead(o.sidecars != "none", true, o.atomInPc), &errors);
     takeAtomHeaderErrors(&got, &errors);
+    applyHostFsText(&got);
     if (hostReadFailed(errors, err, exit)) return false;      // the first file that can't be read, or isn't there
     *items += got;
     return true;

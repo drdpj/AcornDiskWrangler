@@ -56,7 +56,19 @@ bool readInf(const QString &hostPath, InfData *out);
 // AtomInPC's - load and exec (2 bytes each), the data's length (4 bytes; 0 = the rest of the file), 8 reserved bytes,
 // then the data - and one whose length is more than follows is an error. A file read by its .inf isn't. The hook only
 // marks the item (attrs family "atomhdr"); applyAtomHeaders takes the header off once the data is read.
+// RISC OS HostFS names (RPCEmu's and Arculator's host file system, which keep a file's RISC OS information in its host
+// name): a file that is read without an .inf - none beside it, or .inf files not read - and whose name ends ",ttt"
+// (a file type, 3 hex digits) or ",llllllll-eeeeeeee" (load and exec, 8 hex digits each), any case, is read as
+// HostFS writes it, whatever the options: the suffix comes off the name, a '.' in what is left becomes '/' (HostFS's
+// own swap), and the item is an ADFS one (sourceFs "adfs", access WR) with its load and exec. A typed file's date is
+// the host file's time, taken as UTC as RPCEmu does (the RISC OS stamp: centiseconds since 1900). A plain name is a
+// plain file, as before (HostFS itself reads one as Text, FFF, but the window and acorndw have always read it as
+// data with no addresses), unless it comes from HostFS: a plain name in a folder that holds a HostFS-named file, or
+// (applyHostFsText) read with other files that have HostFS names, is Text (FFF), dated by its time, its '.' a '/'
+// (owner, 9 Dec 2026). The hook marks the items (attrs family "hostfs"); applyHostFsText decides and takes the marks
+// off: call it on every batch readHost returns.
 bool isSidecar(const QString &hostPath, bool useInf);
+void applyHostFsText(QVector<dw::TransferItem> *items);
 dw::xfer::HostReadOptions acornHostRead(bool useInf, bool atm = false, bool atomInPc = false);
 
 // After readHost (items and their folders' kids): the items whose header was bad are taken out and listed in errors
@@ -69,21 +81,44 @@ void applyAtomHeaders(QVector<dw::TransferItem> *items, bool apply);
 
 namespace RetroFiles {
 
+// What is written beside, or into the name of, each Acorn file copied to the host (Extract, drags, Edit > Copy,
+// acorndw get --sidecars): nothing, an .inf sidecar, or a RISC OS HostFS name (Name,ttt; Name,llllllll-eeeeeeee).
+enum class HostNames { Plain, Inf, HostFs };
+
+// The HostFS name for a file with load and exec (the base already host-safe): ",ttt" when typed may be true, load's top 12 bits are set
+// and the date they hold with exec is plausible (1981-2100, the window's own rule for showing a type), nothing for
+// Text (FFF) unless the base itself ends like a suffix, else ",llllllll-eeeeeeee" (both lower-case, as RPCEmu writes
+// them). *stampMs: the file's time (ms since 1970, UTC) for a typed file, else -1.
+// typed is false for DFS and tape files: their filing systems hold no RISC OS types, so their addresses are always kept
+// whole, however they look.
+QString hostFsName(const QString &base, quint32 load, quint32 exec, bool typed = true, qint64 *stampMs = nullptr);
+// The other way: a host name ending in a HostFS suffix -> the name less it ('.' -> '/'), and load and exec (a typed
+// file's date from mtimeMs, the host file's time). False for a plain name.
+bool parseHostFsName(const QString &host, qint64 mtimeMs, QString *name, quint32 *load, quint32 *exec);
+
 bool parseHex(const QJsonValue &v, quint32 *out);
 QString hex8(quint32 v);
 
-// DFS files named NAME or D.NAME, FAT names keep their extension apart, and (when asked) an Acorn .inf sidecar
+// DFS files named NAME or D.NAME, FAT names keep their extension apart, and (HostNames::Inf) an Acorn .inf sidecar
 // beside every ADFS, DFS and tape file, exactly as Extract to host writes it (a tape file's: access 04, execute only,
-// when it is protected, else 03).
+// when it is protected, else 03); or (HostNames::HostFs) each ADFS, DFS and tape file named as RISC OS HostFS names
+// it (hostFsName; a '/' in its name becomes '.', a clash's _2 goes before the suffix, a typed file's time is its
+// RISC OS date; only an ADFS file is taken as typed). HostFS has nowhere for the access bits: they are left behind.
 class AcornPolicy : public dw::xfer::HostPolicy {
 public:
-    explicit AcornPolicy(bool writeInf) : m_inf(writeInf) {}
+    explicit AcornPolicy(HostNames names) : m_names(names) {}
+    // .inf sidecars or none (CP/M Disk Wrangler's interop_adw builds this file and uses this form)
+    explicit AcornPolicy(bool writeInf) : m_names(writeInf ? HostNames::Inf : HostNames::Plain) {}
     QString hostName(const dw::TransferItem &it) const override;
     bool keepExtension(const dw::TransferItem &it) const override { return it.sourceFs == "fat"; }
+    int uniqueAt(const dw::TransferItem &it, const QString &host) const override;
     void afterFile(const dw::TransferItem &it, const QString &absDir, const QString &relDir, const QString &host,
                    dw::xfer::UsedNames &used, QStringList *topLevel, QStringList *errors) const override;
 private:
-    bool m_inf;
+    // An ADFS, DFS or tape file with addresses, named the HostFS way.
+    bool hostFsFile(const dw::TransferItem &it) const;
+    QString baseName(const dw::TransferItem &it) const;
+    HostNames m_names;
 };
 
 } // namespace RetroFiles

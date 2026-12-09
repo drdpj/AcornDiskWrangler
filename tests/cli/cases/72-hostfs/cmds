@@ -1,0 +1,9 @@
+$TOOL put img.adl host/Prog,ffb host/Game,00001900-00008023 host/BASIC.txt,FFB host/Notes host/Typed host/Odd,abc / --json
+$TOOL ls img.adl --json
+$TOOL get img.adl '$' out --sidecars=hostfs --json
+$TOOL get img.adl '$' bad --sidecars=riscos --json
+$TOOL put img.ssd host/Prog,ffb host/Game,00001900-00008023 / --json
+$TOOL get img.ssd '*.*' out/dfs --sidecars=hostfs --json
+$TOOL put img2.adl host/plain/Alone / --json
+$TOOL put img2.adl host/plain/Loose.txt host/Game,00001900-00008023 / --json
+$TOOL ls img2.adl --json

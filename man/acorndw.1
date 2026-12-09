@@ -275,10 +275,16 @@ as
 write one file to standard output.
 .RS
 .TP
-.BI \-\-sidecars= inf | none
+.BI \-\-sidecars= inf | hostfs | none
 Write an
 .I .inf
-file beside each file (the default), or none.
+file beside each file (the default); or name each file as the RISC OS emulators' HostFS does, with no
+.I .inf
+file: an ADFS file whose load address holds a type and a date as
+.IR Name,ttt ,
+dated by the host file's time (a Text file, FFF, with no suffix), anything else, and every DFS and tape file, as
+.IR Name,llllllll-eeeeeeee ;
+or neither.
 .TP
 .BI \-\-manifest= FILE
 Also write a retro-files manifest of what was extracted.
@@ -307,6 +313,13 @@ On a tape the files go on its end; a name already on the tape is no clash, only 
 Read
 .I .inf
 files for load and exec addresses and attributes (the default), or ignore them.
+A file read without one whose name ends as HostFS writes it,
+.I ,ttt
+or
+.IR ,llllllll-eeeeeeee ,
+takes its type and date (the host file's time) or its addresses from the name, which loses the suffix; this is
+always done. A file with no suffix is then Text (FFF), dated by its time, if its folder holds such a file or one of
+the files put with it has such a name.
 .TP
 .B \-\-atominpc
 Every host file (except one read by its

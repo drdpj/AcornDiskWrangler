@@ -41,9 +41,9 @@ QString dragDirPrefix() { return dw::xfer::dragDirPrefix("acorndiskwrangler"); }
 
 // ------------------------------------------------------------------------------ the drag data
 
-dw::DragSpec dragSpec(bool writeInf, const QString &imageName, int srcPane) {
+dw::DragSpec dragSpec(HostNames names, const QString &imageName, int srcPane) {
     dw::DragSpec s;
-    s.policy = std::make_shared<AcornPolicy>(writeInf);
+    s.policy = std::make_shared<AcornPolicy>(names);
     s.filesystem = filesystemName(srcPane);
     s.generator = Generator;
     s.imageName = imageName;
