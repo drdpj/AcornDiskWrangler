@@ -214,9 +214,12 @@ GUI test.
 
 ## GUI layout conventions
 - Every pane's columns come from `paneLayout()` (the kit's `PaneLayout` / `PaneColumn`) - don't configure a header by hand.
-  The **Name column stretches**; every other column has a width computed from the font (no fixed pixel
-  widths), so the last column always meets the right-hand edge in every pane, and a minimum width
-  keeps Name readable. Columns shared between panes use the same sample text so they line up:
+  Every column but Name has a width computed from the font (no fixed pixel widths); **Name takes the rest** when a
+  pane opens and the difference when the window is resized, so the last column meets the right-hand edge, and a
+  minimum width keeps Name readable. Dragging a column's edge works as in a spreadsheet: only that column changes and
+  the window's right-hand edge follows (where it can't, the column beside the edge gives way); no column goes
+  narrower than its heading, and nothing scrolls sideways (core v1.10.0, `treecolumns.h`; the window is never
+  narrower than its menu bar, `DiscWindow`). Columns shared between panes use the same sample text so they line up:
   ADFS = Name Attr Load Exec Length Sector "Type / date"; DFS = the same without "Type / date";
   DOS = Name Attr Size Cluster Modified (numbers, then the date, as in ADFS).
 - Numeric columns are right-aligned **and so are their headers**; fill them with `dw::setNumCell()`, which
