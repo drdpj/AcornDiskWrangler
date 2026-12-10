@@ -93,6 +93,11 @@ or
 (a dot separates the levels;
 .B /
 is an ordinary character in a name).
+The same on an Archimedes disc (ADFS D, E, F), where a name is found as RISC OS finds it: case is ignored by RISC
+OS 3.11's rules, so
+.B \(:y
+is
+.BR Y .
 DFS:
 .B $.ELITE
 or
@@ -125,6 +130,11 @@ Files extracted from ADFS, DFS and tapes get an
 file beside them holding the name, load and exec addresses and attributes, and
 .B put
 reads them back, as other Acorn tools do.
+The access byte is ADFS's: R 1, W 2, E 4, L 8, and RISC OS's public r 16 and w 32 (so a
+.B WRwr
+file is
+.BR 33 ),
+which 8-bit discs ignore.
 .PP
 .B put
 reads an Acorn Atom
@@ -380,7 +390,7 @@ On a tape, files are removed last first.
 .I image path...
 .RB [ \-p ]
 .PP
-Make ADFS or FAT directories;
+Make ADFS (8-bit or Archimedes) or FAT directories;
 .BR \-p ", " \-\-parents
 makes the ones above too.
 .SS mv
@@ -388,7 +398,7 @@ makes the ones above too.
 .I image from to
 .PP
 Rename a file or directory, or move it to another directory where the filesystem can (on DFS, to another directory
-letter).
+letter; on an Archimedes disc, files and directories alike, but not a directory into itself).
 .SS attr
 .B acorndw attr
 .I image path...
@@ -405,6 +415,24 @@ The keys are, on ADFS:
 .BR execute ,
 .BR load ,
 .BR exec ;
+on an Archimedes disc (ADFS D, E, F):
+.BR read ,
+.BR write ,
+.BR locked ,
+.BR pubread ,
+.BR pubwrite ,
+.BR load ,
+.BR exec ,
+.B type
+(three hex digits: a file with a load and exec address is stamped with the type and the current time) and
+.B date
+.RI ( YYYY\-MM\-DDThh:mm:ss ,
+UTC: a file with addresses becomes typed, as Data, FFD); a directory takes the access keys, not
+.BR load ,
+.BR exec ,
+.B type
+or
+.BR date ;
 on DFS:
 .BR locked ,
 .BR load ,
@@ -430,7 +458,8 @@ An unknown key is refused with the list of the filesystem's keys.
 .I image
 .RI [ text ]
 .PP
-Show or set the disc title (ADFS, DFS) or volume label (FAT).
+Show or set the disc title (ADFS, DFS), the disc name of an Archimedes disc (up to 10 characters) or volume label
+(FAT).
 Tapes have none (exit status 6).
 .SS boot
 .B acorndw boot
@@ -445,7 +474,10 @@ Show or set the boot option of an ADFS or DFS disc:
 .B 2
 (*RUN !BOOT) or
 .B 3
-(*EXEC !BOOT).
+(*EXEC !BOOT); on an Archimedes disc RISC OS's
+.B *Opt 4
+(the same numbers for
+.BR !Boot ).
 Acorn Atom DOS discs and tapes have none.
 .SS new
 .B acorndw new
@@ -556,7 +588,7 @@ outside every filesystem,
 .B ?\&
 unreadable.
 A raw file has no tracks of its own: an Acorn floppy is drawn in its own tracks (16 sectors of 256 bytes for ADFS,
-10 for DFS, each side in turn), a PC disc by its boot sector, a hard disc in rows of 16 sectors.
+10 for DFS, each side in turn; an Archimedes disc in sectors of 1024 bytes, 5 a track on D and E, 10 on F), a PC disc by its boot sector, a hard disc in rows of 16 sectors.
 On a hard disc the DOS Plus partition in
 .B $.DOS.DRIVE_C
 is shown as DOS sees it, not as one file.
@@ -730,6 +762,12 @@ acorndw copy game.uef games.ssd GAME
 # Atom files with AtomInPC headers onto a new Atom disc
 acorndw new atom.ssd \-\-format=atom\-ss40
 acorndw put atom.ssd \-\-fs=atom \-\-atominpc FORM40 FORMAT \(aq$\(aq
+
+# a new RISC OS floppy (ADFS E), a BASIC program on it typed and a directory made
+acorndw new riscos.adf \-\-format=adfs\-e \-\-title=Programs
+acorndw put riscos.adf Prog,ffb \(aq$\(aq
+acorndw mkdir riscos.adf \(aq$.Games\(aq
+acorndw attr riscos.adf \(aq$.Prog\(aq \-\-set pubread=yes
 
 # a PC disc's deleted files, then one put back with its first letter
 acorndw ls pc.img \-\-deleted
