@@ -2,9 +2,9 @@
 
 # Acorn Disk Wrangler
 
-View and edit disc images from Acorn's 8-bit machines - the BBC Micro, Master and Master 512, and the Acorn Atom. It
-opens ADFS hard discs and floppies, DFS floppies, Acorn Atom DOS floppies, Acorn DOS Plus discs, PC floppies and the DOS Plus partition inside an ADFS hard
-disc. You can add, extract, rename and delete files, set attributes and boot options, read BASIC programs and text,
+View and edit disc images from Acorn's machines - the BBC Micro, Master and Master 512, the Acorn Atom, and the
+Archimedes and Risc PC's floppies. It opens ADFS hard discs and floppies, DFS floppies, Acorn Atom DOS floppies, RISC
+OS's ADFS D, E and F floppies, Acorn DOS Plus discs, PC floppies and the DOS Plus partition inside an ADFS hard disc. You can add, extract, rename and delete files, set attributes and boot options, read BASIC programs and text,
 and make new blank discs. Files drag between discs, to and from your desktop, and to and from
 [CP/M Disk Wrangler](https://github.com/drdpj/CPMDiskWrangler) and other tools that speak
 [retro-files](https://github.com/drdpj/DiskWranglerCore/blob/main/docs/retro-files-format.md).
@@ -35,6 +35,7 @@ Help > About shows the version; Help > Licences shows the licences of the progra
 | ADFS S / M / L floppy (160K, 320K, 640K) | `.ads` `.adm` `.adl` | |
 | DFS, single- or double-sided, 40 or 80 track | `.ssd` `.dsd` | The two sides of a `.dsd` are separate discs, shown in one tree as **Drive 0** and **Drive 2**. |
 | Acorn Atom DOS, single- or double-sided, 40 or 80 track | `.ssd` `.dsd` | Read as the Atom's DOS keeps it: files in its default directory are listed by name, 16-bit load and exec addresses, no boot option. A disc with such a file is recognised by itself; a blank one looks like a blank DFS disc, so use Tools > *Read as Acorn Atom DOS* (new Atom discs open that way). |
+| Archimedes / Risc PC floppy: ADFS D and E (800K), F (1.6M) | `.adf` | RISC OS's discs, read and changed as RISC OS 3.11 changes them: file types and date stamps, load and exec addresses, the access letters L W R and the public w r, the disc name and boot option. Discs written here pass RISC OS's own `*CheckMap` and `*Verify` (checked in Arculator and RPCEmu). |
 | Acorn DOS Plus 800K | `.img` | |
 | Acorn 640K ADFS/DOS Plus hybrid (Master 512 boot disc) | `.adl` | The ADFS side is read-only; the DOS side can be edited. |
 | PC floppy 360K, 720K, 1.2M, 1.44M | `.img` and others | FAT12. |
@@ -71,7 +72,7 @@ not); Save As offers both. **File > New disc image** makes an empty tape (Tape (
 unrecognised data are kept as they are. A ZX Spectrum or Amstrad CPC tape (TZX, CDT, TAP) is named, not opened.
 
 The format is worked out from the disc's contents, then its name and size. **File > New disc image** makes a blank
-disc of any of these types. A new DOS Plus 640K disc needs Acorn's DOSBOOT boot code, which isn't included: point
+disc of any of these types (ADFS D, E and F as RISC OS 3.11's `*Format` makes them). A new DOS Plus 640K disc needs Acorn's DOSBOOT boot code, which isn't included: point
 it at an existing Master 512 disc image or a DOSBOOT file.
 
 ## Using it
@@ -104,9 +105,10 @@ it at an existing Master 512 disc image or a DOSBOOT file.
   saved.
 * **Rename** (F2) files, directories and the disc itself. **Properties** (Alt+Enter) sets access attributes and
   load/exec addresses, for one file or many; on a DFS disc, giving several files a directory letter moves them all
-  into that directory. **New directory** (F7) works on ADFS and DOS discs.
+  into that directory. On an Archimedes disc it also sets the public w and r, and a typed file's file type and date
+  stamp instead of its addresses. **New directory** (F7) works on ADFS (8-bit and Archimedes) and DOS discs.
 * **Boot option** (Edit menu): what SHIFT+BREAK does - nothing, `*LOAD`, `*RUN` or `*EXEC !BOOT` - for ADFS discs
-  and each side of a DFS disc.
+  and each side of a DFS disc; on an Archimedes disc, RISC OS's `*Opt 4` (`!Boot` loaded, run or `*Exec`ed).
 * **Disc map** (Tools menu): what every sector of the disc holds, a row per track and a square per sector - the
   free space map, directories, files, free space (blank, or still holding old data), sectors marked used that no
   file owns, and the deleted files a DOS partition still has. Files selected in the window are picked out on the
@@ -182,7 +184,7 @@ then `$.ELITE`), never `games.ssd:$.ELITE`.
 
 **Examples.** Run in order in a folder that holds two host files, `HELLO` and `ELITE`:
 
-    acorndw new games.ssd --format=dfs-ss80              # a blank single-sided 80-track DFS disc
+    acorndw new games.ssd --format=dfs-ss80              # a blank single-sided 80-track DFS disc (adfs-e: RISC OS)
     acorndw put games.ssd HELLO ELITE '$'                # add both files to the root directory, $
     acorndw ls games.ssd                                 # list the disc
     acorndw get games.ssd ELITE out/                     # extract ELITE and ELITE.inf into out/
@@ -267,10 +269,12 @@ It copies, keeping folders, and says each file's type and date where the name do
 for it, and a typed file's date is only in the host file's time, so copy such files in a way that keeps it.
 
 ## Limitations
-* Archimedes floppies (ADFS D, E and F) can be read but not yet changed. RISC OS 4's E+ and F+ formats, and hard
-  discs of these formats, are recognised but not opened.
-* ADFS: names of up to 10 characters, at most 47 entries in a directory, and each file needs a contiguous run of
-  free space. It can't compact a fragmented disc (`*COMPACT` on the machine can).
+* Archimedes floppies: RISC OS 4's E+ and F+ formats (long names, big directories), and hard discs of these
+  formats, are recognised but not opened. Names are matched by RISC OS 3.11's UK rules. A disc renamed here keeps
+  its disc id (RISC OS gives it a new one). Discs written here were checked by RISC OS in emulators (Arculator,
+  RPCEmu), not yet on a real machine.
+* ADFS (8-bit: S, M, L and hard discs): names of up to 10 characters, at most 47 entries in a directory, and each
+  file needs a contiguous run of free space (an Archimedes disc takes 77 entries, and its files may be in pieces). It can't compact a fragmented disc (`*COMPACT` on the machine can).
 * DFS: at most 31 files per side (62 on a Watford 62-file disc), names of 7 characters plus a directory letter.
   Watford's double-density DDFS isn't supported.
 * DOS: names are made upper-case 8.3. Only `$.DOS.DRIVE_C` is looked for as a hard disc's DOS partition.
