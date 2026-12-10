@@ -4,6 +4,6 @@ QT = core
 CONFIG += c++17 console
 TARGET = mkimg
 INCLUDEPATH += ../src
-SOURCES += mkimg.cpp ../src/adfs.cpp
-HEADERS += ../src/adfs.h
+SOURCES += mkimg.cpp ../src/adfs.cpp ../src/arcfs.cpp
+HEADERS += ../src/adfs.h ../src/arcfs.h
 !include(../core/diskwrangler-device.pri): error("core/ is empty: run 'git submodule update --init'")   # adfs.cpp sits on the core's device layer

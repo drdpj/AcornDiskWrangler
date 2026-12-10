@@ -127,7 +127,23 @@ writes, validation, atomic edits) are in [AGENTS.md](../AGENTS.md); the tests na
 - **A damaged ADFS map** with a valid root directory is still detected as ADFS (and opens read-only) so that it is
   read with the right geometry - an ADFS L floppy needs its side-first numbering even to be inspected
   (`dragtest` caught this: before, such a disc read scrambled beyond the first track).
-- **ADFS D/E (new map)** is detected and refused; Watford 62-file DFS is supported (above); Watford's double-density DDFS is not.
+- **The Archimedes' floppies, ADFS D, E and F** (RISC OS's FileCore; series `arc-1`, plan `design/plan/archimedes.md`)
+  are read (not yet changed). An image is in disc-address order: 1024-byte sectors, 5 (D, E) or 10 (F) a track, the
+  sides interleaved. **D**: the old map at 0 (as ADFS L's, in 256-byte units, the same check bytes), the root, a new
+  directory, at &400. **E**: the disc record in the map (one zone, at 0, its copy after it), root &203. **F**: a boot
+  block at &C00 (its disc record at &DC0 has the disc id and name zeroed; the map's copy has them), four zones, the
+  map at the start of zone 2 (&C6800), root &209. New map (PRM, FileCore): each zone a header (ZoneCheck, FreeLink,
+  CrossCheck: the four CrossChecks EOR to &FF), zone 0 then the disc record, then allocation bits; a fragment is an
+  id (idlen bits), zeros, a 1; the free chain runs from FreeLink by offsets; an object's fragments are gathered from
+  zone id / ids-per-zone, wrapping round (object 2, the map's own, from zone nzones/2); an address is id<<8 | sector
+  offset (0: the object to itself). New directories: `Hugo` (or `Nick`), 77 entries of 26 bytes (name 10, load, exec,
+  length, address 3, attributes: R W, locked in bit 2, D, public R W, and bits 6-7, which RISC OS reports as they
+  are; a directory has no R or W), a 41-byte tail and FileCore's check byte (`TestDirCheckByte`: a rotate-and-EOR
+  over the used words). Detection needs the map's check bytes right (D: both map sectors and the directory's ends);
+  E+ and F+ (RISC OS 4's big directories, disc record `format_version` 1) and hard discs (density 0) are recognised
+  and refused with the reason. Checked against RISC OS 3.11's own listing (OS_CRC of every file) of six real discs
+  and three made in Arculator (`tests/arctest`, `tests/arccheck.py`).
+- Watford 62-file DFS is supported (above); Watford's double-density DDFS is not.
 - **Acorn Atom DOS discs** (series `atom`, core v1.6.0; checked against the Atom DOS ROM, 4K at &E000, disassembled
   with MAME's `unidasm`, and a real 80-track disc from an Acorn System; neither in the repo, both in the owner's
   `testdata/ATOM`). The catalogue is DFS's (sectors 0-1 of each side; a double-sided disc has one on each side, as a

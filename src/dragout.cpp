@@ -30,7 +30,7 @@ const char *const MimeType = "application/x-retro-files+json";
 static const char *const Generator = "Acorn Disk Wrangler";
 
 QString filesystemName(int srcPane) {
-    if (srcPane == PaneAdfs) return "adfs";
+    if (srcPane == PaneAdfs || srcPane == PaneArc) return "adfs";
     if (srcPane == PaneDfs0 || srcPane == PaneDfs1) return "dfs";
     return "fat";
 }

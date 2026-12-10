@@ -28,6 +28,7 @@
 #include <diskwrangler/fs/fat/fat.h>
 
 #include "adfs.h"
+#include "arcfs.h"
 
 struct DiskInfo {
     enum Kind {
@@ -37,16 +38,18 @@ struct DiskInfo {
         Dfs,            // Acorn DFS, single or double sided
         DosPc,          // PC FAT floppy (360K, 720K, 1.2M, 1.44M, or any BPB-described FAT12/16 volume)
         DosAcorn800,    // Acorn DOS Plus 800K (no boot record)
-        AdfsNewMap,     // ADFS D/E (new map): recognised but not supported
+        AdfsNewMap,     // an Archimedes disc this program doesn't open: ADFS E+ / F+ (big directories), a hard disc
         AcornCpm,       // an Acorn Z80 CP/M disc: its DFS catalogue only fences CP/M's data off ($.CPMDISC); refused
         TorchCpn,       // a Torch CP/N disc (CP/M files in Torch's own filesystem); refused, CP/M Disk Wrangler opens it
         Tape,           // a UEF tape image: the BBC Micro's and Electron's cassette filing system (src/cfs.h)
-        ForeignTape     // a TZX, CDT or TAP tape (ZX Spectrum, Amstrad CPC): recognised, refused (no program of the family takes it yet)
+        ForeignTape,    // a TZX, CDT or TAP tape (ZX Spectrum, Amstrad CPC): recognised, refused (no program of the family takes it yet)
+        Arc             // an Archimedes ADFS floppy, D, E or F (src/arcfs.h; arcFormat says which)
     };
     Kind kind = Unknown;
     QString description;
     quint64 fullSize = 0;           // size the disc should have; a shorter file is padded when saved
     dw::dfs::Layout dfs;
+    Arc::Format arcFormat = Arc::Format::None;   // Arc and AdfsNewMap: which Archimedes format
     dw::fat::Format dosFormat = dw::fat::FmtPc720;
     bool dosFromTable = false;      // PC image without a usable BPB: use the table geometry
     // Acorn double-sided floppies (ADFS L, DFS .dsd, DOS Plus 800K / 640K): geometry and the side order of the FILE

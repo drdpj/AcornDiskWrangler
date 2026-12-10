@@ -35,8 +35,8 @@ using namespace dw::cli;
 
 namespace AcornCli {
 
-static QString kindId(DiskInfo::Kind k) {
-    switch (k) {
+static QString kindId(const DiskInfo &i) {
+    switch (i.kind) {
     case DiskInfo::Adfs: return "adfs";
     case DiskInfo::AdfsDosHybrid: return "adfs-dos-hybrid";
     case DiskInfo::Dfs: return "dfs";
@@ -47,6 +47,8 @@ static QString kindId(DiskInfo::Kind k) {
     case DiskInfo::TorchCpn: return "torch-cpn";
     case DiskInfo::Tape: return "tape";
     case DiskInfo::ForeignTape: return "foreign-tape";
+    case DiskInfo::Arc:                           // an Archimedes floppy: "adfs-d", "adfs-e", "adfs-f"
+        return i.arcFormat == Arc::Format::D ? "adfs-d" : i.arcFormat == Arc::Format::F ? "adfs-f" : "adfs-e";
     case DiskInfo::Unknown: break;
     }
     return "unknown";
@@ -71,7 +73,7 @@ public:
         sides["confirmed"] = i.sidesConfirmed;
         sides["forced"] = i.sidesForced;
         QJsonObject o;
-        o["kind"] = kindId(i.kind);
+        o["kind"] = kindId(i);
         o["description"] = i.description;
         o["sides"] = sides;
         o["fullSize"] = double(i.fullSize);
@@ -81,6 +83,11 @@ public:
 
     bool convertSides(const QString &toSides, QString *err, int *exit) override {
         if (od.isTape()) { *err = "a tape has no sides"; *exit = ExitUnsupported; return false; }
+        if (od.info().kind == DiskInfo::Arc && toSides == "sequential") {
+            *err = "an Archimedes floppy image is always in disc-address order, its sides interleaved";
+            *exit = ExitUnsupported;
+            return false;
+        }
         if (!od.image().setConvertOnSave(toSides == "sequential", err)) { *exit = ExitUnsupported; return false; }
         return true;
     }

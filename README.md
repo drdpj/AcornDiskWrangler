@@ -267,7 +267,8 @@ It copies, keeping folders, and says each file's type and date where the name do
 for it, and a typed file's date is only in the host file's time, so copy such files in a way that keeps it.
 
 ## Limitations
-* ADFS new-map discs (D and E format, from the Archimedes) are recognised but not supported.
+* Archimedes floppies (ADFS D, E and F) can be read but not yet changed. RISC OS 4's E+ and F+ formats, and hard
+  discs of these formats, are recognised but not opened.
 * ADFS: names of up to 10 characters, at most 47 entries in a directory, and each file needs a contiguous run of
   free space. It can't compact a fragmented disc (`*COMPACT` on the machine can).
 * DFS: at most 31 files per side (62 on a Watford 62-file disc), names of 7 characters plus a directory letter.

@@ -355,7 +355,7 @@ QString AdfsVolume::displayPath(const Path &p) const { return p.isRoot() ? QStri
 
 // ------------------------------------------------------------------ OpenedDisc
 
-OpenedDisc::OpenedDisc() : m_dos(std::make_shared<dw::fat::Volume>()) {
+OpenedDisc::OpenedDisc() : m_dos(std::make_shared<dw::fat::Volume>()), m_arc(std::make_shared<Arc::Disc>()) {
     m_dfs[0] = std::make_shared<dw::dfs::Disc>();
     m_dfs[1] = std::make_shared<dw::dfs::Disc>();
     // The checks the main window ran before a save (step 5i: moved here, so the command line has them too). Image's
@@ -409,6 +409,7 @@ void OpenedDisc::close() {
     m_dos->detach();
     m_dfs[0]->detach();
     m_dfs[1]->detach();
+    m_arc->detach();
     m_dosOk = m_dfsOk[0] = m_dfsOk[1] = false;
     m_info = DiskInfo();
     m_img.close();
@@ -419,6 +420,11 @@ void OpenedDisc::close() {
 
 int OpenedDisc::tapeMount() const {
     for (int i = 0; i < m_disc.mounts().size(); ++i) if (m_disc.mounts()[i].group == "Tape") return i;
+    return -1;
+}
+
+int OpenedDisc::arcMount() const {
+    for (int i = 0; i < m_disc.mounts().size(); ++i) if (m_disc.mounts()[i].group == "Arc") return i;
     return -1;
 }
 
@@ -472,7 +478,7 @@ bool OpenedDisc::open(const QString &path, const DiskInfo &info, QString *err) {
         return true;
     default: break;
     }
-    const bool raw = kind == DiskInfo::Dfs || kind == DiskInfo::DosPc || kind == DiskInfo::DosAcorn800;
+    const bool raw = kind == DiskInfo::Dfs || kind == DiskInfo::DosPc || kind == DiskInfo::DosAcorn800 || kind == DiskInfo::Arc;
     if (!(raw ? m_img.openRaw(path, info.fullSize, err, info.sides)
               : m_img.open(path, err, kind == DiskInfo::AdfsDosHybrid ? info.fullSize : 0, info.sides))) {
         close();
@@ -519,6 +525,15 @@ bool OpenedDisc::open(const QString &path, const DiskInfo &info, QString *err) {
             m_disc.addMount(m);
         }
         break;
+    case DiskInfo::Arc:                           // series arc-1: read, not yet changed
+        if (!m_arc->attach(&m_img.linear(), len, &e)) {
+            *err = Arc::formatName(info.arcFormat) + ": " + e;
+            close();
+            return false;
+        }
+        m_disc.addMount({"ADFS", std::make_shared<Arc::ArcVolume>(m_arc.get()), true,
+                         Arc::formatName(m_arc->format()) + " discs can be read but not changed yet", "Arc"});
+        break;
     default: break;
     }
     if (m_disc.mounts().isEmpty() && !m_window) { *err = "nothing on the disc could be read: " + e; close(); return false; }
@@ -527,7 +542,7 @@ bool OpenedDisc::open(const QString &path, const DiskInfo &info, QString *err) {
 }
 
 // How the disc map draws a raw file (it has no tracks of its own): an Acorn double-sided floppy by its side order's
-// tracks; DFS 10 and ADFS 16 sectors of 256 bytes a track; a PC disc by its boot sector's geometry. Sector IDs from 0
+// tracks (1024-byte sectors on DOS Plus 800K and ADFS D, E, F); DFS 10 and ADFS 16 sectors of 256 bytes a track; a PC disc by its boot sector's geometry. Sector IDs from 0
 // (Acorn's), from 1 on a PC disc. A hard disc, or
 // anything else, gets the core's own rows.
 dw::device::RawLayout OpenedDisc::mapLayout(DiskInfo::Kind kind) {
@@ -538,7 +553,7 @@ dw::device::RawLayout OpenedDisc::mapLayout(DiskInfo::Kind kind) {
     l.seclen = SectorSize;
     l.firstId = kind == DiskInfo::DosPc ? 1 : 0;  // Acorn's floppies number their sectors from 0, a PC's from 1
     if (so.doubleSided()) {
-        if (kind == DiskInfo::DosAcorn800) l.seclen = 1024;
+        if (kind == DiskInfo::DosAcorn800 || kind == DiskInfo::Arc) l.seclen = 1024;   // ADFS D, E, F too
         l.sectrk = int(so.trackBytes / quint32(l.seclen));
         l.cyls = int(so.cylinders);
         l.heads = 2;
@@ -700,6 +715,7 @@ bool OpenedDisc::writeCopy(const QString &out, dw::device::Kind to, const QStrin
     if (to == Kind::None) to = from;
     if (to == Kind::Td0) return no(CopyFailure::Unsupported, "TeleDisk files can be read but not written");
     if (!toSides.isEmpty() && !info.sides.doubleSided()) return no(CopyFailure::Unsupported, "only a double-sided floppy has a side order");
+    if (toSides == "sequential" && info.kind == DiskInfo::Arc) return no(CopyFailure::Unsupported, "an Archimedes floppy image is always in disc-address order, its sides interleaved");
     if (!toSides.isEmpty() && to != Kind::Raw) return no(CopyFailure::Unsupported, "a side order belongs to a raw image: the other containers record where every track is");
     const bool sequentialOut = toSides == "sequential";
     const int forceSeq = to == Kind::Raw && info.sides.doubleSided() ? (toSides.isEmpty() ? 0 : sequentialOut ? 1 : 0) : -1;
@@ -760,6 +776,7 @@ QString OpenedDisc::readOnlyWhy(int mount) const {
                : m_img.containerKind() == dw::device::Kind::Td0 ? "TeleDisk images can only be read"
                                                                 : "the image file can't be written";
     if (mount >= 0 && mount == dosMount()) return m_dosOk ? QString() : "the DOS volume has errors (Tools > Check disc)";
+    if (mount >= 0 && mount == arcMount()) return m_disc.mounts()[mount].readOnlyWhy;
     for (int s = 0; s < 2; ++s)
         if (mount >= 0 && mount == dfsMount(s))
             return m_dfsOk[s] ? QString() : QString("drive %1's catalogue has errors (Tools > Check disc)").arg(s * 2);

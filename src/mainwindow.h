@@ -112,6 +112,7 @@ public:
     RetroFiles::HostNames extractNames() const;     // Tools: .inf sidecars, HostFS names or neither
     bool dosActive() const;
     bool tapeActive() const;                             // a tape is open (its pane is the only one)
+    bool arcActive() const;                              // an Archimedes floppy (ADFS D, E, F) is open (its pane is the only one)
     QString readOnlyReason() const;                      // empty if the pane in use can be changed
     using DiscWindow::readOnlyReason;
 
@@ -133,7 +134,7 @@ public:
 
 protected:
     ActionSpec actionSpec(Act a) const override;
-    QStringList paneGroups() const override { return {"ADFS", "DOS", "DFS", "Tape"}; }
+    QStringList paneGroups() const override { return {"ADFS", "DOS", "DFS", "Tape", "Arc"}; }
     QString paneTitle(const QString &group) const override;
     void refreshChanged(const QVector<int> &mounts) override;
     bool paneShown(const QString &group) const override;
@@ -278,6 +279,7 @@ private:
     mutable QHash<QString, quint32> m_rowDir;   // a directory row's sector (ADFS) or cluster (DOS)
     mutable QHash<QString, int> m_rowNext;      // the position of the next row made under a directory
     mutable QHash<quint32, Adfs::Dir> m_adfsDirs;
+    mutable QHash<QString, Arc::Dir> m_arcDirs;          // an Archimedes floppy's directories, by the row key of their row
     mutable QHash<quint32, QVector<dw::fat::DEntry>> m_dosDirs;
     mutable QSet<quint32> m_seenAdfs, m_seenDos;   // directories already shown (a loop on a damaged disc stops there)
     void clearRowCache() const;
@@ -285,7 +287,7 @@ private:
     Adfs::OpenedDisc m_doc;
     Adfs::Image &m_img = m_doc.image();
     dw::fat::Volume &m_dos = m_doc.dos();
-    DropTree *m_tree = nullptr, *m_dosTree = nullptr, *m_dfsTree = nullptr, *m_tapeTree = nullptr;
+    DropTree *m_tree = nullptr, *m_dosTree = nullptr, *m_dfsTree = nullptr, *m_tapeTree = nullptr, *m_arcTree = nullptr;
     QTabWidget *m_tabs = nullptr;
     QLabel *m_status;
     QAction *m_actOpen, *m_actSave, *m_actSaveAs, *m_actRevert, *m_actClose, *m_actQuit, *m_actCopy, *m_actPaste;

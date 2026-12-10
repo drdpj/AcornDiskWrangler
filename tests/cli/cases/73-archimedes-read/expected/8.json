@@ -1,0 +1,99 @@
+{
+    "changes": [
+        {
+            "from": "!Run",
+            "note": null,
+            "op": "add",
+            "path": "!App/!Run,feb",
+            "vol": "ADFS"
+        },
+        {
+            "from": "!Sprites",
+            "note": null,
+            "op": "add",
+            "path": "!App/!Sprites,ff9",
+            "vol": "ADFS"
+        },
+        {
+            "from": "Empty",
+            "note": null,
+            "op": "add",
+            "path": "Empty,ffd",
+            "vol": "ADFS"
+        },
+        {
+            "from": "Frag",
+            "note": null,
+            "op": "add",
+            "path": "Frag,ffd",
+            "vol": "ADFS"
+        },
+        {
+            "from": "LoadExec",
+            "note": null,
+            "op": "add",
+            "path": "LoadExec,00008000-0000801f",
+            "vol": "ADFS"
+        },
+        {
+            "from": "Text",
+            "note": null,
+            "op": "add",
+            "path": "Text",
+            "vol": "ADFS"
+        }
+    ],
+    "command": "get",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "imgE.adf",
+    "ok": true,
+    "result": {
+        "manifest": null,
+        "written": [
+            {
+                "from": "!Run",
+                "host": "!App/!Run,feb",
+                "sidecar": false,
+                "size": 30
+            },
+            {
+                "from": "!Sprites",
+                "host": "!App/!Sprites,ff9",
+                "sidecar": false,
+                "size": 600
+            },
+            {
+                "from": "Empty",
+                "host": "Empty,ffd",
+                "sidecar": false,
+                "size": 0
+            },
+            {
+                "from": "Frag",
+                "host": "Frag,ffd",
+                "sidecar": false,
+                "size": 50152
+            },
+            {
+                "from": "LoadExec",
+                "host": "LoadExec,00008000-0000801f",
+                "sidecar": false,
+                "size": 2000
+            },
+            {
+                "from": "Text",
+                "host": "Text",
+                "sidecar": false,
+                "size": 100
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "ADFS",
+    "warnings": [
+    ]
+}

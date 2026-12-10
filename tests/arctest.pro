@@ -1,0 +1,11 @@
+# Acorn Disk Wrangler - Copyright (C) 2026 Daniel Jameson
+# Licensed under the GNU General Public License v3 or later (see LICENSE).
+QT = core
+CONFIG += c++17 console
+TARGET = arctest
+INCLUDEPATH += ../src
+SOURCES += arctest.cpp ../src/adfs.cpp ../src/arcfs.cpp
+HEADERS += ../src/adfs.h ../src/arcfs.h
+!include(../core/diskwrangler-dfs.pri): error("core/ is empty: run 'git submodule update --init'")   # DFS and FAT: DiskWranglerCore modules on its device layer
+include(../core/diskwrangler-fat.pri)
+include(../core/diskwrangler-tape.pri)               # tape images (UEF): the cassette filing system

@@ -86,6 +86,7 @@ int MainWindow::dropPane(const DropTree *t, QTreeWidgetItem *it) const {
 bool MainWindow::paneEditable(int pane) const {
     switch (pane) {
     case PaneTape: return m_doc.isTape() && m_doc.readOnlyWhy(m_doc.tapeMount()).isEmpty();
+    case PaneArc: return m_doc.arcMount() >= 0 && m_doc.readOnlyWhy(m_doc.arcMount()).isEmpty();
     case PaneAdfs: return m_img.editable() && m_img.isAdfs() && !m_img.adfsLocked();
     case PaneDos: return m_dos.attached() && dosEditable();
     default: return dfsEditable(pane == PaneDfs1 ? 1 : 0);
@@ -382,7 +383,8 @@ bool MainWindow::refItems(int pane, const QVector<DragRef> &refs, QVector<Item> 
             continue;
         }
         QTreeWidget *t = pane == PaneDos ? static_cast<QTreeWidget *>(m_dosTree)
-                       : pane == PaneTape ? static_cast<QTreeWidget *>(m_tapeTree) : static_cast<QTreeWidget *>(m_tree);
+                       : pane == PaneTape ? static_cast<QTreeWidget *>(m_tapeTree)
+                       : pane == PaneArc ? static_cast<QTreeWidget *>(m_arcTree) : static_cast<QTreeWidget *>(m_tree);
         QList<QTreeWidgetItem *> todo;
         for (int i = 0; i < t->topLevelItemCount(); ++i) todo << t->topLevelItem(i);
         bool found = false;
@@ -906,6 +908,7 @@ void MainWindow::paste() {
     if (dosActive()) { pane = PaneDos; dir = dosTargetDir(m_dosTree->currentItem()); }
     else if (dfsSide() >= 0) { pane = dfsSide() ? PaneDfs1 : PaneDfs0; dir = 0; }
     else if (tapeActive()) pane = PaneTape;
+    else if (arcActive()) pane = PaneArc;
     if (!m_doc.isOpen()) return;
     if (!paneEditable(pane)) { QMessageBox::warning(this, "Paste", "This disc is read-only: " + readOnlyReason() + "."); return; }
     PasteTo to;

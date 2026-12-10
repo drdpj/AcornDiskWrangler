@@ -76,10 +76,16 @@ int main(int argc, char **argv) {
     paths << foreign;
     for (const QString &p : paths)
         for (int force : {-1, 0, 1}) {
-            const QString a = show(legacyDetectDisk(p, force)), b = show(detectDisk(p, force));
+            const DiskInfo old = legacyDetectDisk(p, force);
+            const QString a = show(old), b = show(detectDisk(p, force));
             const dw::fs::Verdict v = detectCandidates(p, force);
             ++n;
-            if (a != b) {
+            if (old.kind == DiskInfo::AdfsNewMap) {
+                // Deliberate change 18 (series arc-1): the old detection called anything with "Hugo" or "Nick" where a
+                // new directory might be "ADFS D/E" and refused it; the Archimedes probe (Arc::identify) reads the
+                // map, and arctest checks its answers against RISC OS's. Nothing to compare here.
+                if (force < 0) printf("superseded %s: was %s, now %s\n", qPrintable(p), qPrintable(a), qPrintable(b));
+            } else if (a != b) {
                 printf("DIFFER %s (force %d)\n  old: %s\n  new: %s\n", qPrintable(p), force, qPrintable(a), qPrintable(b));
                 ++bad;
             } else if (v.action == dw::fs::Verdict::Ask) {

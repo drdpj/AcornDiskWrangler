@@ -1,0 +1,28 @@
+{
+    "changes": [
+        {
+            "from": "imgF.adf",
+            "note": "imd",
+            "op": "convert",
+            "path": "out/f.imd",
+            "vol": ""
+        }
+    ],
+    "command": "convert",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "imgF.adf",
+    "ok": true,
+    "result": {
+        "container": "ImageDisk (.IMD)",
+        "out": "out/f.imd",
+        "size": 1544224
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": null,
+    "warnings": [
+    ]
+}

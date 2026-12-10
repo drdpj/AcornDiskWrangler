@@ -162,18 +162,28 @@ public:
             c.evidence << "the root directory is where ADFS keeps it" << (mapOk ? "a valid free space map" : "a damaged free space map");
             return {c};
         }
-        // ADFS D/E (new map): recognised, not supported
-        if (size == 819200 || size == 1638400)
-            for (qint64 off : {0x201, 0x401, 0x801}) {
-                QByteArray h = ctx.stored(off, 4);
-                if (h == "Hugo" || h == "Nick") {
-                    info.kind = DiskInfo::AdfsNewMap;
-                    info.description = "ADFS D/E (new map) floppy";
-                    Candidate c = candidate("adfs-newmap", "ADFS D/E", Tier::Likely, info);
-                    c.supported = false;
-                    return {c};
-                }
-            }
+        // The Archimedes' floppies (RISC OS's FileCore): D, E and F are opened; E+ and F+ (RISC OS 4's big
+        // directories) and hard discs of these formats are recognised and not opened.
+        const Arc::Found af = Arc::identify([&](quint64 off, int len) { return ctx.stored(qint64(off), len); }, size);
+        // An image is in disc-address order, which is the sides interleaved (FileCore numbers a disc's sectors a
+        // track of side 0, then that track of side 1): there is no sequential image of these discs to look for.
+        if (af.format != Arc::Format::None && force != 1) {
+            const bool high = af.format == Arc::Format::F || af.format == Arc::Format::FPlus;
+            info.arcFormat = af.format;
+            info.fullSize = size;
+            info.sides = geometry(high ? 10240 : 5120, 80, false, false);
+            info.sidesConfirmed = true;
+            info.kind = af.why.isEmpty() ? DiskInfo::Arc : DiskInfo::AdfsNewMap;
+            info.description = af.why.contains("hard disc") ? af.why
+                             : QString("%1 (%2 Archimedes floppy)").arg(Arc::formatName(af.format), high ? "1.6M" : "800K");
+            if (!af.why.isEmpty() && !af.why.contains("hard disc")) info.notes << af.why;
+            Candidate c = candidate(info.kind == DiskInfo::Arc ? "adfs" : "adfs-newmap", Arc::formatName(af.format),
+                                    Tier::Certain, info);
+            c.evidence << (af.format == Arc::Format::D ? "an old map and a new directory where ADFS D keeps them"
+                                                       : "a new map whose check bytes are right");
+            c.supported = info.kind == DiskInfo::Arc;
+            return {c};
+        }
         return {};
     }
 };
@@ -419,6 +429,11 @@ bool rawLayoutFor(const DiskInfo &info, dw::device::RawLayout *out, QString *why
         break;
     case DiskInfo::DosAcorn800:
         l.seclen = 1024; l.sectrk = 5; l.cyls = 80; l.heads = 2; l.firstId = 0;
+        break;
+    case DiskInfo::Arc:                                         // PRM, Disc formats: D and E 5, F 10 x 1024 a track
+        l.seclen = 1024; l.cyls = 80; l.heads = 2; l.firstId = 0;
+        l.sectrk = info.arcFormat == Arc::Format::F ? 10 : 5;
+        if (info.arcFormat == Arc::Format::F) l.mode = 3;     // high density: 500 kbit/s MFM
         break;
     case DiskInfo::DosPc: {
         const int spt = size == 368640 || size == 737280 ? 9 : size == 1228800 ? 15 : size == 1474560 ? 18 : 0;

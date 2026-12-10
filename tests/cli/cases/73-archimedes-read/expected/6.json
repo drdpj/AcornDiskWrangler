@@ -1,0 +1,67 @@
+{
+    "changes": [
+    ],
+    "command": "ls",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "imgD.adf",
+    "ok": true,
+    "result": {
+        "entries": [
+            {
+                "accessed": null,
+                "attrs": {
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": false,
+                    "write": false
+                },
+                "created": null,
+                "display": "$.Sub.Deep",
+                "kind": "dir",
+                "modified": null,
+                "name": "Deep",
+                "path": [
+                    "Sub",
+                    "Deep"
+                ],
+                "problem": null,
+                "size": 0,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "4A04BD43",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Sub.Mid",
+                "kind": "file",
+                "modified": "1992-12-10T17:06:47",
+                "name": "Mid",
+                "path": [
+                    "Sub",
+                    "Mid"
+                ],
+                "problem": null,
+                "size": 5000,
+                "sizeExact": true
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "ADFS",
+    "warnings": [
+    ]
+}

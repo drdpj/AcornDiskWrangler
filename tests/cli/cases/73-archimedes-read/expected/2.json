@@ -1,0 +1,211 @@
+{
+    "changes": [
+    ],
+    "command": "info",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "imgE.adf",
+    "ok": true,
+    "result": {
+        "app": {
+            "description": "ADFS E (800K Archimedes floppy)",
+            "fullSize": 819200,
+            "kind": "adfs-e",
+            "notes": [
+            ],
+            "sides": {
+                "confirmed": true,
+                "doubleSided": true,
+                "forced": false,
+                "order": "interleaved"
+            }
+        },
+        "candidates": [
+            {
+                "description": "ADFS E (800K Archimedes floppy)",
+                "evidence": [
+                    "a new map whose check bytes are right"
+                ],
+                "fsId": "adfs",
+                "name": "ADFS E",
+                "notes": [
+                ],
+                "probe": "adfs",
+                "safeToWrite": true,
+                "supported": true,
+                "tier": "certain"
+            }
+        ],
+        "chosen": {
+            "description": "ADFS E (800K Archimedes floppy)",
+            "evidence": [
+                "a new map whose check bytes are right"
+            ],
+            "fsId": "adfs",
+            "name": "ADFS E",
+            "notes": [
+            ],
+            "probe": "adfs",
+            "safeToWrite": true,
+            "supported": true,
+            "tier": "certain"
+        },
+        "container": {
+            "kind": "raw",
+            "name": "raw sector image",
+            "readOnly": false,
+            "size": 819200
+        },
+        "owner": null,
+        "verdict": "open",
+        "volumes": [
+            {
+                "caps": {
+                    "contiguousOnly": false,
+                    "dates": true,
+                    "dirs": true,
+                    "maxEntriesPerDir": 77,
+                    "namespaces": false,
+                    "rename": true,
+                    "renameAcrossDirs": false,
+                    "settableDates": false,
+                    "title": true
+                },
+                "fileAttrSpecs": [
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": true,
+                        "editable": true,
+                        "key": "read",
+                        "label": "R",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": true,
+                        "editable": true,
+                        "key": "write",
+                        "label": "W",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": true,
+                        "editable": true,
+                        "key": "locked",
+                        "label": "L",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": true,
+                        "editable": true,
+                        "key": "pubread",
+                        "label": "r",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": true,
+                        "editable": true,
+                        "key": "pubwrite",
+                        "label": "w",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "load",
+                        "label": "Load",
+                        "type": "hex"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "exec",
+                        "label": "Exec",
+                        "type": "hex"
+                    },
+                    {
+                        "bits": 12,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": false,
+                        "key": "type",
+                        "label": "Type",
+                        "type": "hex"
+                    }
+                ],
+                "fsId": "adfs",
+                "info": {
+                    "entriesFree": -1,
+                    "free": 53248,
+                    "largestFree": 20480,
+                    "title": "ArcEtest",
+                    "total": 819200
+                },
+                "label": "ADFS",
+                "readOnly": true,
+                "readOnlyWhy": "ADFS E discs can be read but not changed yet",
+                "vol": "adfs",
+                "volumeAttrSpecs": [
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "title",
+                        "label": "Disc name",
+                        "type": "text"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                            "0 - off",
+                            "1 - *LOAD !BOOT",
+                            "2 - *RUN !BOOT",
+                            "3 - *EXEC !BOOT"
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "boot",
+                        "label": "Boot option",
+                        "type": "choice"
+                    }
+                ],
+                "volumeAttrs": {
+                    "boot": {
+                        "index": 0,
+                        "name": "0 - off"
+                    },
+                    "title": "ArcEtest"
+                }
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": null,
+    "warnings": [
+    ]
+}

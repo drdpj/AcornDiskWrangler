@@ -30,6 +30,7 @@
 #include <diskwrangler/tape/tapefile.h>
 
 #include "adfs.h"
+#include "arcvolume.h"
 #include "cfsvolume.h"
 #include "diskformat.h"
 
@@ -103,7 +104,8 @@ private:
 // mounts: ADFS ("ADFS", read-only on a hybrid) and DOS Plus ("DOS", $.DOS.DRIVE_C or the hybrid's FAT); "drive 0"
 // and "drive 2" (DFS); "DOS" alone for a FAT floppy; "tape" alone for a tape image (DiskInfo::Tape: the Disc's
 // staging is the TapeFile, not a container; read-only when its end is damaged, it holds data but no BBC Micro file, or
-// the file can't be written). Groups (the window's tabs): "ADFS", "DOS", "DFS", "Tape".
+// the file can't be written); "ADFS" alone in group "Arc" for an Archimedes floppy (DiskInfo::Arc: ADFS D, E or F,
+// Arc::Disc on the raw-opened image). Groups (the window's tabs): "ADFS", "DOS", "DFS", "Tape", "Arc".
 class OpenedDisc : public dw::app::Document {
 public:
     OpenedDisc();
@@ -135,6 +137,9 @@ public:
     int dosMount() const;
     int dfsMount(int side) const;
     int tapeMount() const;
+    int arcMount() const;
+    // An Archimedes floppy (DiskInfo::Arc): its disc (detached when the disc isn't one).
+    Arc::Disc &arc() const { return *m_arc; }
     // A tape image (DiskInfo::Tape): the file and its cassette filing system volume (null when no tape is open).
     bool isTape() const { return m_tape.isOpen(); }
     const dw::tape::TapeFile &tape() const { return m_tape; }
@@ -202,6 +207,7 @@ private:
     bool m_dosOk = false, m_dfsOk[2] = {false, false};
     std::shared_ptr<dw::fat::Volume> m_dos;
     std::shared_ptr<dw::dfs::Disc> m_dfs[2];
+    std::shared_ptr<Arc::Disc> m_arc;
     dw::fs::Disc m_disc;
 };
 

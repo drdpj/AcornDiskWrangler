@@ -52,6 +52,8 @@ These were read for facts about formats or behaviour. No code or text was copied
 | Acorn's ADFS 1.30 ROM, as disassembled in Dominic Beesley's ADFS-multi-target (<https://github.com/dominicbeesley/ADFS-multi-target>, `src/adfs.asm`, `src/floppy.asm`) | the free space map checksum routine; how ADFS numbers an L disc's sectors (side 0 first) | facts only (the ROM is Acorn's) |
 | b-em (<https://github.com/stardot/b-em>, `src/sdf-geo.c`) | the file layout of ADFS and DFS images (interleaved / sequential sides); its map checksum routine agrees with Acorn's | GPL v2 |
 | RISC OS Open wiki, "FileCore Disc Map Old" | the old map layout and check bytes | facts only |
+| Acorn, *RISC OS 3 Programmer's Reference Manual*, FileCore chapter | the Archimedes floppy formats (D, E, F): disc record, new map, directories, boot block | facts only |
+| Acorn's FileCore source (1998, as published by RISC OS Open) | the new directory check byte (`TestDirCheckByte`), how attributes are returned (`ReadExtAtts`) | facts only |
 | MAME's Acorn floppy formats (`src/lib/formats`) | the usual side order of Acorn double-sided images | BSD-3-Clause |
 | Stardot `.inf` format specification (<https://github.com/stardot/inf_format>) | the access letters used in `docs/retro-files-format.md` | facts only |
 | RPCEmu 0.9.5 host file system (`src/hostfs.c`) | the `,ttt` and `,llllllll-eeeeeeee` host file name conventions described in the spec | facts only |

@@ -1,0 +1,125 @@
+{
+    "changes": [
+        {
+            "from": "Basic",
+            "note": null,
+            "op": "add",
+            "path": "Basic",
+            "vol": "ADFS"
+        },
+        {
+            "from": null,
+            "note": "sidecar",
+            "op": "add",
+            "path": "Basic.inf",
+            "vol": "ADFS"
+        },
+        {
+            "from": "Leaf",
+            "note": null,
+            "op": "add",
+            "path": "Sub/Deep/Leaf",
+            "vol": "ADFS"
+        },
+        {
+            "from": null,
+            "note": "sidecar",
+            "op": "add",
+            "path": "Sub/Deep/Leaf.inf",
+            "vol": "ADFS"
+        },
+        {
+            "from": "Mid",
+            "note": null,
+            "op": "add",
+            "path": "Sub/Mid",
+            "vol": "ADFS"
+        },
+        {
+            "from": null,
+            "note": "sidecar",
+            "op": "add",
+            "path": "Sub/Mid.inf",
+            "vol": "ADFS"
+        },
+        {
+            "from": "TenCharsXY",
+            "note": null,
+            "op": "add",
+            "path": "TenCharsXY",
+            "vol": "ADFS"
+        },
+        {
+            "from": null,
+            "note": "sidecar",
+            "op": "add",
+            "path": "TenCharsXY.inf",
+            "vol": "ADFS"
+        }
+    ],
+    "command": "get",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "imgF.adf",
+    "ok": true,
+    "result": {
+        "manifest": null,
+        "written": [
+            {
+                "from": "Basic",
+                "host": "Basic",
+                "sidecar": false,
+                "size": 1500
+            },
+            {
+                "from": null,
+                "host": "Basic.inf",
+                "sidecar": true,
+                "size": 41
+            },
+            {
+                "from": "Leaf",
+                "host": "Sub/Deep/Leaf",
+                "sidecar": false,
+                "size": 50
+            },
+            {
+                "from": null,
+                "host": "Sub/Deep/Leaf.inf",
+                "sidecar": true,
+                "size": 41
+            },
+            {
+                "from": "Mid",
+                "host": "Sub/Mid",
+                "sidecar": false,
+                "size": 5000
+            },
+            {
+                "from": null,
+                "host": "Sub/Mid.inf",
+                "sidecar": true,
+                "size": 41
+            },
+            {
+                "from": "TenCharsXY",
+                "host": "TenCharsXY",
+                "sidecar": false,
+                "size": 700
+            },
+            {
+                "from": null,
+                "host": "TenCharsXY.inf",
+                "sidecar": true,
+                "size": 41
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "ADFS",
+    "warnings": [
+    ]
+}

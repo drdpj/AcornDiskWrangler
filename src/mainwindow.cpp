@@ -243,7 +243,7 @@ dw::ui::DiscWindow::ActionSpec MainWindow::actionSpec(Act a) const {
 // keyboard focus (which pane has it when the window opens) follows it.
 dw::ui::VolumePane *MainWindow::createPane(const QString &group) {
     auto *t = new DropTree(group == "ADFS" ? this : nullptr);
-    t->setDragSource(id(), group == "ADFS" ? PaneAdfs : group == "DOS" ? PaneDos : group == "Tape" ? PaneTape : PaneDfs0);
+    t->setDragSource(id(), group == "ADFS" ? PaneAdfs : group == "DOS" ? PaneDos : group == "Tape" ? PaneTape : group == "Arc" ? PaneArc : PaneDfs0);
     return t;
 }
 
@@ -256,12 +256,14 @@ dw::ui::PaneLayout MainWindow::paneLayout(const QString &group) const {
         sector{"Sector", "9999999", true}, typeDate{"Type / date", "FFF   2026-12-31 23:59", false},
         size{"Size", "999999999", true}, cluster{"Cluster", "9999999", true},
         modified{"Modified", "FFF   2026-12-31 23:59", false},
-        blocks{"Blocks", "9999", true}, problem{"Problem", "block 99 header CRC", false};
+        blocks{"Blocks", "9999", true}, problem{"Problem", "block 99 header CRC", false},
+        address{"Address", "FFFFFF", true};
     dw::ui::PaneLayout l;
     l.expand = dw::ui::PaneLayout::ExpandRoots;
     if (group == "ADFS") l.columns = {name, attr, load, exec, length, sector, typeDate};
     else if (group == "DOS") l.columns = {name, attr, size, cluster, modified};
     else if (group == "Tape") l.columns = {name, attr, load, exec, length, blocks, problem};   // in tape order, never sorted
+    else if (group == "Arc") l.columns = {name, attr, load, exec, length, address, typeDate};  // address: the disc address
     else l.columns = {name, attr, load, exec, length, sector};       // both sides of a DFS disc, one root row each
     if (group == "DFS") {
         l.keepCurrent = true;
@@ -276,6 +278,10 @@ QString MainWindow::paneTitle(const QString &group) const {
     if (group == "ADFS") return m_img.adfsLocked() ? "ADFS (read-only)" : "ADFS";
     if (group == "DFS") return "DFS";
     if (group == "Tape") return "Tape";
+    if (group == "Arc") {
+        const QString n = Arc::formatName(m_doc.arc().format());
+        return paneEditable(PaneArc) ? n : n + " (read-only)";
+    }
     switch (m_doc.info().kind) {
     case DiskInfo::AdfsDosHybrid: return "DOS Plus (640K hybrid)";
     case DiskInfo::DosAcorn800: return "DOS Plus (800K)";
@@ -288,6 +294,7 @@ bool MainWindow::paneShown(const QString &group) const {
     if (group == "ADFS") return !m_doc.isOpen() || (m_img.isOpen() && m_img.isAdfs());   // (never beside a tape)
     if (group == "DOS") return m_doc.dosMount() >= 0;
     if (group == "Tape") return m_doc.tapeMount() >= 0;
+    if (group == "Arc") return m_doc.arcMount() >= 0;
     return m_doc.dfsMount(0) >= 0 || m_doc.dfsMount(1) >= 0;
 }
 
@@ -305,6 +312,7 @@ MainWindow::MainWindow(QWidget *parent) : DiscWindow(parent) {
     m_dosTree = static_cast<DropTree *>(pane("DOS"));
     m_dfsTree = static_cast<DropTree *>(pane("DFS"));
     m_tapeTree = static_cast<DropTree *>(pane("Tape"));
+    m_arcTree = static_cast<DropTree *>(pane("Arc"));
     m_tabs = tabWidget();
     m_tabs->tabBar()->hide();                   // no tab until a disc is open (the ADFS pane stays, to take drops)
 
@@ -431,7 +439,7 @@ MainWindow::MainWindow(QWidget *parent) : DiscWindow(parent) {
         }
     });
     connect(m_actRenameVol, &QAction::triggered, this, &MainWindow::renameVolume);
-    for (DropTree *t : {m_tree, m_dosTree, m_dfsTree, m_tapeTree}) {
+    for (DropTree *t : {m_tree, m_dosTree, m_dfsTree, m_tapeTree, m_arcTree}) {
         connect(t, &QTreeWidget::currentItemChanged, this, &MainWindow::updateUi);   // which DFS side is in use
         // items dragged in from another disc/window (resolved now, handled after the drop returns)
         connect(t, &DropTree::internalDrop, this, [this, t](const QByteArray &payload, QTreeWidgetItem *it) {
@@ -1044,6 +1052,7 @@ void MainWindow::showCheck(const dw::fs::Report &, const QVector<dw::fs::Report>
         return;
     }
     if (m_doc.adfsMount() >= 0) r = of(PaneAdfs);
+    if (m_doc.arcMount() >= 0) r = of(PaneArc);
     if (m_dos.attached()) {
         const Report dr = of(PaneDos);
         for (const QString &s : dr.errors) r.errors << "DOS: " + s;
@@ -1086,12 +1095,13 @@ void MainWindow::refreshChanged(const QVector<int> &mounts) {
     bool all = mounts.isEmpty();
     for (int m : mounts) all = all || paneOf(m) == PaneAdfs || paneOf(m) < 0;
     if (all) { refresh(); return; }
-    bool dos = false, dfs = false, tape = false;
-    for (int m : mounts) (paneOf(m) == PaneDos ? dos : paneOf(m) == PaneTape ? tape : dfs) = true;
+    bool dos = false, dfs = false, tape = false, arc = false;
+    for (int m : mounts) (paneOf(m) == PaneDos ? dos : paneOf(m) == PaneTape ? tape : paneOf(m) == PaneArc ? arc : dfs) = true;
     clearRowCache();
     if (dos) m_dosTree->refresh();
     if (dfs) m_dfsTree->refresh();
     if (tape) m_tapeTree->refresh();
+    if (arc) m_arcTree->refresh();
     updateUi();
 }
 
@@ -1106,6 +1116,7 @@ void MainWindow::clearRowCache() const {
     m_rowDir.clear();
     m_rowNext.clear();
     m_adfsDirs.clear();
+    m_arcDirs.clear();
     m_dosDirs.clear();
     m_seenAdfs.clear();
     m_seenDos.clear();
@@ -1118,6 +1129,7 @@ int MainWindow::paneOf(int mount) const {
     if (mount == m_doc.dfsMount(1)) return PaneDfs1;
     if (mount == m_doc.dfsMount(0)) return PaneDfs0;
     if (mount == m_doc.tapeMount()) return PaneTape;
+    if (mount == m_doc.arcMount()) return PaneArc;
     return -1;
 }
 
@@ -1127,6 +1139,7 @@ int MainWindow::mountOf(int pane) const {
     case PaneDos: return m_doc.dosMount();
     case PaneDfs1: return m_doc.dfsMount(1);
     case PaneTape: return m_doc.tapeMount();
+    case PaneArc: return m_doc.arcMount();
     default: return m_doc.dfsMount(0);
     }
 }
@@ -1143,6 +1156,7 @@ QString MainWindow::rootLabel(int mount) const {
     case PaneDfs1: return dw::rootLabel("Drive 2", m_doc.dfs(1).title());
     case PaneDfs0: return dw::rootLabel("Drive 0", m_doc.dfs(0).title());
     case PaneTape: return dw::rootLabel("Tape", QFileInfo(m_doc.path()).fileName());
+    case PaneArc: return dw::rootLabel("$", m_doc.arc().discName());
     }
     return QString();
 }
@@ -1181,6 +1195,10 @@ void MainWindow::decorateRow(QTreeWidgetItem *it, int mount, const dw::fs::Path 
             it->setData(0, RoleParent, 0);
             it->setData(0, RoleSector, 0);
             m_rowDir.insert(rowKey(mount, path), 0);
+        } else if (pane == PaneArc) {
+            it->setIcon(0, style()->standardIcon(QStyle::SP_DriveFDIcon));
+            it->setData(0, RoleParent, 0);
+            it->setData(0, RoleSector, m_doc.arc().rootInd());
         } else if (pane == PaneTape) {
             it->setIcon(0, style()->standardIcon(QStyle::SP_DriveFDIcon));
             it->setData(0, RoleParent, 0);
@@ -1221,6 +1239,44 @@ void MainWindow::decorateRow(QTreeWidgetItem *it, int mount, const dw::fs::Path 
         it->setData(0, RoleIsDir, false);
         it->setData(0, RoleSector, pos);
         it->setData(0, RoleIsRoot, false);
+        return;
+    }
+    if (pane == PaneArc) {                       // the directory's entry, read once for all its rows
+        if (!m_arcDirs.contains(parentKey)) {
+            Arc::Dir d;
+            quint32 ind = 0;
+            const auto *v = static_cast<const Arc::ArcVolume *>(m_doc.disc().volume(mount));
+            if (v->dirInd(path.parent(), &ind, &err)) m_doc.arc().readDir(ind, &d, &err);
+            m_arcDirs.insert(parentKey, d);
+        }
+        const Arc::Dir &d = m_arcDirs[parentKey];
+        if (pos >= d.entries.size()) return;
+        const Arc::Entry &e = d.entries[pos];
+        QString a = e.isDir() ? "D" : "";        // the letters in RISC OS's order: L W R, then public w r
+        if (e.has(Arc::Entry::L)) a += "L";
+        if (e.has(Arc::Entry::W)) a += "W";
+        if (e.has(Arc::Entry::R)) a += "R";
+        if (e.has(Arc::Entry::PW)) a += "w";
+        if (e.has(Arc::Entry::PR)) a += "r";
+        it->setText(0, entry->name);
+        it->setText(1, a);
+        dw::setNumCell(it, 5, hex8(e.ind).mid(2));
+        it->setToolTip(5, e.ind == 1 ? QString("An empty file: no space on the disc")
+                                     : QString("Disc object %1, sector offset %2").arg(e.ind >> 8).arg(e.ind & 0xFF));
+        it->setData(0, RoleParent, d.ind);
+        it->setData(0, RoleName, entry->name);
+        it->setData(0, RoleIsDir, e.isDir());
+        it->setData(0, RoleSector, e.ind);
+        it->setData(0, RoleIsRoot, false);
+        it->setIcon(0, style()->standardIcon(e.isDir() ? QStyle::SP_DirIcon : QStyle::SP_FileIcon));
+        if (!e.isDir()) {
+            dw::setNumCell(it, 2, hex8(e.load));
+            dw::setNumCell(it, 3, hex8(e.exec));
+            dw::setNumCell(it, 4, QString::number(e.length));
+            it->setToolTip(4, QString("%1 bytes (&%2)").arg(e.length).arg(e.length, 0, 16));
+            if (e.hasStamp())
+                it->setText(6, QString("%1   %2").arg(e.fileType(), 3, 16, QChar('0')).toUpper().arg(e.stamp().toString("yyyy-MM-dd hh:mm")));
+        }
         return;
     }
     if (pane == PaneAdfs) {
@@ -1373,6 +1429,7 @@ QString MainWindow::title() const {                // as CP/M Disk Wrangler: "<f
 QString MainWindow::readOnlyReason() const {
     if (m_doc.isTape()) return m_doc.readOnlyWhy(m_doc.tapeMount());
     if (!m_img.isOpen()) return "no disc";
+    if (arcActive()) return m_doc.readOnlyWhy(m_doc.arcMount());
     int ds = dfsSide();
     if (dosActive()) return m_doc.readOnlyWhy(m_doc.dosMount());
     if (ds >= 0) return m_doc.readOnlyWhy(m_doc.dfsMount(ds));
@@ -1380,11 +1437,11 @@ QString MainWindow::readOnlyReason() const {
 }
 
 void MainWindow::updateActions() {
-    const bool tape = tapeActive();
-    bool has = m_doc.isOpen(), ed = has && (tape ? paneEditable(PaneTape) : m_img.editable());
+    const bool tape = tapeActive(), arc = arcActive();
+    bool has = m_doc.isOpen(), ed = has && (tape ? paneEditable(PaneTape) : arc ? paneEditable(PaneArc) : m_img.editable());
     int ds = dfsSide();
     bool dosPane = dosActive();
-    bool canEdit = tape ? paneEditable(PaneTape) : dosPane ? dosEditable() : (ds >= 0 ? dfsEditable(ds) : (ed && m_img.isAdfs() && !m_img.adfsLocked()));
+    bool canEdit = tape ? paneEditable(PaneTape) : arc ? paneEditable(PaneArc) : dosPane ? dosEditable() : (ds >= 0 ? dfsEditable(ds) : (ed && m_img.isAdfs() && !m_img.adfsLocked()));
     QTreeWidget *ct = currentTree();
     bool changed = m_doc.dirty() || m_img.needsPadding();
     m_actSave->setEnabled(ed && changed);
@@ -1394,7 +1451,7 @@ void MainWindow::updateActions() {
     m_actNewDir->setEnabled(canEdit && ds < 0 && !tape);      // DFS and tapes have no directories
     m_actCheck->setEnabled(has);
     m_actExtract->setEnabled(has);
-    bool sel = tape ? !m_tapeTree->selectedItems().isEmpty()
+    bool sel = tape ? !m_tapeTree->selectedItems().isEmpty() : arc ? !m_arcTree->selectedItems().isEmpty()
                     : dosPane ? !dosSelected().isEmpty() : (ds >= 0 ? !dfsSelected().isEmpty() : !selectedObjects().isEmpty());
     m_actCopy->setEnabled(has && sel);
     m_actPaste->setEnabled(canEdit && clipboardUsable());
@@ -1415,7 +1472,8 @@ void MainWindow::updateActions() {
     m_actReadAtom->setEnabled(dfsDisc && (atomDisc() ? !marked : !m_doc.dfs(0).watford()));
     m_actReadAtom->setChecked(atomDisc());
     const dw::device::SideOrder &sl = m_img.sideLayout();
-    bool twoSides = has && sl.doubleSided() && m_img.isRawFile();     // ImageDisk, DSK: each track says where it is
+    // ImageDisk, DSK: each track says where it is; an Archimedes floppy's image is always interleaved
+    bool twoSides = has && sl.doubleSided() && m_img.isRawFile() && !arcActive();
     m_actReadIl->setEnabled(twoSides);
     m_actReadSeq->setEnabled(twoSides);
     m_actReadIl->setChecked(twoSides && !sl.sequential);
@@ -1435,6 +1493,14 @@ QStringList MainWindow::statusVariants() const {
         QString s = QString("%1 - %2 file%3, %4 blocks").arg(m_doc.tape().kind() == dw::tape::Kind::Uef ? m_doc.info().description : QString("Tape"))
                         .arg(t.files()).arg(t.files() == 1 ? "" : "s").arg(t.blocks.size());
         if (unread) s += QString("  -  %1 stretch%2 of unrecognised data").arg(unread).arg(unread == 1 ? "" : "es");
+        if (!readOnlyReason().isEmpty()) s += "  -  read-only: " + readOnlyReason();
+        return {s};
+    }
+    if (arcActive()) {
+        const Arc::Disc &a = m_doc.arc();
+        QString s = QString("%1 - %2 free of %3 (largest block %4), boot %5")
+                        .arg(m_doc.info().description, dw::fmtBytes(a.freeBytes()), dw::fmtBytes(a.size()), dw::fmtBytes(a.largestFree()))
+                        .arg(Adfs::bootOptionName(a.bootOption()).mid(4));
         if (!readOnlyReason().isEmpty()) s += "  -  read-only: " + readOnlyReason();
         return {s};
     }
@@ -1478,6 +1544,7 @@ void MainWindow::presentStatus(const QStringList &variants) { m_status->setText(
 
 QTreeWidget *MainWindow::currentTree() const {
     if (tapeActive()) return m_tapeTree;
+    if (arcActive()) return m_arcTree;
     if (dosActive()) return m_dosTree;
     if (dfsSide() >= 0) return m_dfsTree;
     return m_tree;
@@ -1491,6 +1558,13 @@ void MainWindow::droppedOnDisc(dw::ui::VolumePane *pane, QTreeWidgetItem *target
     if (pane == m_dosTree) { onDosDropped(paths, target); return; }
     if (pane == m_tapeTree) {                    // disc images open in their own windows; other files go on the end of the tape
         if (!dropImages(PaneTape, paths, [this](const QStringList &r) { tapeImportPaths(r); })) tapeImportPaths(paths);
+        return;
+    }
+    if (pane == m_arcTree) {                     // (read-only until series arc-2) disc images still open in their own windows
+        if (!dropImages(PaneArc, paths, [this](const QStringList &) {
+                message("Add files", "This disc is read-only: " + readOnlyReason() + ".");
+            }))
+            message("Add files", "This disc is read-only: " + readOnlyReason() + ".");
         return;
     }
     if (pane == m_dfsTree) {
@@ -1966,10 +2040,11 @@ void MainWindow::extractSelected() {
                 if (m_doc.dfs(x.side).indexOf(x.dir, x.name) >= 0) items << Item(m_doc.dfsMount(x.side), dw::fs::Path({x.item->data(0, RoleName).toString()}));
         }
     } else {
-        const int mount = tape ? m_doc.tapeMount() : dos ? m_doc.dosMount() : m_doc.adfsMount();
+        const bool arc = arcActive();
+        const int mount = tape ? m_doc.tapeMount() : arc ? m_doc.arcMount() : dos ? m_doc.dosMount() : m_doc.adfsMount();
         QList<QTreeWidgetItem *> rows;
-        if (tape) {
-            for (QTreeWidgetItem *it : m_tapeTree->selectedItems()) if (!it->data(0, RoleIsRoot).toBool()) rows << it;
+        if (tape || arc) {
+            for (QTreeWidgetItem *it : (tape ? m_tapeTree : m_arcTree)->selectedItems()) if (!it->data(0, RoleIsRoot).toBool()) rows << it;
         } else if (dos) for (const DSel &x : dosSelected()) rows << x.item;
         else for (const Sel &x : selectedObjects()) rows << x.item;
         if (rows.isEmpty()) {           // nothing selected: extract the whole disc

@@ -41,6 +41,7 @@ using namespace Adfs;
 
 bool MainWindow::dosActive() const { return m_dos.attached() && m_tabs->currentWidget() == m_dosTree; }
 bool MainWindow::tapeActive() const { return m_doc.isTape(); }
+bool MainWindow::arcActive() const { return m_doc.arcMount() >= 0; }
 
 QVector<MainWindow::DSel> MainWindow::dosSelected() const {
     QVector<DSel> v;
@@ -179,6 +180,7 @@ bool MainWindow::dosProperties(const QVector<Item> &items, PropertiesEdit *edit)
 // Rename, on the kit's pattern for a change: this program's dialog and its checks (ADFS names, DOS 8.3, a DFS name or
 // D.NAME), then one Disc::transact over Volume::rename, and the pane's rows again.
 void MainWindow::renameSelected() {
+    if (arcActive()) { message("Rename", "This disc is read-only: " + readOnlyReason() + "."); return; }
     if (dfsSide() >= 0) { dfsRename(); return; }
     if (tapeActive()) {                          // a tape file: its own name, 1-10 characters (another file may have it too)
         QList<QTreeWidgetItem *> sel;

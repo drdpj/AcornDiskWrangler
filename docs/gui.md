@@ -59,7 +59,7 @@ GUI test.
   damaged disc, depth ADFS 64 / DOS 32) and an unreadable directory (`listFailed`) are hooks. DFS rows use name
   `"D.NAME"`.
 - **Opening** is the kit's open pipeline (`openFile(path, force)`): `detectImage`
-  (`detectCandidates`), `openDocument` (ADFS D/E refused, the DOS / DFS checks), `handOverMessage` (a CP/M disc goes
+  (`detectCandidates`), `openDocument` (ADFS E+/F+ and Archimedes hard discs refused, the DOS / DFS checks), `handOverMessage` (a CP/M disc goes
   to CP/M Disk Wrangler, with the kit's link and Locate...), `afterOpen` (the read-only notices). The document runs
   with `setWindowRules(true)`: an unknown disc opens as ADFS, an unreadable DFS side or DOS partition is left out.
 - **Save, Save as, Revert** are this program's overrides calling the document. Save as on a floppy offers ImageDisk,

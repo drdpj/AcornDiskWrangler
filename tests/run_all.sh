@@ -16,6 +16,7 @@ W=${1:?usage: run_all.sh <build dir> <real images dir>}; R=${2:?usage: run_all.s
 for f in scsi0.dat M512_1.ADL M512_3.IMG; do [ -f "$R/$f" ] || { echo "missing $R/$f (the real images: see docs/testing.md)"; exit 2; }; done
 R=$(cd "$R" && pwd); Q=qmake
 U=${3:-$R/UEF}; ls "$U"/*.uef >/dev/null 2>&1 || { echo "no real tapes in $U (*.uef: see docs/testing.md)"; exit 2; }; U=$(cd "$U" && pwd)
+A="$R/32-bit ADFS"; ls "$A"/made/*/manifest.txt >/dev/null 2>&1 || { echo "missing $A/made (the Archimedes discs and RISC OS's manifests: see docs/testing.md)"; exit 2; }
 for f in "System BASIC.ssd" FORM40 FORMAT INFALL; do [ -f "$R/ATOM/$f" ] || { echo "missing $R/ATOM/$f (the real Atom data: see docs/testing.md)"; exit 2; }; done
 mkdir -p "$W"; W=$(cd "$W" && pwd); B=$W/b; T=$W/td; fail=()
 for d in td t shots wat side ct vt cv cli sa drag boot xd g2 tp tapes atom; do rm -rf "${W:?}/$d"; done; rm -f "$W"/*.log
@@ -91,6 +92,11 @@ run cfstest "$B/cfstest/cfstest" "$U"
 mkdir -p "$W/tapes"; "$B/cfstest/cfstest" --write-samples "$W/tapes"
 timeout 600 python3 -I "$S/tests/cfs_check.py" "$B/cfstest/cfstest" "$W/tapes" "$U" >"$W/cfscheck.log" 2>&1 \
   && tail -1 "$W/cfscheck.log" | grep -qE "^([0-9]+) of \1 tapes" && echo "pass cfs_check ($(tail -1 "$W/cfscheck.log"))" || { echo "FAIL cfs_check (see $W/cfscheck.log)"; fail+=(cfs_check); }
+# Archimedes floppies (series arc-1): ADFS D, E and F read as RISC OS 3.11 reads them (the owner's discs and discs made in
+# Arculator, each with RISC OS's own manifest), and the independent reader (arccheck.py)
+run arctest "$B/arctest/arctest" "$A"
+timeout 300 python3 -I "$S/tests/arccheck.py" --all "$A" >"$W/arccheck.log" 2>&1 \
+  && echo "pass arccheck ($(tail -1 "$W/arccheck.log"))" || { echo "FAIL arccheck (see $W/arccheck.log)"; fail+=(arccheck); }
 mkdir -p "$W/drag"; run dragtest "$B/dragtest/dragtest" "$W/drag"
 python3 -I "$S/tests/retrofilescheck.py" "$W"/drag/drag-* >"$W/rfc.log" 2>&1 && echo "pass retrofilescheck" || fail+=(retrofilescheck)
 mkdir -p "$W/boot"; run boottest "$B/boottest/boottest" "$W/boot" "$(cpy "$R/scsi0.dat" bhd.dat)"; rm -f "$W/t/bhd.dat"
