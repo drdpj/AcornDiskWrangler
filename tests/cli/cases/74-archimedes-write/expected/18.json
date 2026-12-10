@@ -1,0 +1,66 @@
+{
+    "changes": [
+        {
+            "from": "host/NEW",
+            "note": null,
+            "op": "add",
+            "path": "$.NEW",
+            "vol": "ADFS"
+        },
+        {
+            "from": "host/Small",
+            "note": null,
+            "op": "add",
+            "path": "$.Small",
+            "vol": "ADFS"
+        },
+        {
+            "from": "host/Large",
+            "note": null,
+            "op": "add",
+            "path": "$.Large",
+            "vol": "ADFS"
+        },
+        {
+            "from": "host/Folder",
+            "note": null,
+            "op": "mkdir",
+            "path": "$.Folder",
+            "vol": "ADFS"
+        },
+        {
+            "from": "host/Folder/Inner",
+            "note": null,
+            "op": "add",
+            "path": "$.Folder.Inner",
+            "vol": "ADFS"
+        },
+        {
+            "from": "host/Folder/Typed",
+            "note": null,
+            "op": "add",
+            "path": "$.Folder.Typed",
+            "vol": "ADFS"
+        }
+    ],
+    "command": "put",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "imgD.adf",
+    "ok": true,
+    "result": {
+        "added": 5,
+        "dirs": 1,
+        "renamed": [
+        ],
+        "replaced": 0,
+        "skipped": 0
+    },
+    "saved": true,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "ADFS",
+    "warnings": [
+    ]
+}

@@ -53,8 +53,11 @@ public:
     bool read(const dw::fs::Path &file, QByteArray *out, QString *err) const override;
     bool write(const dw::fs::Path &dir, const QString &name, const QByteArray &data, const dw::fs::AttrValues &attrs,
                const QDateTime &when, bool replace, QString *err) override;
+    bool mkdir(const dw::fs::Path &dir, const QString &name, QString *err) override;
     bool remove(const dw::fs::Path &node, QString *err) override;
+    bool rename(const dw::fs::Path &from, const dw::fs::Path &to, QString *err) override;
     bool setAttrs(const dw::fs::Path &node, const dw::fs::AttrValues &a, QString *err) override;
+    bool setVolumeAttrs(const dw::fs::AttrValues &a, QString *err) override;
     dw::fs::Report check() const override { return m_disc->check(); }
     bool reload(QString *err) override { return m_disc->reload(err); }
     // The disc map: the map's own object (boot block, both copies of the map) or the old map, each directory, each
@@ -66,16 +69,29 @@ public:
     QMap<QString, QJsonObject> toRetro(const dw::fs::Entry &e) const override;
     dw::fs::AttrValues fromRetro(const QMap<QString, QJsonObject> &families, dw::fs::NodeKind kind) const override;
     bool parsePath(const QString &text, dw::fs::Path *out, QString *err) const override;
+    // A DFS file's directory letter as on an 8-bit ADFS disc (deliberate change 3): $ the directory dropped on, another
+    // letter a directory of that name in it, or with setFlattenLetters "L_NAME" (acorndw --letters=flatten)
+    // a name found as FileCore finds it, through its territory's case folding (Dir::upper: ÿ is Y), not Qt's
+    bool stat(const dw::fs::Path &node, dw::fs::Entry *out, QString *err) const override;
+    dw::fs::Placement placeIncoming(const dw::TransferItem &item, const dw::fs::Path &targetDir) const override;
+    void setFlattenLetters(bool on) { m_flatten = on; }
     QString displayPath(const dw::fs::Path &p) const override;
 
     // A directory's indirect disc address; an object's entry (and the address of the directory holding it)
     bool dirInd(const dw::fs::Path &dir, quint32 *ind, QString *err) const;
     bool find(const dw::fs::Path &node, quint32 *parent, Entry *e, QString *err) const;
     static dw::fs::Entry entry(const Entry &e);
+    // What setAttrs does to an entry: access bits (bits 6 and 7, and D, kept as they are), then load and exec, then
+    // the type (a file with no date stamp is stamped now, as *SetType does), then the date (an unstamped file becomes
+    // Data, &FFD, as *Stamp makes it). Unknown keys are refused.
+    static bool applyAttrs(Entry *e, const dw::fs::AttrValues &a, QString *err);
+    static void stamp(Entry *e, quint32 type, const QDateTime &when);
 
 private:
+    bool removeTree(quint32 ind, QString *err);      // every object under a directory, freed (not the directory)
     Disc *m_disc;
     NameRules m_names;
+    bool m_flatten = false;
 };
 
 } // namespace Arc

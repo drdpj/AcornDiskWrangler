@@ -180,7 +180,25 @@ bool MainWindow::dosProperties(const QVector<Item> &items, PropertiesEdit *edit)
 // Rename, on the kit's pattern for a change: this program's dialog and its checks (ADFS names, DOS 8.3, a DFS name or
 // D.NAME), then one Disc::transact over Volume::rename, and the pane's rows again.
 void MainWindow::renameSelected() {
-    if (arcActive()) { message("Rename", "This disc is read-only: " + readOnlyReason() + "."); return; }
+    if (arcActive()) {                           // ADFS D, E, F: RISC OS's names, through the volume
+        const QList<QTreeWidgetItem *> sel = m_arcTree->selectedItems();
+        if (sel.size() == 1 && sel[0]->data(0, RoleIsRoot).toBool()) { renameVolume(); return; }
+        if (sel.size() != 1) { statusBar()->showMessage("Select a single file or directory to rename.", 4000); return; }
+        const dw::ui::PaneRow row = dw::ui::VolumePane::rowOf(sel[0]);
+        const QString old = sel[0]->data(0, RoleName).toString();
+        QString why;
+        bool ok = false;
+        const QString n = QInputDialog::getText(this, "Rename", "New name (max 10 characters):", QLineEdit::Normal, old, &ok).trimmed();
+        if (!ok || n.isEmpty() || n == old) return;
+        const dw::fs::Volume *v = m_doc.disc().volume(row.mount);
+        if (v && !v->names().valid(n, row.kind, &why)) {
+            QMessageBox::warning(this, "Rename", QString("'%1': %2").arg(n, why));
+            return;
+        }
+        renameRow(row, row.path.parent().child(n));
+        updateUi();
+        return;
+    }
     if (dfsSide() >= 0) { dfsRename(); return; }
     if (tapeActive()) {                          // a tape file: its own name, 1-10 characters (another file may have it too)
         QList<QTreeWidgetItem *> sel;

@@ -1,23 +1,23 @@
 {
     "changes": [
     ],
-    "command": "attr",
+    "command": "convert",
     "dryRun": false,
     "error": {
         "code": 6,
         "kind": "unsupported",
-        "message": "read-only: adfs: ADFS D discs can be read but not changed yet",
+        "message": "an Archimedes floppy image is always in disc-address order, its sides interleaved",
         "path": null
     },
     "exit": 6,
-    "image": "imgD.adf",
+    "image": "imgE.adf",
     "ok": false,
     "result": {
     },
     "saved": false,
     "schema": 1,
     "tool": "acorndw",
-    "vol": "ADFS",
+    "vol": null,
     "warnings": [
     ]
 }

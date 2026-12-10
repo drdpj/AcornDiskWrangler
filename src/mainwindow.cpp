@@ -30,6 +30,7 @@
 #include <QActionGroup>
 #include <QButtonGroup>
 #include <QCheckBox>
+#include <QDateTimeEdit>
 #include <QClipboard>
 #include <QComboBox>
 #include <QHBoxLayout>
@@ -705,6 +706,7 @@ RetroFiles::HostNames MainWindow::extractNames() const {
 
 int MainWindow::bootOption() const {
     if (!m_img.isOpen() || dosActive()) return -1;
+    if (arcActive()) return m_doc.arc().bootOption();
     int ds = dfsSide();
     if (ds >= 0) return m_doc.dfs(ds).attached() ? m_doc.dfs(ds).bootOption() : -1;
     return m_img.isAdfs() ? m_img.bootOption() : -1;
@@ -727,7 +729,7 @@ bool MainWindow::setBootOption(int opt) {
 void MainWindow::bootOptionDialog() {
     if (bootOption() < 0) return;
     const int ds = dfsSide();
-    editVolume(ds >= 0 ? m_doc.dfsMount(ds) : m_doc.adfsMount(), "boot");
+    editVolume(ds >= 0 ? m_doc.dfsMount(ds) : arcActive() ? m_doc.arcMount() : m_doc.adfsMount(), "boot");
 }
 
 // The dialogs of the disc's own attributes: Rename disc / volume (title, label) and the boot option. They give only
@@ -739,7 +741,8 @@ bool MainWindow::volumeEditor(int mount, const QString &key, VolumeEdit *edit) {
     QString err;
     bool ok = false;
     if (key == "boot") {
-        const int cur = dfs ? (m_doc.dfs(side).attached() ? m_doc.dfs(side).bootOption() : -1) : (m_img.isAdfs() ? m_img.bootOption() : -1);
+        const int cur = dfs ? (m_doc.dfs(side).attached() ? m_doc.dfs(side).bootOption() : -1)
+                      : pane == PaneArc ? m_doc.arc().bootOption() : (m_img.isAdfs() ? m_img.bootOption() : -1);
         if (cur < 0) return false;
         QStringList items;
         for (int i = 0; i < 4; ++i) items << Adfs::bootOptionName(i);
@@ -761,6 +764,12 @@ bool MainWindow::volumeEditor(int mount, const QString &key, VolumeEdit *edit) {
         if (!ok) return false;
         edit->values["label"] = n;
         edit->title = "Rename volume";
+    } else if (pane == PaneArc) {                  // ADFS D, E, F: the map's disc name
+        QString n = QInputDialog::getText(this, "Rename disc", "Disc name (max 10 characters):", QLineEdit::Normal,
+                                          m_doc.arc().discName(), &ok);
+        if (!ok) return false;
+        edit->values["title"] = n.trimmed();
+        edit->title = "Rename disc";
     } else if (dfs) {
         QString n = QInputDialog::getText(this, m_doc.dfs(side).atom() ? "Rename Atom disc" : "Rename DFS disc",
                                           "Disc title (max 12 characters):", QLineEdit::Normal,
@@ -783,7 +792,8 @@ bool MainWindow::volumeEditor(int mount, const QString &key, VolumeEdit *edit) {
 // Rename disc (ADFS, DFS) or Rename volume (DOS): the pane in use's root.
 void MainWindow::renameVolume() {
     const int ds = dfsSide();
-    editVolume(ds >= 0 ? m_doc.dfsMount(ds) : dosActive() ? m_doc.dosMount() : m_doc.adfsMount(), dosActive() && ds < 0 ? "label" : "title");
+    editVolume(ds >= 0 ? m_doc.dfsMount(ds) : dosActive() ? m_doc.dosMount() : arcActive() ? m_doc.arcMount() : m_doc.adfsMount(),
+               dosActive() && ds < 0 ? "label" : "title");
 }
 
 // ---------------------------------------------------------------- save as
@@ -1560,11 +1570,9 @@ void MainWindow::droppedOnDisc(dw::ui::VolumePane *pane, QTreeWidgetItem *target
         if (!dropImages(PaneTape, paths, [this](const QStringList &r) { tapeImportPaths(r); })) tapeImportPaths(paths);
         return;
     }
-    if (pane == m_arcTree) {                     // (read-only until series arc-2) disc images still open in their own windows
-        if (!dropImages(PaneArc, paths, [this](const QStringList &) {
-                message("Add files", "This disc is read-only: " + readOnlyReason() + ".");
-            }))
-            message("Add files", "This disc is read-only: " + readOnlyReason() + ".");
+    if (pane == m_arcTree) {                     // disc images open in their own windows; other files go in the directory
+        const quint32 dir = arcTargetDir(target);
+        if (!dropImages(PaneArc, paths, [this, dir](const QStringList &r) { arcImportPaths(r, dir); })) arcImportPaths(paths, dir);
         return;
     }
     if (pane == m_dfsTree) {
@@ -1641,6 +1649,7 @@ void MainWindow::addFilesDialog() {
     if (f.isEmpty()) return;
     s.setValue("addDir", QFileInfo(f.first()).absolutePath());
     if (tapeActive()) tapeImportPaths(f);
+    else if (arcActive()) arcImportPaths(f, arcTargetDir(m_arcTree->currentItem()));
     else if (dfsSide() >= 0) dfsImportPaths(dfsSide(), f);
     else if (dosActive()) dosImportPaths(f, dosTargetDir(m_dosTree->currentItem()));
     else importPaths(f, targetDirForItem(m_tree->currentItem()));
@@ -1652,6 +1661,7 @@ void MainWindow::addFolderDialog() {
     if (d.isEmpty()) return;
     s.setValue("addDir", d);
     if (dfsSide() >= 0) dfsImportPaths(dfsSide(), {d});
+    else if (arcActive()) arcImportPaths({d}, arcTargetDir(m_arcTree->currentItem()));
     else if (dosActive()) dosImportPaths({d}, dosTargetDir(m_dosTree->currentItem()));
     else importPaths({d}, targetDirForItem(m_tree->currentItem()));
 }
@@ -1678,6 +1688,15 @@ void MainWindow::tapeImportPaths(const QStringList &paths) {
         return;
     }
     hostImport(PaneTape, 0, paths, m_optReadInf->isChecked());
+}
+
+// Files from the computer onto an Archimedes floppy (ADFS D, E, F), into the directory dir (its disc address)
+void MainWindow::arcImportPaths(const QStringList &paths, quint32 dir) {
+    if (!paneEditable(PaneArc)) {
+        QMessageBox::warning(this, "Read-only", "This disc is read-only, so nothing can be added: " + readOnlyReason() + ".");
+        return;
+    }
+    hostImport(PaneArc, dir, paths, m_optReadInf->isChecked());
 }
 
 // Rows of the tape dragged within it: moved, in their tape order, to just before the row dropped on (after the last
@@ -1719,9 +1738,9 @@ void MainWindow::newDirectory() {
     bool ok = false;
     QString n = QInputDialog::getText(this, "New directory", "Name (max 10 characters):", QLineEdit::Normal, "", &ok);
     if (!ok || n.isEmpty()) return;
-    const bool dos = dosActive();
-    const int mount = dos ? m_doc.dosMount() : m_doc.adfsMount();
-    const dw::fs::Path dir = targetPath((dos ? m_dosTree : m_tree)->currentItem());
+    const bool dos = dosActive(), arc = arcActive();
+    const int mount = dos ? m_doc.dosMount() : arc ? m_doc.arcMount() : m_doc.adfsMount();
+    const dw::fs::Path dir = targetPath((dos ? m_dosTree : arc ? m_arcTree : m_tree)->currentItem());
     QString err;
     if (!m_doc.disc().transact([&](QString *e) {
             dw::fs::Volume *v = m_doc.disc().volume(mount);
@@ -1768,7 +1787,8 @@ QVector<dw::ui::DiscWindow::Item> MainWindow::deleteItems() const {
     } else {
         const bool dos = dosActive();
         QList<QTreeWidgetItem *> sel;
-        if (dos) for (const DSel &s : dosSelected()) sel << s.item;
+        if (arcActive()) { for (QTreeWidgetItem *it : m_arcTree->selectedItems()) if (!it->data(0, RoleIsRoot).toBool()) sel << it; }
+        else if (dos) for (const DSel &s : dosSelected()) sel << s.item;
         else for (const Sel &s : selectedObjects()) sel << s.item;
         for (QTreeWidgetItem *it : sel) {           // skip items whose ancestor is also being deleted
             bool covered = false;
@@ -1810,6 +1830,25 @@ bool MainWindow::confirmDelete(const QVector<Item> &items) {
         const int first = items.isEmpty() || paneOf(items[0].mount) != PaneDfs1 ? 0 : 1;
         QString from = sides.size() > 1 ? QString("both sides") : QString("DFS drive %1").arg(first * 2);
         msg = QString("Delete %1 file(s) from %2?").arg(items.size()).arg(from);
+        if (locked) msg += QString("\n\n%1 of these are LOCKED.").arg(locked);
+    } else if (arcActive()) {                    // ADFS D, E, F: counted through the volume
+        int files = 0, dirs = 0, locked = 0;
+        const dw::fs::Volume *v = m_doc.disc().volume(m_doc.arcMount());
+        std::function<void(const dw::fs::Path &, const dw::fs::Entry &, int)> count = [&](const dw::fs::Path &p, const dw::fs::Entry &e, int depth) {
+            if (e.attrs.value("locked").toBool()) ++locked;
+            if (!e.isDir()) { ++files; return; }
+            ++dirs;
+            QVector<dw::fs::Entry> kids;
+            QString err;
+            if (depth < 64 && v && v->list(p, &kids, &err))
+                for (const dw::fs::Entry &k : kids) count(p.child(k.name), k, depth + 1);
+        };
+        for (const Item &i : items) {
+            dw::fs::Entry e;
+            QString err;
+            if (v && v->stat(i.path, &e, &err)) count(i.path, e, 0);
+        }
+        msg = QString("Delete %1 file(s) and %2 director%3?").arg(files).arg(dirs).arg(dirs == 1 ? "y" : "ies");
         if (locked) msg += QString("\n\n%1 of these are LOCKED.").arg(locked);
     } else {
         const bool dos = dosActive();
@@ -1860,6 +1899,7 @@ bool MainWindow::propertiesEditor(const QVector<Item> &items, PropertiesEdit *ed
     const int pane = paneOf(items[0].mount);
     if (pane == PaneTape) return tapeProperties(items, edit);
     if (pane == PaneDfs0 || pane == PaneDfs1) return dfsProperties(items, edit);
+    if (pane == PaneArc) return arcProperties(items, edit);
     return pane == PaneDos ? dosProperties(items, edit) : adfsProperties(items, edit);
 }
 
@@ -1936,6 +1976,88 @@ bool MainWindow::adfsProperties(const QVector<Item> &items, PropertiesEdit *edit
         if (loadEd) c.attrs["load"] = loadEd->text().toUInt(nullptr, 16);
         if (execEd) c.attrs["exec"] = execEd->text().toUInt(nullptr, 16);
         if (nameEd && nameEd->text().trimmed() != e.name()) c.to = items[i].path.parent().child(nameEd->text().trimmed());
+        edit->changes << c;
+    }
+    return true;
+}
+
+// An Archimedes floppy's entries (ADFS D, E, F): the name (one entry), RISC OS's access (L W R, public w r; a box
+// left partly ticked keeps each entry's own), and for one file its load and exec addresses, or for a typed file its
+// type and date as well. Only what the user changed is given, so the volume keeps the rest (bits 6 and 7 too).
+bool MainWindow::arcProperties(const QVector<Item> &items, PropertiesEdit *edit) {
+    const dw::fs::Volume *v = m_doc.disc().volume(items[0].mount);
+    QVector<dw::fs::Entry> ents;
+    QString err;
+    for (const Item &i : items) {
+        dw::fs::Entry e;
+        if (!v || !v->stat(i.path, &e, &err)) { QMessageBox::warning(this, "Properties", err.isEmpty() ? "Entry not found" : err); return false; }
+        ents << e;
+    }
+    const bool single = ents.size() == 1, file = single && !ents[0].isDir();
+    QDialog dlg(this);
+    dlg.setWindowTitle(single ? "Properties - " + ents[0].name : QString("Properties - %1 items").arg(ents.size()));
+    QFormLayout *form = new QFormLayout(&dlg);
+    QLineEdit *nameEd = nullptr, *loadEd = nullptr, *execEd = nullptr, *typeEd = nullptr;
+    QDateTimeEdit *dateEd = nullptr;
+    if (single) {
+        nameEd = new QLineEdit(ents[0].name);
+        nameEd->setMaxLength(Arc::NameLen);
+        form->addRow("Name:", nameEd);
+    }
+    struct Box { const char *key; QCheckBox *cb; };
+    QVector<Box> boxes;
+    for (const auto &b : {std::make_pair("locked", "L  - locked (cannot be deleted or overwritten)"),
+                          std::make_pair("write", "W  - writable by its owner"), std::make_pair("read", "R  - readable by its owner"),
+                          std::make_pair("pubwrite", "w  - writable by others"), std::make_pair("pubread", "r  - readable by others")}) {
+        auto *cb = new QCheckBox(b.second);
+        int on = 0;
+        for (const dw::fs::Entry &e : ents) on += e.attrs.value(b.first).toBool() ? 1 : 0;
+        if (on == 0) cb->setCheckState(Qt::Unchecked);
+        else if (on == ents.size()) cb->setCheckState(Qt::Checked);
+        else { cb->setTristate(true); cb->setCheckState(Qt::PartiallyChecked); }
+        form->addRow(boxes.isEmpty() ? "Access:" : "", cb);
+        boxes << Box{b.first, cb};
+    }
+    const QString load0 = file ? hex8(ents[0].attrs.value("load").toUInt()) : QString(),
+                  exec0 = file ? hex8(ents[0].attrs.value("exec").toUInt()) : QString();
+    const bool typed = file && ents[0].attrs.contains("type");
+    const QString type0 = typed ? QString("%1").arg(ents[0].attrs.value("type").toUInt(), 3, 16, QChar('0')).toUpper() : QString();
+    QDateTime date0 = typed ? ents[0].attrs.value("date").toDateTime() : QDateTime();
+    if (date0.isValid()) date0 = date0.addMSecs(-date0.time().msec());   // shown to the second: unchanged means unchanged
+    if (file) {
+        auto *hex = new QRegularExpressionValidator(QRegularExpression("[0-9A-Fa-f]{1,8}"), &dlg);
+        loadEd = new QLineEdit(load0); loadEd->setValidator(hex);
+        execEd = new QLineEdit(exec0); execEd->setValidator(hex);
+        form->addRow("Load address (hex):", loadEd);
+        form->addRow("Exec address (hex):", execEd);
+        if (typed) {
+            typeEd = new QLineEdit(type0);
+            typeEd->setValidator(new QRegularExpressionValidator(QRegularExpression("[0-9A-Fa-f]{1,3}"), &dlg));
+            typeEd->setMaxLength(3);
+            form->addRow("File type (hex):", typeEd);
+            dateEd = new QDateTimeEdit(date0);
+            dateEd->setTimeSpec(Qt::UTC);
+            dateEd->setDisplayFormat("yyyy-MM-dd hh:mm:ss");
+            form->addRow("Date stamp:", dateEd);
+        }
+        const qint64 len = ents[0].size;
+        form->addRow("Length:", new QLabel(QString("%1 bytes (&%2)").arg(len).arg(len, 0, 16)));
+    }
+    auto *bb = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+    form->addRow(bb);
+    connect(bb, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
+    connect(bb, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+    if (dlg.exec() != QDialog::Accepted) return false;
+    for (int i = 0; i < ents.size(); ++i) {
+        PropertyChange c;
+        c.item = items[i];
+        for (const Box &b : boxes)
+            c.attrs[b.key] = b.cb->checkState() == Qt::PartiallyChecked ? ents[i].attrs.value(b.key).toBool() : b.cb->checkState() == Qt::Checked;
+        if (loadEd && loadEd->text().toUInt(nullptr, 16) != load0.toUInt(nullptr, 16)) c.attrs["load"] = loadEd->text().toUInt(nullptr, 16);
+        if (execEd && execEd->text().toUInt(nullptr, 16) != exec0.toUInt(nullptr, 16)) c.attrs["exec"] = execEd->text().toUInt(nullptr, 16);
+        if (typeEd && typeEd->text().toUInt(nullptr, 16) != type0.toUInt(nullptr, 16)) c.attrs["type"] = typeEd->text().toUInt(nullptr, 16);
+        if (dateEd && dateEd->dateTime() != date0) c.attrs["date"] = dateEd->dateTime();
+        if (nameEd && nameEd->text().trimmed() != ents[i].name) c.to = items[i].path.parent().child(nameEd->text().trimmed());
         edit->changes << c;
     }
     return true;

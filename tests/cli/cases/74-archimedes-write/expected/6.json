@@ -1,0 +1,27 @@
+{
+    "changes": [
+        {
+            "from": "$.Text",
+            "note": null,
+            "op": "rename",
+            "path": "$.Made.Text",
+            "vol": "ADFS"
+        }
+    ],
+    "command": "mv",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "imgE.adf",
+    "ok": true,
+    "result": {
+        "from": "$.Text",
+        "to": "$.Made.Text"
+    },
+    "saved": true,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "ADFS",
+    "warnings": [
+    ]
+}

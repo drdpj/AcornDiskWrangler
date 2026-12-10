@@ -112,9 +112,12 @@ QString Entry::name() const {
 }
 
 void Entry::setName(const QString &n) {
-    nameRaw = QByteArray(NameLen, 0x0d);
-    const QByteArray l = n.toLatin1();
-    for (int i = 0; i < NameLen && i < l.size(); ++i) nameRaw[i] = l[i];
+    // RISC OS 3.11 writes the name, a CR when it is shorter than ten, and leaves the rest as its buffer had it
+    // (zeros in a new directory); zeros here
+    nameRaw = QByteArray(NameLen, 0);
+    const QByteArray l = n.toLatin1().left(NameLen);
+    memcpy(nameRaw.data(), l.constData(), size_t(l.size()));
+    if (l.size() < NameLen) nameRaw[l.size()] = 0x0d;
 }
 
 QDateTime Entry::stamp() const {
@@ -133,16 +136,77 @@ QString Dir::titleText() const {
     return s;
 }
 
+// FileCore folds names with the territory's upper-case table (Territory_UpperCaseTable; RISC OS 3.11's UK one, dumped
+// in Arculator for arc-2): a-z to A-Z, &E0-&FE to &C0-&DE but for &F7, &FF to Y, and &82 &86 &9B to &81 &85 &9A.
+quint8 Dir::upper(quint8 c) {
+    if (c >= 'a' && c <= 'z') return quint8(c - 32);
+    if (c >= 0xE0 && c <= 0xFE && c != 0xF7) return quint8(c - 32);
+    switch (c) {
+    case 0xFF: return 'Y';
+    case 0x82: return 0x81;
+    case 0x86: return 0x85;
+    case 0x9B: return 0x9A;
+    default: return c;
+    }
+}
+
+// The same name as FileCore takes it: compared through upper(), a control character ending a name.
 int Dir::indexOf(const QString &name) const {
-    for (int i = 0; i < entries.size(); ++i)
-        if (entries[i].name().compare(name, Qt::CaseInsensitive) == 0) return i;
+    const QByteArray want = name.toLatin1();
+    for (int i = 0; i < entries.size(); ++i) {
+        const QByteArray &have = entries[i].nameRaw;
+        bool same = true;
+        for (int k = 0; same && k < NameLen; ++k) {
+            quint8 x = k < have.size() ? quint8(have[k]) : 0, y = k < want.size() ? quint8(want[k]) : 0;
+            if (x < 32) x = 0;
+            if (y < 32) y = 0;
+            same = upper(x) == upper(y);
+            if (!x) break;
+        }
+        if (same) return i;
+    }
     return -1;
 }
 
+// FileCore's order: byte by byte through upper() (RISC OS 3.11 in Arculator, every Latin-1 character tried), a name
+// that ends (a control character, or ten characters) before the other comes first.
+bool Dir::nameLess(const QByteArray &a, const QByteArray &b) {
+    for (int i = 0; i < NameLen; ++i) {
+        quint8 x = i < a.size() ? quint8(a[i]) : 0, y = i < b.size() ? quint8(b[i]) : 0;
+        if (x < 32) x = 0;
+        if (y < 32) y = 0;
+        x = upper(x);
+        y = upper(y);
+        if (x != y) return x < y;
+        if (!x) return false;
+    }
+    return false;
+}
+
 void Dir::sortEntries() {
-    std::stable_sort(entries.begin(), entries.end(), [](const Entry &a, const Entry &b) {
-        return a.name().compare(b.name(), Qt::CaseInsensitive) < 0;
-    });
+    std::stable_sort(entries.begin(), entries.end(),
+                     [](const Entry &a, const Entry &b) { return nameLess(a.nameRaw, b.nameRaw); });
+}
+
+void Dir::bumpSeq() {
+    int lo = (seq & 15) + 1, hi = seq >> 4;
+    if (lo > 9) { lo = 0; ++hi; }
+    if (hi > 9) hi = 0;
+    seq = quint8(hi << 4 | lo);
+}
+
+Dir Dir::make(quint32 ind, quint32 parent, const QString &name, const QByteArray &marker) {
+    Dir d;
+    d.ind = ind;
+    d.parent = parent;
+    d.marker = marker;
+    d.seq = 0;                             // writeDir makes it 1, as RISC OS's new directories have
+    Entry n;
+    n.setName(name);
+    d.dirName = n.nameRaw;
+    d.title = QByteArray(19, 0);
+    memcpy(d.title.data(), n.nameRaw.constData(), NameLen);
+    return d;
 }
 
 static quint32 ror13(quint32 v) { return (v >> 13) | (v << 19); }
@@ -361,6 +425,136 @@ QSet<quint32> NewMap::ids() const {
     return s;
 }
 
+static void putBits(char *block, quint32 p, int n, quint32 v) {
+    for (int i = 0; i < n; ++i) {
+        const quint32 q = p + i;
+        if ((v >> i) & 1) block[q >> 3] = char(quint8(block[q >> 3]) | (1u << (q & 7)));
+        else block[q >> 3] = char(quint8(block[q >> 3]) & ~(1u << (q & 7)));
+    }
+}
+
+void NewMap::refresh() {
+    std::sort(m_frags.begin(), m_frags.end(), [](const Fragment &a, const Fragment &b) {
+        return a.zone != b.zone ? a.zone < b.zone : a.bit < b.bit;
+    });
+    QVector<Fragment> out;
+    for (const Fragment &f : m_frags) {
+        if (f.free && !out.isEmpty() && out.last().free && out.last().zone == f.zone && out.last().bit + out.last().bits == f.bit) {
+            out.last().bits += f.bits;
+            continue;
+        }
+        out << f;
+    }
+    for (Fragment &f : out) {
+        quint32 lo, hi;
+        zoneRange(m_rec, f.zone, &lo, &hi);
+        f.start = (zoneDiscBit(m_rec, f.zone) + (f.bit - lo)) << m_rec.log2bpmb;
+        f.length = quint64(f.bits) << m_rec.log2bpmb;
+    }
+    m_frags = out;
+}
+
+bool NewMap::allocate(quint64 bytes, quint32 *id, QString *err) {
+    const quint32 bpmb = m_rec.bpmb(), mb = minBits();
+    const quint32 need = qMax<quint32>(mb, quint32((bytes + bpmb - 1) / bpmb));
+    // the free fragments that lie on the disc, by disc address (the map's order)
+    QVector<int> freeIdx;
+    quint64 total = 0;
+    for (int i = 0; i < m_frags.size(); ++i)
+        if (m_frags[i].free && m_frags[i].start < m_rec.discSize) { freeIdx << i; total += m_frags[i].bits; }
+    if (total < need) {
+        *err = QString("there isn't room on the disc (%1 bytes needed, %2 free)").arg(quint64(need) * bpmb).arg(total * bpmb);
+        return false;
+    }
+    // what to take from which free fragment: a fragment taken in part leaves a free fragment of at least minBits
+    QVector<QPair<int, quint32>> take;
+    auto fits = [&](quint32 have, quint32 want) { return have == want || have >= want + mb; };
+    for (int i : freeIdx)
+        if (fits(m_frags[i].bits, need)) { take << qMakePair(i, need); break; }
+    if (take.isEmpty())                    // the first that holds it, all of it (what is over is too small to keep free)
+        for (int i : freeIdx)
+            if (m_frags[i].bits >= need) { take << qMakePair(i, m_frags[i].bits); break; }
+    if (take.isEmpty()) {                  // several: the largest first
+        std::stable_sort(freeIdx.begin(), freeIdx.end(), [&](int a, int b) { return m_frags[a].bits > m_frags[b].bits; });
+        quint32 left = need;
+        for (int i : freeIdx) {
+            if (!left) break;
+            const quint32 have = m_frags[i].bits;
+            quint32 n = have <= left ? have : qMax(left, mb);
+            if (!fits(have, n)) n = have;
+            take << qMakePair(i, n);
+            left -= qMin(left, n);
+        }
+        if (left) { *err = "there isn't room on the disc"; return false; }
+    }
+    // the id: unused, and from the zone of the first fragment (FileCore looks for an object from zone id / ids per
+    // zone onwards), else from any zone
+    const QSet<quint32> used = ids();
+    const quint32 ipz = qMax<quint32>(1, m_rec.idsPerZone()), maxId = (m_rec.idLen >= 31 ? 0x7FFFFFFFu : (1u << m_rec.idLen) - 1);
+    const int z0 = m_frags[take.first().first].zone;
+    quint32 got = 0;
+    for (int k = 0; k < m_rec.nzones && !got; ++k) {
+        const quint32 z = quint32((z0 + k) % m_rec.nzones);
+        for (quint32 c = qMax<quint32>(3, z * ipz); c < (z + 1) * ipz && c <= maxId; ++c)
+            if (!used.contains(c)) { got = c; break; }
+    }
+    if (!got) { *err = "the map has no unused object id left"; return false; }
+    for (const auto &t : take) {
+        Fragment &f = m_frags[t.first];
+        if (t.second < f.bits) {
+            Fragment rest = f;
+            rest.bit += t.second;
+            rest.bits -= t.second;
+            m_frags << rest;               // stays free; f is taken from here on (the reference is not used again)
+        }
+        Fragment &g = m_frags[t.first];
+        g.bits = t.second;
+        g.free = false;
+        g.id = got;
+    }
+    refresh();
+    *id = got;
+    return true;
+}
+
+void NewMap::release(quint32 id) {
+    for (Fragment &f : m_frags)
+        if (!f.free && f.id == id) f.free = true;
+    refresh();
+}
+
+QByteArray NewMap::encode() const {
+    QByteArray map = m_map;
+    const int sec = int(m_rec.secSize());
+    for (int z = 0; z < m_rec.nzones; ++z) {
+        char *blk = map.data() + z * sec;
+        quint32 lo, hi;
+        zoneRange(m_rec, z, &lo, &hi);
+        quint32 prevFree = 8;              // the FreeLink field: the first link counts from bit 8
+        bool any = false;
+        putBits(blk, 8, 15, 0);
+        for (const Fragment &f : m_frags) {
+            if (f.zone != z) continue;
+            putBits(blk, f.bit, int(f.bits), 0);
+            putBits(blk, f.bit, m_rec.idLen, f.free ? 0 : f.id);
+            putBits(blk, f.bit + f.bits - 1, 1, 1);
+            if (f.free) {                  // the previous free fragment (or FreeLink) links on to this one
+                putBits(blk, prevFree, prevFree == 8 ? 15 : m_rec.idLen, f.bit - prevFree);
+                prevFree = f.bit;
+                any = true;
+            }
+        }
+        Q_UNUSED(any);
+        Q_UNUSED(hi);
+        if (z == 0) {
+            const QByteArray r = m_rec.serialize();
+            memcpy(blk + 4, r.constData(), DiscRecordBytes);
+        }
+        blk[0] = char(zoneCheck(blk, sec));
+    }
+    return map;
+}
+
 // ------------------------------------------------------------------------------------------------- identification
 
 // The boot block's check byte (PRM, "Calculating the boot block's checksum byte"): an 8-bit add with carry of the
@@ -392,7 +586,11 @@ Found identify(const std::function<QByteArray(quint64, int)> &read, quint64 size
         const QByteArray blk = read(mapAt, int(r.secSize()));
         if (blk.size() != int(r.secSize()) || NewMap::zoneCheck(blk.constData(), blk.size()) != quint8(blk[0])) continue;
         DiscRecord m;
-        if (!DiscRecord::parse(blk.mid(4, DiscRecordBytes), &m) || m.raw.left(20) != r.raw.left(20)) continue;
+        if (!DiscRecord::parse(blk.mid(4, DiscRecordBytes), &m)) continue;
+        // the shape must agree; not the boot option (byte 7), which RISC OS 3.11's *Opt 4 changes in the map only
+        QByteArray x = m.raw.left(20), y = r.raw.left(20);
+        x[7] = y[7] = 0;
+        if (x != y) continue;
         f.rec = m;                                        // the map's own record (the boot block's only finds it)
         const bool big = m.formatVersion >= 1;
         const bool high = m.discSize > 819200;
@@ -612,6 +810,247 @@ quint64 Disc::largestFree() const {
     return quint64(m_oldMap.largestRun()) * 256;
 }
 
+// ------------------------------------------------------------------------------------------------- changes
+
+// D: n 256-byte units at a 1024-byte sector boundary, from the first free run that holds them
+static bool allocOld(Adfs::FsMap *m, quint32 n, quint32 *start, QString *err) {
+    for (int i = 0; i < m->runs.size(); ++i) {
+        const Adfs::FsMap::Run r = m->runs[i];
+        const quint32 a = (r.start + 3) & ~3u;
+        if (quint64(a) + n > quint64(r.start) + r.len) continue;
+        QVector<Adfs::FsMap::Run> parts;
+        if (a > r.start) parts << Adfs::FsMap::Run{r.start, a - r.start};
+        if (a + n < r.start + r.len) parts << Adfs::FsMap::Run{a + n, r.start + r.len - (a + n)};
+        if (m->runs.size() - 1 + parts.size() > Adfs::MaxFreeRuns) continue;
+        m->runs.remove(i);
+        for (int k = 0; k < parts.size(); ++k) m->runs.insert(i + k, parts[k]);
+        *start = a;
+        return true;
+    }
+    *err = QString("there isn't room on the disc (%1 bytes needed in one piece, %2 bytes in the largest)")
+               .arg(quint64(n) * 256).arg(quint64(m->largestRun()) * 256);
+    return false;
+}
+
+bool Disc::allocFile(const Dir &parent, quint64 length, quint32 *ind, QString *err) {
+    if (length == 0) { *ind = m_format == Format::D ? 0 : 1; return true; }
+    if (m_format == Format::D) {
+        quint32 start;
+        if (!allocOld(&m_oldMap, quint32((length + 1023) / 1024 * 4), &start, err)) return false;
+        *ind = start;
+        return flushMap(err);
+    }
+    const quint64 unit = quint64(m_rec.secSize()) << m_rec.shareSize;
+    const quint64 rounded = (length + unit - 1) / unit * unit;
+    if (rounded < m_map.minBytes()) {
+        // shared: the first object of this directory's small files with room for it
+        QMap<quint32, QVector<bool>> objs;           // id -> its units, true where a file has them
+        for (const Entry &e : parent.entries) {
+            if (e.isDir() || !e.shared() || !e.length) continue;
+            const quint32 id = e.objectId();
+            if (!objs.contains(id)) {
+                quint64 bytes = 0;
+                for (const Extent &x : m_map.object(id)) bytes += x.length;
+                objs[id] = QVector<bool>(int(qMin<quint64>(255, bytes / unit)), false);
+            }
+            QVector<bool> &u = objs[id];
+            const int from = int(e.ind & 0xFF) - 1, n = int((e.length + unit - 1) / unit);
+            for (int k = from; k < from + n && k < u.size(); ++k) u[k] = true;
+        }
+        const int want = int(rounded / unit);
+        for (auto it = objs.begin(); it != objs.end(); ++it) {
+            const QVector<bool> &u = it.value();
+            for (int k = 0; k + want <= u.size(); ++k) {
+                bool room = true;
+                for (int j = k; j < k + want && room; ++j) room = !u[j];
+                if (room) { *ind = it.key() << 8 | quint32(k + 1); return true; }
+            }
+        }
+        quint32 id;
+        if (!m_map.allocate(m_map.minBytes(), &id, err)) return false;
+        *ind = id << 8 | 1;
+        return flushMap(err);
+    }
+    quint32 id;
+    if (!m_map.allocate(rounded, &id, err)) return false;
+    *ind = id << 8;
+    return flushMap(err);
+}
+
+bool Disc::allocDir(quint32 *ind, QString *err) {
+    if (m_format == Format::D) {
+        quint32 start;
+        if (!allocOld(&m_oldMap, DirBytes / 256, &start, err)) return false;
+        *ind = start;
+        return flushMap(err);
+    }
+    quint32 id;
+    if (!m_map.allocate(DirBytes, &id, err)) return false;
+    *ind = id << 8;
+    return flushMap(err);
+}
+
+bool Disc::release(const Dir &parentAfter, const Entry &e, QString *err) {
+    if (!e.isDir() && e.length == 0) return true;
+    if (m_format == Format::D) {
+        const quint32 n = e.isDir() ? DirBytes / 256 : quint32((quint64(e.length) + 1023) / 1024 * 4);
+        if (!m_oldMap.release(e.ind, n, err)) return false;
+        return flushMap(err);
+    }
+    if (!e.isDir() && e.shared())
+        for (const Entry &o : parentAfter.entries)
+            if (!o.isDir() && o.length && o.objectId() == e.objectId()) return true;   // others still have it
+    if (e.objectId() <= 2) { *err = QString("object %1 belongs to the map").arg(hex(e.ind)); return false; }
+    m_map.release(e.objectId());
+    return flushMap(err);
+}
+
+bool Disc::writeObject(quint32 ind, const QByteArray &data, QString *err) {
+    QVector<Extent> xs;
+    if (!objectExtents(ind, quint64(data.size()), &xs, err)) return false;
+    qint64 at = 0;
+    for (const Extent &x : xs) {
+        if (!m_lin->write(qint64(x.start), data.mid(int(at), int(x.length)), err)) return false;
+        at += qint64(x.length);
+    }
+    return true;
+}
+
+bool Disc::writeDir(Dir *d, QString *err) {
+    if (d->entries.size() > MaxDirEntries) { *err = QString("a directory holds at most %1 entries").arg(MaxDirEntries); return false; }
+    d->bumpSeq();
+    d->raw = d->serialize();
+    return writeObject(d->ind, d->raw, err);
+}
+
+bool Disc::setDiscName(const QString &name, QString *err) {
+    QByteArray n = name.toLatin1().left(NameLen);
+    if (m_format == Format::D) {
+        // the old map's name, interleaved over the two sectors (as discName reads it)
+        n += QByteArray(NameLen - n.size(), ' ');
+        QByteArray b = m_oldMap.base;
+        for (int i = 0; i < 5; ++i) { b[0xF7 + i] = n[2 * i]; b[0x1F6 + i] = n[2 * i + 1]; }
+        m_oldMap.base = b;
+        return flushMap(err);
+    }
+    m_rec.discName = n + QByteArray(NameLen - n.size(), ' ');
+    return flushMap(err);
+}
+
+bool Disc::setBootOption(int opt, QString *err) {
+    if (opt < 0 || opt > 3) { *err = "the boot option is 0 to 3"; return false; }
+    if (m_format == Format::D) {
+        m_oldMap.base[0x1FD] = char(opt);
+        return flushMap(err);
+    }
+    m_rec.bootOption = quint8(opt);
+    return flushMap(err);
+}
+
+bool Disc::flushMap(QString *err) {
+    if (m_format == Format::D) {
+        if (!m_lin->write(0, m_oldMap.serialize(), err)) return false;
+        return reload(err);
+    }
+    m_map.setRecord(m_rec);
+    const QByteArray enc = m_map.encode();
+    if (!m_lin->write(qint64(m_mapAt), enc + enc, err)) return false;
+    return reload(err);
+}
+
+// A blank disc as RISC OS 3.11's *Format leaves it (compared byte for byte with discs it formatted in Arculator; only
+// the disc id, which *Format takes from the clock, differs). The disc name: zeros after it in the old map (D), spaces
+// in the disc record (E, F); the root directory has it as its title and name, then a CR and zeros, sequence number 0.
+QByteArray Disc::blank(Format f, const QString &name, quint16 discId, QString *err) {
+    const QByteArray n = name.toLatin1().left(NameLen);
+    if (f == Format::D) {
+        QByteArray img(819200, 0);
+        Adfs::FsMap m;
+        m.total = 3200;
+        m.base = QByteArray(512, 0);
+        for (int i = 0; i < 5; ++i) {
+            if (2 * i < n.size()) m.base[0xF7 + i] = n[2 * i];
+            if (2 * i + 1 < n.size()) m.base[0x1F6 + i] = n[2 * i + 1];
+        }
+        put16(m.base.data() + 0x1FB, discId);
+        m.runs << Adfs::FsMap::Run{(OldMapRootAt + DirBytes) / 256, 3200 - (OldMapRootAt + DirBytes) / 256};
+        img.replace(0, 512, m.serialize());
+        const quint32 root = OldMapRootAt >> 8;
+        Dir d = Dir::make(root, root, name, "Nick");
+        img.replace(int(OldMapRootAt), DirBytes, d.serialize());
+        return img;
+    }
+    if (f != Format::E && f != Format::F) { *err = formatName(f) + " discs can't be made"; return QByteArray(); }
+    const bool hd = f == Format::F;
+    DiscRecord r;                          // as *Format writes them: E one zone at 0; F four, the map in zone 2
+    r.log2SecSize = 10; r.secsPerTrack = hd ? 10 : 5; r.heads = 2; r.density = hd ? 4 : 2; r.idLen = 15;
+    r.log2bpmb = hd ? 6 : 7; r.skew = 1; r.bootOption = 0; r.lowSector = 0; r.nzones = hd ? 4 : 1;
+    r.zoneSpare = hd ? 0x640 : 0x520;
+    r.root = hd ? 0x209 : 0x203;
+    r.discSize = hd ? 1638400 : 819200;
+    r.discId = discId;
+    r.discName = n + QByteArray(NameLen - n.size(), ' ');
+    QByteArray img(int(r.discSize), 0);
+    const int sec = int(r.secSize());
+    QByteArray map(sec * r.nzones, 0);
+    const int mz = r.nzones / 2;
+    const quint64 mapAt = NewMap::zoneDiscBit(r, mz) << r.log2bpmb;
+    const quint64 discBits = r.discSize >> r.log2bpmb;
+    for (int z = 0; z < r.nzones; ++z) {
+        char *blk = map.data() + z * sec;
+        quint32 lo, hi;
+        NewMap::zoneRange(r, z, &lo, &hi);
+        quint32 freeFrom = lo, freeTo = hi;
+        auto object = [&](quint32 at, quint32 bits, quint32 id) {
+            putBits(blk, at, r.idLen, id);
+            putBits(blk, at + bits - 1, 1, 1);
+        };
+        // object 2: on F the boot block's part of the disc (the first 4K), and in the map's zone both copies of the
+        // map and the root directory
+        if (z == 0 && hd) {
+            const quint32 bits = 0x1000u >> r.log2bpmb;
+            object(lo, bits, 2);
+            freeFrom = lo + bits;
+        }
+        if (z == mz) {
+            const quint32 bits = quint32((2 * quint64(map.size()) + DirBytes) >> r.log2bpmb);
+            object(freeFrom, bits, 2);
+            freeFrom += bits;
+        }
+        // object 1: what the last zone maps past the disc's end
+        const quint64 zoneEnd = NewMap::zoneDiscBit(r, z) + (hi - lo);
+        if (zoneEnd > discBits) {
+            freeTo = hi - quint32(zoneEnd - discBits);
+            object(freeTo, hi - freeTo, 1);
+        }
+        putBits(blk, freeFrom + (freeTo - freeFrom) - 1, 1, 1);      // one free fragment, the zone's free chain
+        putBits(blk, 8, 15, freeFrom - 8);
+        blk[2] = char(quint8(blk[2]) | 0x80);                          // FreeLink's top bit, as RISC OS has it
+        blk[3] = char(z == r.nzones - 1 ? 0xFF : 0);                   // CrossCheck: the zones' EOR to &FF
+        if (z == 0) memcpy(blk + 4, r.serialize().constData(), DiscRecordBytes);
+        blk[0] = char(NewMap::zoneCheck(blk, sec));
+    }
+    img.replace(int(mapAt), map.size(), map);
+    img.replace(int(mapAt) + map.size(), map.size(), map);
+    if (hd) {
+        // the boot block: an empty defect list (its end mark), the disc record without its id and name, the check
+        // byte
+        QByteArray bb(512, 0);
+        bb[3] = char(0x20);
+        DiscRecord br = r;
+        br.discId = 0;
+        br.discName = QByteArray(NameLen, 0);
+        QByteArray rec = br.serialize();
+        for (int k = 0; k < NameLen; ++k) rec[22 + k] = 0;
+        bb.replace(0x1C0, DiscRecordBytes, rec);
+        bb[511] = char(bootChecksum(bb));
+        img.replace(int(BootBlockAt), 512, bb);
+    }
+    Dir d = Dir::make(r.root, r.root, name, "Nick");
+    img.replace(int(mapAt) + 2 * map.size(), DirBytes, d.serialize());
+    return img;
+}
+
 dw::fs::Report Disc::check() const {
     dw::fs::Report rep;
     rep.errors = m_mapErrors;
@@ -638,6 +1077,10 @@ dw::fs::Report Disc::check() const {
         if (d.parent != parentInd)
             rep.errors << QString("%1: its parent is given as %2, but it is in %3").arg(path, hex(d.parent), hex(parentInd));
         QSet<QString> names;
+        for (int i = 1; i < d.entries.size(); ++i)          // FileCore finds a name by a binary search
+            if (Dir::nameLess(d.entries[i].nameRaw, d.entries[i - 1].nameRaw))
+                rep.errors << QString("%1: %2 comes before %3, out of FileCore's order")
+                                  .arg(path, d.entries[i - 1].name(), d.entries[i].name());
         for (const Entry &x : d.entries) {
             const QString p = path + "." + x.name();
             if (x.name().isEmpty()) rep.errors << path + ": an entry with no name";

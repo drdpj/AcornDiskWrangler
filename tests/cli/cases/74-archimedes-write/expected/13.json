@@ -1,0 +1,27 @@
+{
+    "changes": [
+        {
+            "from": null,
+            "note": "NewTitle",
+            "op": "title",
+            "path": "",
+            "vol": "ADFS"
+        }
+    ],
+    "command": "title",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "imgE.adf",
+    "ok": true,
+    "result": {
+        "key": "title",
+        "title": "NewTitle"
+    },
+    "saved": true,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "ADFS",
+    "warnings": [
+    ]
+}

@@ -367,7 +367,8 @@ OpenedDisc::OpenedDisc() : m_dos(std::make_shared<dw::fat::Volume>()), m_arc(std
         for (int i = 0; i < m_disc.mounts().size() && i < per.size(); ++i) {
             const QString g = m_disc.mounts()[i].group;
             const QString p = g == "DOS" ? QString("DOS partition: ")
-                            : g == "DFS" ? QString("DFS drive %1: ").arg(i == dfsMount(1) ? 2 : 0) : QString();
+                            : g == "DFS" ? QString("DFS drive %1: ").arg(i == dfsMount(1) ? 2 : 0)
+                            : g == "Arc" ? Arc::formatName(m_arc->format()) + ": " : QString();
             if (!p.isEmpty()) for (const QString &e : per[i].errors) out << p + e;
         }
         return out;
@@ -398,6 +399,13 @@ OpenedDisc::OpenedDisc() : m_dos(std::make_shared<dw::fat::Volume>()), m_arc(std
             dw::dfs::Disc d;
             if (!d.attach(&saved, s, m_info.dfs, &err)) out << QString("DFS drive %1: %2").arg(s * 2).arg(err);
             else for (const QString &e : d.check().errors) out << QString("DFS drive %1: %2").arg(s * 2).arg(e);
+        }
+        const int am = arcMount();
+        if (am >= 0 && m_disc.mounts()[am].touched()) {   // ADFS D, E, F: the copy attached and checked whole
+            Arc::Disc d;
+            const QString p = Arc::formatName(m_arc->format()) + ": ";
+            if (!d.attach(&saved.linear(), m_arc->size(), &err)) out << p + err;
+            else for (const QString &e : d.check().errors) out << p + e;
         }
         return out;
     });
@@ -525,15 +533,17 @@ bool OpenedDisc::open(const QString &path, const DiskInfo &info, QString *err) {
             m_disc.addMount(m);
         }
         break;
-    case DiskInfo::Arc:                           // series arc-1: read, not yet changed
+    case DiskInfo::Arc: {                         // ADFS D, E, F (series arc-1, written since arc-2)
         if (!m_arc->attach(&m_img.linear(), len, &e)) {
             *err = Arc::formatName(info.arcFormat) + ": " + e;
             close();
             return false;
         }
-        m_disc.addMount({"ADFS", std::make_shared<Arc::ArcVolume>(m_arc.get()), true,
-                         Arc::formatName(m_arc->format()) + " discs can be read but not changed yet", "Arc"});
+        dw::fs::Disc::Mount m("ADFS", std::make_shared<Arc::ArcVolume>(m_arc.get()), false, QString(), "Arc");
+        m.touched = [this] { return m_img.pendingTouches(0, quint32(m_img.fullSize() / SectorSize)); };
+        m_disc.addMount(m);
         break;
+    }
     default: break;
     }
     if (m_disc.mounts().isEmpty() && !m_window) { *err = "nothing on the disc could be read: " + e; close(); return false; }

@@ -1,0 +1,13 @@
+$TOOL new imgD.adf --format=adfs-d --title=BlankD --json
+$TOOL new imgE.adf --format=adfs-e --title=BlankE --json
+$TOOL new imgF.adf --format=adfs-f --title=BlankF --json
+$TOOL info imgD.adf --json
+$TOOL info imgE.adf --json
+$TOOL info imgF.adf --json
+$TOOL check imgF.adf --json
+$TOOL new imgX.adf --format=adfs-e --title=ElevenChars --json
+$TOOL new imgS.adf --format=adfs-f --sides=sequential --json
+$TOOL new imgP.adf --format=adfs-e --title=Put --json
+$TOOL put imgP.adf host/NEW '$' --json
+$TOOL ls imgP.adf --json
+$TOOL map imgF.adf --json

@@ -1,0 +1,2 @@
+# every disc written reads back by the independent reader (the map, the directories, FileCore's order)
+python3 -I "$TESTS/arccheck.py" imgD.adf imgE.adf imgF.adf

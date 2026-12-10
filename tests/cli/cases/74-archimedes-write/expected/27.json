@@ -1,0 +1,29 @@
+{
+    "changes": [
+        {
+            "from": null,
+            "note": "1",
+            "op": "boot",
+            "path": "",
+            "vol": "ADFS"
+        }
+    ],
+    "command": "boot",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "imgF.adf",
+    "ok": true,
+    "result": {
+        "boot": {
+            "index": 1,
+            "name": "1 - *LOAD !BOOT"
+        }
+    },
+    "saved": true,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "ADFS",
+    "warnings": [
+    ]
+}

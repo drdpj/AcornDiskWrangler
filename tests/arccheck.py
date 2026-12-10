@@ -51,6 +51,12 @@ def b3(d, o): return d[o] | d[o + 1] << 8 | d[o + 2] << 16
 def b4(d, o): return d[o] | d[o + 1] << 8 | d[o + 2] << 16 | d[o + 3] << 24
 
 
+
+# RISC OS 3.11's UK Territory_UpperCaseTable: a-z, &E0-&FE but &F7, &FF to Y, &82 &86 &9B to &81 &85 &9A
+UPPER = list(range(256))
+for _c in list(range(0x61, 0x7B)) + [c for c in range(0xE0, 0xFF) if c != 0xF7]: UPPER[_c] = _c - 32
+UPPER[0xFF], UPPER[0x82], UPPER[0x86], UPPER[0x9B] = 0x59, 0x81, 0x85, 0x9A
+
 class Bad(Exception):
     pass
 
@@ -101,10 +107,11 @@ def zone_check(block):
 
 
 def old_map_check(sec):
-    """Check0 / Check1 of an old map (PRM, Calculating Check0 and Check1): 8-bit ADC of the 255 bytes before it,
-    from 0, the carry running on."""
-    acc = carry = 0
-    for b in sec[:255]:
+    """Check0 / Check1 of an old map: from &FF, an 8-bit ADC of bytes 254 down to 0, the carry running on (as ADFS
+    and FileCore compute it; adding upwards from 0 gives the same byte only by chance, and failed a disc RISC OS 3.11
+    renamed)."""
+    acc, carry = 0xFF, 0
+    for b in reversed(sec[:255]):
         acc = acc + b + carry
         carry = acc >> 8
         acc &= 0xFF
@@ -163,8 +170,9 @@ class Disc:
         m = self.d[self.map_at:self.map_at + self.nzones * sec]
         if len(m) < self.nzones * sec or zone_check(m[:sec]) != m[0]: return False
         # The boot block's disc record only finds the map (PRM, "The boot block's disc record"); the map's own record
-        # is the one to use (it alone has the disc's name and id). Their shapes (bytes 0-19) must agree.
-        if m[4:24] != self.rec[:20]: return False
+        # is the one to use (it alone has the disc's name and id). Their shapes (bytes 0-19) must agree, but for the
+        # boot option (byte 7): RISC OS 3.11's *Opt 4 changes it in the map only.
+        if m[4:11] + m[12:24] != self.rec[:7] + self.rec[8:20]: return False
         self.rec = m[4:64]
         self.boot_option = self.rec[7]
         self.map = m
@@ -198,6 +206,7 @@ class Disc:
             if zone_check(blk) != blk[0]: self.err(f"zone {z}: ZoneCheck &{blk[0]:02X}, should be &{zone_check(blk):02X}")
             x ^= blk[3]
         if x != 0xFF: self.err(f"CrossCheck bytes EOR to &{x:02X}, not &FF")
+        if self.map2 != self.map: self.err("the map's two copies differ")
         if self.map2 != self.map: self.err("the second copy of the map differs from the first")
 
     def fragments(self):
@@ -289,6 +298,11 @@ class Disc:
                                 ind=b3(e, 22), atts=e[25]))
         else:
             if raw[2048 - 41] != 0: self.err(f"{path}: full directory without the last-entry marker")
+        # FileCore finds names by a binary search: a directory is kept in order, folded by the territory's upper-case
+        # table (RISC OS 3.11 UK, dumped in Arculator), a name that ends first coming first
+        keys = [bytes(UPPER[c] for c in e["name"].encode("latin-1")) for e in entries]
+        for a, b in zip(keys, keys[1:]):
+            if b < a: self.err(f"{path}: {a.decode('latin-1')} before {b.decode('latin-1')}, out of FileCore's order")
         if dir_check_byte(raw, len(entries), 41) != raw[-1]:
             self.err(f"{path}: directory check byte &{raw[-1]:02X}, should be &{dir_check_byte(raw, len(entries), 41):02X}")
         parent = b3(raw, 2048 - 38)

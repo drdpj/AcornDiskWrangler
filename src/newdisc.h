@@ -35,7 +35,8 @@ namespace NewDisc {
 enum Type { AdfsS, AdfsM, AdfsL, DfsSs40, DfsSs80, DfsDs40, DfsDs80, Acorn800, Acorn640, Pc360, Pc720, Pc1200, Pc1440,
             WatSs40, WatSs80, WatDs40, WatDs80,         // Watford DFS 62-file discs
             Uef,                                        // a blank cassette tape: a UEF file (gzip) holding no files
-            AtomSs40, AtomSs80, AtomDs40, AtomDs80 };   // Acorn Atom DOS discs (series atom)
+            AtomSs40, AtomSs80, AtomDs40, AtomDs80,     // Acorn Atom DOS discs (series atom)
+            ArcD, ArcE, ArcF };                         // the Archimedes' ADFS D, E, F (series arc-2)
 
 struct TypeInfo {
     Type type;

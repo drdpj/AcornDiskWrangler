@@ -1,0 +1,23 @@
+{
+    "changes": [
+    ],
+    "command": "new",
+    "dryRun": false,
+    "error": {
+        "code": 2,
+        "kind": "usage",
+        "message": "--sides: adfs-f has no side order to choose (a single-sided disc, or an Archimedes one: FileCore takes the sides track by track)",
+        "path": null
+    },
+    "exit": 2,
+    "image": "imgS.adf",
+    "ok": false,
+    "result": {
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": null,
+    "warnings": [
+    ]
+}

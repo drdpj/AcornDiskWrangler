@@ -1,0 +1,507 @@
+{
+    "changes": [
+    ],
+    "command": "ls",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "imgD.adf",
+    "ok": true,
+    "result": {
+        "entries": [
+            {
+                "accessed": null,
+                "attrs": {
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": false,
+                    "write": false
+                },
+                "created": null,
+                "display": "$.!App",
+                "kind": "dir",
+                "modified": null,
+                "name": "!App",
+                "path": [
+                    "!App"
+                ],
+                "problem": null,
+                "size": 0,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:06:48",
+                    "exec": "4A04BDB5",
+                    "load": "FFFFEB44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FEB",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.!App.!Run",
+                "kind": "file",
+                "modified": "1992-12-10T17:06:48",
+                "name": "!Run",
+                "path": [
+                    "!App",
+                    "!Run"
+                ],
+                "problem": null,
+                "size": 30,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:06:48",
+                    "exec": "4A04BDF7",
+                    "load": "FFFFF944",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FF9",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.!App.!Sprites",
+                "kind": "file",
+                "modified": "1992-12-10T17:06:48",
+                "name": "!Sprites",
+                "path": [
+                    "!App",
+                    "!Sprites"
+                ],
+                "problem": null,
+                "size": 600,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:06:38",
+                    "exec": "4A04BA04",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Big",
+                "kind": "file",
+                "modified": "1992-12-10T17:06:38",
+                "name": "Big",
+                "path": [
+                    "Big"
+                ],
+                "problem": null,
+                "size": 180000,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:06:38",
+                    "exec": "4A04B9D9",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Empty",
+                "kind": "file",
+                "modified": "1992-12-10T17:06:38",
+                "name": "Empty",
+                "path": [
+                    "Empty"
+                ],
+                "problem": null,
+                "size": 0,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": false,
+                    "write": false
+                },
+                "created": null,
+                "display": "$.Folder",
+                "kind": "dir",
+                "modified": null,
+                "name": "Folder",
+                "path": [
+                    "Folder"
+                ],
+                "problem": null,
+                "size": 0,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "2000-01-01T00:00:00",
+                    "exec": "7947C800",
+                    "load": "FFFFFF49",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFF",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Folder.Inner",
+                "kind": "file",
+                "modified": "2000-01-01T00:00:00",
+                "name": "Inner",
+                "path": [
+                    "Folder",
+                    "Inner"
+                ],
+                "problem": null,
+                "size": 3000,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "2000-01-01T00:00:00",
+                    "exec": "7947C800",
+                    "load": "FFFFFB49",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFB",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Folder.Typed",
+                "kind": "file",
+                "modified": "2000-01-01T00:00:00",
+                "name": "Typed",
+                "path": [
+                    "Folder",
+                    "Typed"
+                ],
+                "problem": null,
+                "size": 15,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "2000-01-01T00:00:00",
+                    "exec": "7947C800",
+                    "load": "FFFFFF49",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFF",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Large",
+                "kind": "file",
+                "modified": "2000-01-01T00:00:00",
+                "name": "Large",
+                "path": [
+                    "Large"
+                ],
+                "problem": null,
+                "size": 60000,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "0000801F",
+                    "load": "00008000",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "write": false
+                },
+                "created": null,
+                "display": "$.LoadExec",
+                "kind": "file",
+                "modified": null,
+                "name": "LoadExec",
+                "path": [
+                    "LoadExec"
+                ],
+                "problem": null,
+                "size": 2000,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": false,
+                    "write": false
+                },
+                "created": null,
+                "display": "$.Made",
+                "kind": "dir",
+                "modified": null,
+                "name": "Made",
+                "path": [
+                    "Made"
+                ],
+                "problem": null,
+                "size": 0,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:06:38",
+                    "exec": "4A04B9C6",
+                    "load": "FFFFFB44",
+                    "locked": false,
+                    "pubread": true,
+                    "pubwrite": true,
+                    "read": true,
+                    "type": "FFB",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Made.Basic",
+                "kind": "file",
+                "modified": "1992-12-10T17:06:38",
+                "name": "Basic",
+                "path": [
+                    "Made",
+                    "Basic"
+                ],
+                "problem": null,
+                "size": 1500,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "2000-01-01T00:00:00",
+                    "exec": "7947C800",
+                    "load": "FFFFFF49",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFF",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.NEW",
+                "kind": "file",
+                "modified": "2000-01-01T00:00:00",
+                "name": "NEW",
+                "path": [
+                    "NEW"
+                ],
+                "problem": null,
+                "size": 9,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "2000-01-01T00:00:00",
+                    "exec": "7947C800",
+                    "load": "FFFFFF49",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFF",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Small",
+                "kind": "file",
+                "modified": "2000-01-01T00:00:00",
+                "name": "Small",
+                "path": [
+                    "Small"
+                ],
+                "problem": null,
+                "size": 100,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "locked": true,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": false,
+                    "write": false
+                },
+                "created": null,
+                "display": "$.Sub",
+                "kind": "dir",
+                "modified": null,
+                "name": "Sub",
+                "path": [
+                    "Sub"
+                ],
+                "problem": null,
+                "size": 0,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": false,
+                    "write": false
+                },
+                "created": null,
+                "display": "$.Sub.Deep",
+                "kind": "dir",
+                "modified": null,
+                "name": "Deep",
+                "path": [
+                    "Sub",
+                    "Deep"
+                ],
+                "problem": null,
+                "size": 0,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:06:46",
+                    "exec": "4A04BD11",
+                    "load": "FFFFFF44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFF",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Sub.Deep.Leaf",
+                "kind": "file",
+                "modified": "1992-12-10T17:06:46",
+                "name": "Leaf",
+                "path": [
+                    "Sub",
+                    "Deep",
+                    "Leaf"
+                ],
+                "problem": null,
+                "size": 50,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:06:47",
+                    "exec": "4A04BD43",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Sub.Mid",
+                "kind": "file",
+                "modified": "1992-12-10T17:06:47",
+                "name": "Mid",
+                "path": [
+                    "Sub",
+                    "Mid"
+                ],
+                "problem": null,
+                "size": 5000,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:06:38",
+                    "exec": "4A04B9F4",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": false,
+                    "type": "FFD",
+                    "write": false
+                },
+                "created": null,
+                "display": "$.TenCharsXY",
+                "kind": "file",
+                "modified": "1992-12-10T17:06:38",
+                "name": "TenCharsXY",
+                "path": [
+                    "TenCharsXY"
+                ],
+                "problem": null,
+                "size": 700,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:06:37",
+                    "exec": "4A04B982",
+                    "load": "FFFFFF44",
+                    "locked": true,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFF",
+                    "write": false
+                },
+                "created": null,
+                "display": "$.Text",
+                "kind": "file",
+                "modified": "1992-12-10T17:06:37",
+                "name": "Text",
+                "path": [
+                    "Text"
+                ],
+                "problem": null,
+                "size": 100,
+                "sizeExact": true
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "ADFS",
+    "warnings": [
+    ]
+}

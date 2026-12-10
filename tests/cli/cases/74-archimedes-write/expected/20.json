@@ -1,0 +1,27 @@
+{
+    "changes": [
+        {
+            "from": "$.Basic",
+            "note": null,
+            "op": "rename",
+            "path": "$.Made.Basic",
+            "vol": "ADFS"
+        }
+    ],
+    "command": "mv",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "imgD.adf",
+    "ok": true,
+    "result": {
+        "from": "$.Basic",
+        "to": "$.Made.Basic"
+    },
+    "saved": true,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "ADFS",
+    "warnings": [
+    ]
+}

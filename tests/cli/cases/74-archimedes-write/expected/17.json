@@ -1,0 +1,151 @@
+{
+    "changes": [
+        {
+            "from": "Small",
+            "note": null,
+            "op": "add",
+            "path": "Made/Deeper/Small",
+            "vol": "ADFS"
+        },
+        {
+            "from": null,
+            "note": "sidecar",
+            "op": "add",
+            "path": "Made/Deeper/Small.inf",
+            "vol": "ADFS"
+        },
+        {
+            "from": "Leaf",
+            "note": null,
+            "op": "add",
+            "path": "Made/Sub/Deep/Leaf",
+            "vol": "ADFS"
+        },
+        {
+            "from": null,
+            "note": "sidecar",
+            "op": "add",
+            "path": "Made/Sub/Deep/Leaf.inf",
+            "vol": "ADFS"
+        },
+        {
+            "from": "Mid",
+            "note": null,
+            "op": "add",
+            "path": "Made/Sub/Mid",
+            "vol": "ADFS"
+        },
+        {
+            "from": null,
+            "note": "sidecar",
+            "op": "add",
+            "path": "Made/Sub/Mid.inf",
+            "vol": "ADFS"
+        },
+        {
+            "from": "Text",
+            "note": null,
+            "op": "add",
+            "path": "Made/Text",
+            "vol": "ADFS"
+        },
+        {
+            "from": null,
+            "note": "sidecar",
+            "op": "add",
+            "path": "Made/Text.inf",
+            "vol": "ADFS"
+        },
+        {
+            "from": "WithInf",
+            "note": null,
+            "op": "add",
+            "path": "WithInf",
+            "vol": "ADFS"
+        },
+        {
+            "from": null,
+            "note": "sidecar",
+            "op": "add",
+            "path": "WithInf.inf",
+            "vol": "ADFS"
+        }
+    ],
+    "command": "get",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "imgE.adf",
+    "ok": true,
+    "result": {
+        "manifest": null,
+        "written": [
+            {
+                "from": "Small",
+                "host": "Made/Deeper/Small",
+                "sidecar": false,
+                "size": 100
+            },
+            {
+                "from": null,
+                "host": "Made/Deeper/Small.inf",
+                "sidecar": true,
+                "size": 41
+            },
+            {
+                "from": "Leaf",
+                "host": "Made/Sub/Deep/Leaf",
+                "sidecar": false,
+                "size": 50
+            },
+            {
+                "from": null,
+                "host": "Made/Sub/Deep/Leaf.inf",
+                "sidecar": true,
+                "size": 41
+            },
+            {
+                "from": "Mid",
+                "host": "Made/Sub/Mid",
+                "sidecar": false,
+                "size": 5000
+            },
+            {
+                "from": null,
+                "host": "Made/Sub/Mid.inf",
+                "sidecar": true,
+                "size": 41
+            },
+            {
+                "from": "Text",
+                "host": "Made/Text",
+                "sidecar": false,
+                "size": 100
+            },
+            {
+                "from": null,
+                "host": "Made/Text.inf",
+                "sidecar": true,
+                "size": 41
+            },
+            {
+                "from": "WithInf",
+                "host": "WithInf",
+                "sidecar": false,
+                "size": 1500
+            },
+            {
+                "from": null,
+                "host": "WithInf.inf",
+                "sidecar": true,
+                "size": 41
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "ADFS",
+    "warnings": [
+    ]
+}

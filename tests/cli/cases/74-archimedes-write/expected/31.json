@@ -1,0 +1,38 @@
+{
+    "changes": [
+        {
+            "from": "$.Made",
+            "note": null,
+            "op": "mkdir",
+            "path": "$.Made.Deeper.Made",
+            "vol": "ADFS"
+        },
+        {
+            "from": "$.Made/Basic",
+            "note": null,
+            "op": "add",
+            "path": "$.Made.Deeper.Made.Basic",
+            "vol": "ADFS"
+        }
+    ],
+    "command": "copy",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "imgE.adf",
+    "ok": true,
+    "result": {
+        "added": 1,
+        "dirs": 1,
+        "renamed": [
+        ],
+        "replaced": 0,
+        "skipped": 0
+    },
+    "saved": true,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "ADFS",
+    "warnings": [
+    ]
+}

@@ -1,16 +1,16 @@
 {
     "changes": [
     ],
-    "command": "convert",
+    "command": "new",
     "dryRun": false,
     "error": {
-        "code": 6,
-        "kind": "unsupported",
-        "message": "an Archimedes floppy image is always in disc-address order, its sides interleaved",
+        "code": 2,
+        "kind": "usage",
+        "message": "a Disc name is at most 10 characters",
         "path": null
     },
-    "exit": 6,
-    "image": "imgE.adf",
+    "exit": 2,
+    "image": "imgX.adf",
     "ok": false,
     "result": {
     },

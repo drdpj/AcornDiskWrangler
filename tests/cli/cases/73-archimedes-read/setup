@@ -1,6 +1,6 @@
 #!/bin/bash
 # needs-real
-# series arc-1: the Archimedes floppies made in Arculator under RISC OS 3.11 (testdata/32-bit ADFS/made), read only
+# series arc-1: the Archimedes floppies made in Arculator under RISC OS 3.11 (testdata/32-bit ADFS/made), read only (writing: case 74; new discs: case 75)
 cp "$REAL/32-bit ADFS/made/ro311-D.adf" imgD.adf
 cp "$REAL/32-bit ADFS/made/ro311-E.adf" imgE.adf
 cp "$REAL/32-bit ADFS/made/ro311-F.adf" imgF.adf

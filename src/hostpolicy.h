@@ -37,6 +37,7 @@ struct InfData {
     QChar dir;
     quint32 load = 0, exec = 0;
     quint8 flags = Adfs::FlagR | Adfs::FlagW;
+    bool pubRead = false, pubWrite = false;   // RISC OS's public r and w: bits 4 and 5 of the access byte (arc-2)
 };
 // A name with '.' in it that isn't D.NAME (a tape file's "V1.0": the cassette filing system has no directories) is
 // kept whole, where the core's reader would take the dots as ADFS levels and keep the last ("0"), when the .inf

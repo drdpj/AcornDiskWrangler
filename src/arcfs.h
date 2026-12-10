@@ -97,7 +97,9 @@ struct Entry {
     quint8 atts = 0;
 
     QString name() const;                  // Latin-1, as RISC OS's character set agrees with it for names
-    void setName(const QString &n);
+    void setName(const QString &n);        // as FileCore writes a new name: the name, a CR if shorter than ten, zeros
+    bool shared() const { return (ind & 0xFF) != 0; }   // a new map's object shared with others (sector offset + 1)
+    quint32 objectId() const { return (ind >> 8) & 0x7FFF; }
     bool isDir() const { return atts & D; }
     bool has(Att a) const { return atts & a; }
     bool hasStamp() const { return (load & 0xFFF00000u) == 0xFFF00000u; }
@@ -125,6 +127,11 @@ struct Dir {
     QString titleText() const;
     int indexOf(const QString &name) const;          // case-insensitive, as FileCore compares names
     void sortEntries();                              // FileCore keeps a directory sorted, case-insensitively
+    static bool nameLess(const QByteArray &a, const QByteArray &b);   // FileCore's order of two raw names
+    static quint8 upper(quint8 c);                                     // FileCore's case folding (RISC OS 3.11 UK)
+    void bumpSeq();                                  // StartMasSeq = EndMasSeq, one more (BCD, as FileCore counts)
+    // A new, empty directory as FileCore's *CDir makes it: its name as title and name, the marker of its disc
+    static Dir make(quint32 ind, quint32 parent, const QString &name, const QByteArray &marker);
     QByteArray serialize() const;                    // with its check byte
     static quint8 checkByte(const QByteArray &raw, int nEntries);
     // Problems that make it unreadable go to *err (false); others (a check byte that is wrong) to *problems.
@@ -160,7 +167,21 @@ public:
     static quint64 zoneDiscBit(const DiscRecord &rec, int z);
     static void zoneRange(const DiscRecord &rec, int z, quint32 *lo, quint32 *hi);
 
+    // Changes (arc-2). allocate: a new object of at least bytes bytes, in one fragment where one free fragment holds
+    // it (the first such by disc address), else in the fewest (the largest free fragments first); its id from the
+    // zone of its first fragment. release: every fragment of id made free, joined to free neighbours. encode: the
+    // map's blocks (one a zone) with the fragments and the free chain written back, the disc record in zone 0 and
+    // each ZoneCheck recomputed (the CrossCheck bytes are kept as they are).
+    quint32 minBits() const { return m_rec.idLen + 1u; }
+    quint64 minBytes() const { return quint64(minBits()) << m_rec.log2bpmb; }   // the smallest fragment
+    bool allocate(quint64 bytes, quint32 *id, QString *err);
+    void release(quint32 id);
+    void setRecord(const DiscRecord &r) { m_rec = r; }
+    const DiscRecord &record() const { return m_rec; }
+    QByteArray encode() const;
+
 private:
+    void refresh();                                  // sort, join free neighbours, recompute disc positions
     QByteArray m_map;
     DiscRecord m_rec;
     QVector<Fragment> m_frags;
@@ -206,7 +227,29 @@ public:
     dw::fs::Report check() const;          // the map and the whole directory tree
     bool reload(QString *err);             // read the map again from the (staged) disc
 
+    // Changes (series arc-2), staged through the Linear like every other write; the map is written by each call that
+    // changes it. A change that fails half way leaves what it staged: the caller's transaction undoes it (AGENTS.md
+    // rule 4).
+    //
+    // Space for a file of length bytes in directory parent: on D whole 1024-byte sectors, the first free run that
+    // holds them; on E and F, as RISC OS 3.11 places them: a file smaller than the smallest fragment (2K on E) shares
+    // a disc object with other such files of its directory, in whole sectors (offset from 1), the first object of
+    // that directory with room or else a new one; anything bigger has an object of its own. A directory's own object
+    // is never shared (on these floppies it is exactly one smallest fragment, with no room). An empty file gets no
+    // space (address 1 on E and F, 0 on D, as RISC OS gives one).
+    bool allocFile(const Dir &parent, quint64 length, quint32 *ind, QString *err);
+    bool allocDir(quint32 *ind, QString *err);       // 2048 bytes of its own
+    // Frees what e has, e being already out of parentAfter (a shared object is freed with its last file).
+    bool release(const Dir &parentAfter, const Entry &e, QString *err);
+    bool writeObject(quint32 ind, const QByteArray &data, QString *err);
+    bool writeDir(Dir *d, QString *err);              // bumps its sequence number, writes it with its check byte
+    bool setDiscName(const QString &name, QString *err);
+    bool setBootOption(int opt, QString *err);
+    // The bytes a new D, E or F disc has as RISC OS 3.11's *Format leaves it (the rest of the image is zeros)
+    static QByteArray blank(Format f, const QString &name, quint16 discId, QString *err);
+
 private:
+    bool flushMap(QString *err);
     bool readBytes(quint64 off, quint64 len, QByteArray *out, QString *err) const;
     bool objectExtents(quint32 ind, quint64 length, QVector<Extent> *out, QString *err) const;
 

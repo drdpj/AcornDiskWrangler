@@ -1,0 +1,30 @@
+{
+    "changes": [
+        {
+            "from": null,
+            "note": "adfs-d",
+            "op": "new",
+            "path": "imgD.adf",
+            "vol": ""
+        }
+    ],
+    "command": "new",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "imgD.adf",
+    "ok": true,
+    "result": {
+        "file": "imgD.adf",
+        "format": "adfs-d",
+        "volumes": [
+            "adfs"
+        ]
+    },
+    "saved": true,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": null,
+    "warnings": [
+    ]
+}

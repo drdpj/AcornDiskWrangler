@@ -35,6 +35,30 @@
             },
             {
                 "doubleSided": false,
+                "id": "adfs-d",
+                "name": "ADFS D - 800K, RISC OS (old map, 77-entry directories)",
+                "suffix": "adf",
+                "titleMax": 10,
+                "titleWhat": "Disc name"
+            },
+            {
+                "doubleSided": false,
+                "id": "adfs-e",
+                "name": "ADFS E - 800K, RISC OS (new map)",
+                "suffix": "adf",
+                "titleMax": 10,
+                "titleWhat": "Disc name"
+            },
+            {
+                "doubleSided": false,
+                "id": "adfs-f",
+                "name": "ADFS F - 1.6M, RISC OS high density (new map)",
+                "suffix": "adf",
+                "titleMax": 10,
+                "titleWhat": "Disc name"
+            },
+            {
+                "doubleSided": false,
                 "id": "dfs-ss40",
                 "name": "DFS - 100K, 40 track, single-sided (.ssd)",
                 "suffix": "ssd",

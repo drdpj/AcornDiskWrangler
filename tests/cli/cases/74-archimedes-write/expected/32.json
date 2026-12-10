@@ -1,0 +1,2681 @@
+{
+    "changes": [
+    ],
+    "command": "ls",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "imgF.adf",
+    "ok": true,
+    "result": {
+        "entries": [
+            {
+                "accessed": null,
+                "attrs": {
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": false,
+                    "write": false
+                },
+                "created": null,
+                "display": "$.!App",
+                "kind": "dir",
+                "modified": null,
+                "name": "!App",
+                "path": [
+                    "!App"
+                ],
+                "problem": null,
+                "size": 0,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:20",
+                    "exec": "4A05CC50",
+                    "load": "FFFFEB44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FEB",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.!App.!Run",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:20",
+                "name": "!Run",
+                "path": [
+                    "!App",
+                    "!Run"
+                ],
+                "problem": null,
+                "size": 30,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:21",
+                    "exec": "4A05CC94",
+                    "load": "FFFFF944",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FF9",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.!App.!Sprites",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:21",
+                "name": "!Sprites",
+                "path": [
+                    "!App",
+                    "!Sprites"
+                ],
+                "problem": null,
+                "size": 600,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:13",
+                    "exec": "4A05C993",
+                    "load": "FFFFFB44",
+                    "locked": false,
+                    "pubread": true,
+                    "pubwrite": true,
+                    "read": true,
+                    "type": "FFB",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Basic",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:13",
+                "name": "Basic",
+                "path": [
+                    "Basic"
+                ],
+                "problem": null,
+                "size": 1500,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:14",
+                    "exec": "4A05C9DE",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Big",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:14",
+                "name": "Big",
+                "path": [
+                    "Big"
+                ],
+                "problem": null,
+                "size": 180000,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:14",
+                    "exec": "4A05C9AB",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Empty",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:14",
+                "name": "Empty",
+                "path": [
+                    "Empty"
+                ],
+                "problem": null,
+                "size": 0,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:20:09",
+                    "exec": "4A05F6A1",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Frag",
+                "kind": "file",
+                "modified": "1992-12-10T17:20:09",
+                "name": "Frag",
+                "path": [
+                    "Frag"
+                ],
+                "problem": null,
+                "size": 99304,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": false,
+                    "write": false
+                },
+                "created": null,
+                "display": "$.Full",
+                "kind": "dir",
+                "modified": null,
+                "name": "Full",
+                "path": [
+                    "Full"
+                ],
+                "problem": null,
+                "size": 0,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:22",
+                    "exec": "4A05CCF0",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F00",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:22",
+                "name": "F00",
+                "path": [
+                    "Full",
+                    "F00"
+                ],
+                "problem": null,
+                "size": 10,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:23",
+                    "exec": "4A05CD34",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F01",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:23",
+                "name": "F01",
+                "path": [
+                    "Full",
+                    "F01"
+                ],
+                "problem": null,
+                "size": 11,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:23",
+                    "exec": "4A05CD66",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F02",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:23",
+                "name": "F02",
+                "path": [
+                    "Full",
+                    "F02"
+                ],
+                "problem": null,
+                "size": 12,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:24",
+                    "exec": "4A05CD98",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F03",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:24",
+                "name": "F03",
+                "path": [
+                    "Full",
+                    "F03"
+                ],
+                "problem": null,
+                "size": 13,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:24",
+                    "exec": "4A05CDCA",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F04",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:24",
+                "name": "F04",
+                "path": [
+                    "Full",
+                    "F04"
+                ],
+                "problem": null,
+                "size": 14,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:25",
+                    "exec": "4A05CDFC",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F05",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:25",
+                "name": "F05",
+                "path": [
+                    "Full",
+                    "F05"
+                ],
+                "problem": null,
+                "size": 15,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:25",
+                    "exec": "4A05CE2E",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F06",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:25",
+                "name": "F06",
+                "path": [
+                    "Full",
+                    "F06"
+                ],
+                "problem": null,
+                "size": 16,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:26",
+                    "exec": "4A05CE60",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F07",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:26",
+                "name": "F07",
+                "path": [
+                    "Full",
+                    "F07"
+                ],
+                "problem": null,
+                "size": 17,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:26",
+                    "exec": "4A05CE92",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F08",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:26",
+                "name": "F08",
+                "path": [
+                    "Full",
+                    "F08"
+                ],
+                "problem": null,
+                "size": 18,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:27",
+                    "exec": "4A05CEC4",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F09",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:27",
+                "name": "F09",
+                "path": [
+                    "Full",
+                    "F09"
+                ],
+                "problem": null,
+                "size": 19,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:27",
+                    "exec": "4A05CEF6",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F10",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:27",
+                "name": "F10",
+                "path": [
+                    "Full",
+                    "F10"
+                ],
+                "problem": null,
+                "size": 20,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:28",
+                    "exec": "4A05CF28",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F11",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:28",
+                "name": "F11",
+                "path": [
+                    "Full",
+                    "F11"
+                ],
+                "problem": null,
+                "size": 21,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:28",
+                    "exec": "4A05CF5A",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F12",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:28",
+                "name": "F12",
+                "path": [
+                    "Full",
+                    "F12"
+                ],
+                "problem": null,
+                "size": 22,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:29",
+                    "exec": "4A05CF8C",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F13",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:29",
+                "name": "F13",
+                "path": [
+                    "Full",
+                    "F13"
+                ],
+                "problem": null,
+                "size": 23,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:29",
+                    "exec": "4A05CFC8",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F14",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:29",
+                "name": "F14",
+                "path": [
+                    "Full",
+                    "F14"
+                ],
+                "problem": null,
+                "size": 24,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:30",
+                    "exec": "4A05D004",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F15",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:30",
+                "name": "F15",
+                "path": [
+                    "Full",
+                    "F15"
+                ],
+                "problem": null,
+                "size": 25,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:31",
+                    "exec": "4A05D040",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F16",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:31",
+                "name": "F16",
+                "path": [
+                    "Full",
+                    "F16"
+                ],
+                "problem": null,
+                "size": 26,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:31",
+                    "exec": "4A05D07C",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F17",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:31",
+                "name": "F17",
+                "path": [
+                    "Full",
+                    "F17"
+                ],
+                "problem": null,
+                "size": 27,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:32",
+                    "exec": "4A05D0B8",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F18",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:32",
+                "name": "F18",
+                "path": [
+                    "Full",
+                    "F18"
+                ],
+                "problem": null,
+                "size": 28,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:32",
+                    "exec": "4A05D0F4",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F19",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:32",
+                "name": "F19",
+                "path": [
+                    "Full",
+                    "F19"
+                ],
+                "problem": null,
+                "size": 29,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:33",
+                    "exec": "4A05D130",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F20",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:33",
+                "name": "F20",
+                "path": [
+                    "Full",
+                    "F20"
+                ],
+                "problem": null,
+                "size": 30,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:34",
+                    "exec": "4A05D16C",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F21",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:34",
+                "name": "F21",
+                "path": [
+                    "Full",
+                    "F21"
+                ],
+                "problem": null,
+                "size": 31,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:34",
+                    "exec": "4A05D1A8",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F22",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:34",
+                "name": "F22",
+                "path": [
+                    "Full",
+                    "F22"
+                ],
+                "problem": null,
+                "size": 32,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:35",
+                    "exec": "4A05D1E4",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F23",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:35",
+                "name": "F23",
+                "path": [
+                    "Full",
+                    "F23"
+                ],
+                "problem": null,
+                "size": 33,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:35",
+                    "exec": "4A05D220",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F24",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:35",
+                "name": "F24",
+                "path": [
+                    "Full",
+                    "F24"
+                ],
+                "problem": null,
+                "size": 34,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:36",
+                    "exec": "4A05D25C",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F25",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:36",
+                "name": "F25",
+                "path": [
+                    "Full",
+                    "F25"
+                ],
+                "problem": null,
+                "size": 35,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:37",
+                    "exec": "4A05D298",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F26",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:37",
+                "name": "F26",
+                "path": [
+                    "Full",
+                    "F26"
+                ],
+                "problem": null,
+                "size": 36,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:37",
+                    "exec": "4A05D2D4",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F27",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:37",
+                "name": "F27",
+                "path": [
+                    "Full",
+                    "F27"
+                ],
+                "problem": null,
+                "size": 37,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:38",
+                    "exec": "4A05D310",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F28",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:38",
+                "name": "F28",
+                "path": [
+                    "Full",
+                    "F28"
+                ],
+                "problem": null,
+                "size": 38,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:38",
+                    "exec": "4A05D34C",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F29",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:38",
+                "name": "F29",
+                "path": [
+                    "Full",
+                    "F29"
+                ],
+                "problem": null,
+                "size": 39,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:39",
+                    "exec": "4A05D388",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F30",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:39",
+                "name": "F30",
+                "path": [
+                    "Full",
+                    "F30"
+                ],
+                "problem": null,
+                "size": 40,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:40",
+                    "exec": "4A05D3C4",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F31",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:40",
+                "name": "F31",
+                "path": [
+                    "Full",
+                    "F31"
+                ],
+                "problem": null,
+                "size": 41,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:40",
+                    "exec": "4A05D400",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F32",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:40",
+                "name": "F32",
+                "path": [
+                    "Full",
+                    "F32"
+                ],
+                "problem": null,
+                "size": 42,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:41",
+                    "exec": "4A05D43C",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F33",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:41",
+                "name": "F33",
+                "path": [
+                    "Full",
+                    "F33"
+                ],
+                "problem": null,
+                "size": 43,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:41",
+                    "exec": "4A05D478",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F34",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:41",
+                "name": "F34",
+                "path": [
+                    "Full",
+                    "F34"
+                ],
+                "problem": null,
+                "size": 44,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:42",
+                    "exec": "4A05D4B4",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F35",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:42",
+                "name": "F35",
+                "path": [
+                    "Full",
+                    "F35"
+                ],
+                "problem": null,
+                "size": 45,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:43",
+                    "exec": "4A05D4F0",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F36",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:43",
+                "name": "F36",
+                "path": [
+                    "Full",
+                    "F36"
+                ],
+                "problem": null,
+                "size": 46,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:43",
+                    "exec": "4A05D52C",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F37",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:43",
+                "name": "F37",
+                "path": [
+                    "Full",
+                    "F37"
+                ],
+                "problem": null,
+                "size": 47,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:44",
+                    "exec": "4A05D568",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F38",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:44",
+                "name": "F38",
+                "path": [
+                    "Full",
+                    "F38"
+                ],
+                "problem": null,
+                "size": 48,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:44",
+                    "exec": "4A05D5A4",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F39",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:44",
+                "name": "F39",
+                "path": [
+                    "Full",
+                    "F39"
+                ],
+                "problem": null,
+                "size": 49,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:45",
+                    "exec": "4A05D5E0",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F40",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:45",
+                "name": "F40",
+                "path": [
+                    "Full",
+                    "F40"
+                ],
+                "problem": null,
+                "size": 50,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:46",
+                    "exec": "4A05D61C",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F41",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:46",
+                "name": "F41",
+                "path": [
+                    "Full",
+                    "F41"
+                ],
+                "problem": null,
+                "size": 51,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:46",
+                    "exec": "4A05D658",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F42",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:46",
+                "name": "F42",
+                "path": [
+                    "Full",
+                    "F42"
+                ],
+                "problem": null,
+                "size": 52,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:47",
+                    "exec": "4A05D694",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F43",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:47",
+                "name": "F43",
+                "path": [
+                    "Full",
+                    "F43"
+                ],
+                "problem": null,
+                "size": 53,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:47",
+                    "exec": "4A05D6D0",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F44",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:47",
+                "name": "F44",
+                "path": [
+                    "Full",
+                    "F44"
+                ],
+                "problem": null,
+                "size": 54,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:48",
+                    "exec": "4A05D70C",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F45",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:48",
+                "name": "F45",
+                "path": [
+                    "Full",
+                    "F45"
+                ],
+                "problem": null,
+                "size": 55,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:49",
+                    "exec": "4A05D748",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F46",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:49",
+                "name": "F46",
+                "path": [
+                    "Full",
+                    "F46"
+                ],
+                "problem": null,
+                "size": 56,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:49",
+                    "exec": "4A05D784",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F47",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:49",
+                "name": "F47",
+                "path": [
+                    "Full",
+                    "F47"
+                ],
+                "problem": null,
+                "size": 57,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:50",
+                    "exec": "4A05D7C0",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F48",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:50",
+                "name": "F48",
+                "path": [
+                    "Full",
+                    "F48"
+                ],
+                "problem": null,
+                "size": 58,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:50",
+                    "exec": "4A05D7FC",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F49",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:50",
+                "name": "F49",
+                "path": [
+                    "Full",
+                    "F49"
+                ],
+                "problem": null,
+                "size": 59,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:51",
+                    "exec": "4A05D838",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F50",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:51",
+                "name": "F50",
+                "path": [
+                    "Full",
+                    "F50"
+                ],
+                "problem": null,
+                "size": 60,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:52",
+                    "exec": "4A05D874",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F51",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:52",
+                "name": "F51",
+                "path": [
+                    "Full",
+                    "F51"
+                ],
+                "problem": null,
+                "size": 61,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:52",
+                    "exec": "4A05D8B0",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F52",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:52",
+                "name": "F52",
+                "path": [
+                    "Full",
+                    "F52"
+                ],
+                "problem": null,
+                "size": 62,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:53",
+                    "exec": "4A05D8EC",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F53",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:53",
+                "name": "F53",
+                "path": [
+                    "Full",
+                    "F53"
+                ],
+                "problem": null,
+                "size": 63,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:53",
+                    "exec": "4A05D928",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F54",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:53",
+                "name": "F54",
+                "path": [
+                    "Full",
+                    "F54"
+                ],
+                "problem": null,
+                "size": 64,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:54",
+                    "exec": "4A05D964",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F55",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:54",
+                "name": "F55",
+                "path": [
+                    "Full",
+                    "F55"
+                ],
+                "problem": null,
+                "size": 65,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:55",
+                    "exec": "4A05D9A0",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F56",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:55",
+                "name": "F56",
+                "path": [
+                    "Full",
+                    "F56"
+                ],
+                "problem": null,
+                "size": 66,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:55",
+                    "exec": "4A05D9DC",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F57",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:55",
+                "name": "F57",
+                "path": [
+                    "Full",
+                    "F57"
+                ],
+                "problem": null,
+                "size": 67,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:56",
+                    "exec": "4A05DA18",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F58",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:56",
+                "name": "F58",
+                "path": [
+                    "Full",
+                    "F58"
+                ],
+                "problem": null,
+                "size": 68,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:56",
+                    "exec": "4A05DA54",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F59",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:56",
+                "name": "F59",
+                "path": [
+                    "Full",
+                    "F59"
+                ],
+                "problem": null,
+                "size": 69,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:57",
+                    "exec": "4A05DA90",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F60",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:57",
+                "name": "F60",
+                "path": [
+                    "Full",
+                    "F60"
+                ],
+                "problem": null,
+                "size": 70,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:58",
+                    "exec": "4A05DACC",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F61",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:58",
+                "name": "F61",
+                "path": [
+                    "Full",
+                    "F61"
+                ],
+                "problem": null,
+                "size": 71,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:58",
+                    "exec": "4A05DB08",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F62",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:58",
+                "name": "F62",
+                "path": [
+                    "Full",
+                    "F62"
+                ],
+                "problem": null,
+                "size": 72,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:59",
+                    "exec": "4A05DB44",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F63",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:59",
+                "name": "F63",
+                "path": [
+                    "Full",
+                    "F63"
+                ],
+                "problem": null,
+                "size": 73,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:59",
+                    "exec": "4A05DB80",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F64",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:59",
+                "name": "F64",
+                "path": [
+                    "Full",
+                    "F64"
+                ],
+                "problem": null,
+                "size": 74,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:19:00",
+                    "exec": "4A05DBBC",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F65",
+                "kind": "file",
+                "modified": "1992-12-10T17:19:00",
+                "name": "F65",
+                "path": [
+                    "Full",
+                    "F65"
+                ],
+                "problem": null,
+                "size": 75,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:19:01",
+                    "exec": "4A05DBF8",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F66",
+                "kind": "file",
+                "modified": "1992-12-10T17:19:01",
+                "name": "F66",
+                "path": [
+                    "Full",
+                    "F66"
+                ],
+                "problem": null,
+                "size": 76,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:19:01",
+                    "exec": "4A05DC34",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F67",
+                "kind": "file",
+                "modified": "1992-12-10T17:19:01",
+                "name": "F67",
+                "path": [
+                    "Full",
+                    "F67"
+                ],
+                "problem": null,
+                "size": 77,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:19:02",
+                    "exec": "4A05DC70",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F68",
+                "kind": "file",
+                "modified": "1992-12-10T17:19:02",
+                "name": "F68",
+                "path": [
+                    "Full",
+                    "F68"
+                ],
+                "problem": null,
+                "size": 78,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:19:02",
+                    "exec": "4A05DCAC",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F69",
+                "kind": "file",
+                "modified": "1992-12-10T17:19:02",
+                "name": "F69",
+                "path": [
+                    "Full",
+                    "F69"
+                ],
+                "problem": null,
+                "size": 79,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:19:03",
+                    "exec": "4A05DCE8",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F70",
+                "kind": "file",
+                "modified": "1992-12-10T17:19:03",
+                "name": "F70",
+                "path": [
+                    "Full",
+                    "F70"
+                ],
+                "problem": null,
+                "size": 80,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:19:04",
+                    "exec": "4A05DD24",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F71",
+                "kind": "file",
+                "modified": "1992-12-10T17:19:04",
+                "name": "F71",
+                "path": [
+                    "Full",
+                    "F71"
+                ],
+                "problem": null,
+                "size": 81,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:19:04",
+                    "exec": "4A05DD60",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F72",
+                "kind": "file",
+                "modified": "1992-12-10T17:19:04",
+                "name": "F72",
+                "path": [
+                    "Full",
+                    "F72"
+                ],
+                "problem": null,
+                "size": 82,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:19:05",
+                    "exec": "4A05DD9C",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F73",
+                "kind": "file",
+                "modified": "1992-12-10T17:19:05",
+                "name": "F73",
+                "path": [
+                    "Full",
+                    "F73"
+                ],
+                "problem": null,
+                "size": 83,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:19:05",
+                    "exec": "4A05DDD8",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F74",
+                "kind": "file",
+                "modified": "1992-12-10T17:19:05",
+                "name": "F74",
+                "path": [
+                    "Full",
+                    "F74"
+                ],
+                "problem": null,
+                "size": 84,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:19:06",
+                    "exec": "4A05DE14",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F75",
+                "kind": "file",
+                "modified": "1992-12-10T17:19:06",
+                "name": "F75",
+                "path": [
+                    "Full",
+                    "F75"
+                ],
+                "problem": null,
+                "size": 85,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:19:07",
+                    "exec": "4A05DE50",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Full.F76",
+                "kind": "file",
+                "modified": "1992-12-10T17:19:07",
+                "name": "F76",
+                "path": [
+                    "Full",
+                    "F76"
+                ],
+                "problem": null,
+                "size": 86,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "0000801F",
+                    "load": "00008000",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "write": false
+                },
+                "created": null,
+                "display": "$.LoadExec",
+                "kind": "file",
+                "modified": null,
+                "name": "LoadExec",
+                "path": [
+                    "LoadExec"
+                ],
+                "problem": null,
+                "size": 2000,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": false,
+                    "write": false
+                },
+                "created": null,
+                "display": "$.Made",
+                "kind": "dir",
+                "modified": null,
+                "name": "Made",
+                "path": [
+                    "Made"
+                ],
+                "problem": null,
+                "size": 0,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": false,
+                    "write": false
+                },
+                "created": null,
+                "display": "$.Made.Deeper",
+                "kind": "dir",
+                "modified": null,
+                "name": "Deeper",
+                "path": [
+                    "Made",
+                    "Deeper"
+                ],
+                "problem": null,
+                "size": 0,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "00000000",
+                    "load": "00000000",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Made.Deeper.Small",
+                "kind": "file",
+                "modified": null,
+                "name": "Small",
+                "path": [
+                    "Made",
+                    "Deeper",
+                    "Small"
+                ],
+                "problem": null,
+                "size": 100,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": false,
+                    "write": false
+                },
+                "created": null,
+                "display": "$.Made.Sub",
+                "kind": "dir",
+                "modified": null,
+                "name": "Sub",
+                "path": [
+                    "Made",
+                    "Sub"
+                ],
+                "problem": null,
+                "size": 0,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": false,
+                    "write": false
+                },
+                "created": null,
+                "display": "$.Made.Sub.Deep",
+                "kind": "dir",
+                "modified": null,
+                "name": "Deep",
+                "path": [
+                    "Made",
+                    "Sub",
+                    "Deep"
+                ],
+                "problem": null,
+                "size": 0,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:11:58",
+                    "exec": "4A0536FB",
+                    "load": "FFFFFF44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFF",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Made.Sub.Deep.Leaf",
+                "kind": "file",
+                "modified": "1992-12-10T17:11:58",
+                "name": "Leaf",
+                "path": [
+                    "Made",
+                    "Sub",
+                    "Deep",
+                    "Leaf"
+                ],
+                "problem": null,
+                "size": 50,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:11:59",
+                    "exec": "4A05372D",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Made.Sub.Mid",
+                "kind": "file",
+                "modified": "1992-12-10T17:11:59",
+                "name": "Mid",
+                "path": [
+                    "Made",
+                    "Sub",
+                    "Mid"
+                ],
+                "problem": null,
+                "size": 5000,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:11:49",
+                    "exec": "4A05335A",
+                    "load": "FFFFFF44",
+                    "locked": true,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFF",
+                    "write": false
+                },
+                "created": null,
+                "display": "$.Made.Text",
+                "kind": "file",
+                "modified": "1992-12-10T17:11:49",
+                "name": "Text",
+                "path": [
+                    "Made",
+                    "Text"
+                ],
+                "problem": null,
+                "size": 100,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "locked": true,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": false,
+                    "write": false
+                },
+                "created": null,
+                "display": "$.Sub",
+                "kind": "dir",
+                "modified": null,
+                "name": "Sub",
+                "path": [
+                    "Sub"
+                ],
+                "problem": null,
+                "size": 0,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": false,
+                    "write": false
+                },
+                "created": null,
+                "display": "$.Sub.Deep",
+                "kind": "dir",
+                "modified": null,
+                "name": "Deep",
+                "path": [
+                    "Sub",
+                    "Deep"
+                ],
+                "problem": null,
+                "size": 0,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:19",
+                    "exec": "4A05CBB8",
+                    "load": "FFFFFF44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFF",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Sub.Deep.Leaf",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:19",
+                "name": "Leaf",
+                "path": [
+                    "Sub",
+                    "Deep",
+                    "Leaf"
+                ],
+                "problem": null,
+                "size": 50,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": false,
+                    "write": false
+                },
+                "created": null,
+                "display": "$.Sub.Folder",
+                "kind": "dir",
+                "modified": null,
+                "name": "Folder",
+                "path": [
+                    "Sub",
+                    "Folder"
+                ],
+                "problem": null,
+                "size": 0,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "2000-01-01T00:00:00",
+                    "exec": "7947C800",
+                    "load": "FFFFFF49",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFF",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Sub.Folder.Inner",
+                "kind": "file",
+                "modified": "2000-01-01T00:00:00",
+                "name": "Inner",
+                "path": [
+                    "Sub",
+                    "Folder",
+                    "Inner"
+                ],
+                "problem": null,
+                "size": 3000,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "2000-01-01T00:00:00",
+                    "exec": "7947C800",
+                    "load": "FFFFFB49",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFB",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Sub.Folder.Typed",
+                "kind": "file",
+                "modified": "2000-01-01T00:00:00",
+                "name": "Typed",
+                "path": [
+                    "Sub",
+                    "Folder",
+                    "Typed"
+                ],
+                "problem": null,
+                "size": 15,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "2000-01-01T00:00:00",
+                    "exec": "7947C800",
+                    "load": "FFFFFF49",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFF",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Sub.Large",
+                "kind": "file",
+                "modified": "2000-01-01T00:00:00",
+                "name": "Large",
+                "path": [
+                    "Sub",
+                    "Large"
+                ],
+                "problem": null,
+                "size": 60000,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:19",
+                    "exec": "4A05CBEA",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFD",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Sub.Mid",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:19",
+                "name": "Mid",
+                "path": [
+                    "Sub",
+                    "Mid"
+                ],
+                "problem": null,
+                "size": 5000,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:14",
+                    "exec": "4A05C9C8",
+                    "load": "FFFFFD44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": false,
+                    "type": "FFD",
+                    "write": false
+                },
+                "created": null,
+                "display": "$.TenCharsXY",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:14",
+                "name": "TenCharsXY",
+                "path": [
+                    "TenCharsXY"
+                ],
+                "problem": null,
+                "size": 700,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:12",
+                    "exec": "4A05C926",
+                    "load": "FFFFFF44",
+                    "locked": true,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFF",
+                    "write": false
+                },
+                "created": null,
+                "display": "$.Text",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:12",
+                "name": "Text",
+                "path": [
+                    "Text"
+                ],
+                "problem": null,
+                "size": 100,
+                "sizeExact": true
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "ADFS",
+    "warnings": [
+    ]
+}

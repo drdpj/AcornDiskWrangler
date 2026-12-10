@@ -96,7 +96,15 @@ bool MainWindow::paneEditable(int pane) const {
 quint32 MainWindow::dropTarget(int pane, QTreeWidgetItem *it) const {
     if (pane == PaneAdfs) return targetDirForItem(it);
     if (pane == PaneDos) return dosTargetDir(it);
+    if (pane == PaneArc) return arcTargetDir(it);
     return 0;
+}
+
+// ADFS D, E, F: the directory a row is (or is in), by its indirect disc address; no row: $
+quint32 MainWindow::arcTargetDir(QTreeWidgetItem *it) const {
+    if (!it) return m_doc.arc().rootInd();
+    if (it->data(0, RoleIsDir).toBool()) return it->data(0, RoleSector).toUInt();
+    return it->data(0, RoleParent).toUInt();
 }
 
 // ----------------------------------------------------------------- DFS tree
@@ -501,6 +509,23 @@ void MainWindow::mapImportItem(const QString &from, const dw::TransferItem &t) {
 
 // A sector (ADFS) or cluster (DOS) the window's rows give, as the kit's path: found by walking the disc's directories.
 dw::fs::Path MainWindow::dirPath(int pane, quint32 dir) const {
+    if (pane == PaneArc) {                           // ADFS D, E, F: found from $ by its disc address
+        const quint32 root = m_doc.arc().rootInd();
+        QVector<QPair<quint32, dw::fs::Path>> todo{{root, dw::fs::Path()}};
+        while (!todo.isEmpty() && dir != root) {
+            const QPair<quint32, dw::fs::Path> at = todo.takeFirst();
+            if (at.second.parts.size() > 64) continue;
+            Arc::Dir d;
+            QString err;
+            if (!m_doc.arc().readDir(at.first, &d, &err)) continue;
+            for (const Arc::Entry &e : d.entries) {
+                if (!e.isDir()) continue;
+                if (e.ind == dir) return at.second.child(e.name());
+                todo.append({e.ind, at.second.child(e.name())});
+            }
+        }
+        return dw::fs::Path();
+    }
     if (pane == PaneAdfs ? dir == RootSector : (pane != PaneDos || dir == 0)) return dw::fs::Path();
     QVector<QPair<quint32, dw::fs::Path>> todo{{pane == PaneAdfs ? quint32(RootSector) : 0u, dw::fs::Path()}};
     QSet<quint32> seen;
@@ -908,7 +933,7 @@ void MainWindow::paste() {
     if (dosActive()) { pane = PaneDos; dir = dosTargetDir(m_dosTree->currentItem()); }
     else if (dfsSide() >= 0) { pane = dfsSide() ? PaneDfs1 : PaneDfs0; dir = 0; }
     else if (tapeActive()) pane = PaneTape;
-    else if (arcActive()) pane = PaneArc;
+    else if (arcActive()) { pane = PaneArc; dir = arcTargetDir(m_arcTree->currentItem()); }
     if (!m_doc.isOpen()) return;
     if (!paneEditable(pane)) { QMessageBox::warning(this, "Paste", "This disc is read-only: " + readOnlyReason() + "."); return; }
     PasteTo to;
@@ -917,6 +942,7 @@ void MainWindow::paste() {
     to.paths = [this, pane, dir](const QStringList &paths) {      // files copied in a file manager: as Add files
         if (pane == PaneAdfs) importPaths(paths, dir);
         else if (pane == PaneTape) tapeImportPaths(paths);
+        else if (pane == PaneArc) arcImportPaths(paths, dir);
         else if (pane == PaneDos) dosImportPaths(paths, dir);
         else dfsImportPaths(pane == PaneDfs1 ? 1 : 0, paths);
     };

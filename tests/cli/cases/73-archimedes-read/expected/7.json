@@ -35,6 +35,7 @@
             {
                 "accessed": null,
                 "attrs": {
+                    "date": "1992-12-10T17:11:49",
                     "exec": "4A05335A",
                     "load": "FFFFFF44",
                     "locked": true,
@@ -59,6 +60,7 @@
             {
                 "accessed": null,
                 "attrs": {
+                    "date": "1992-12-10T17:11:50",
                     "exec": "4A0533E0",
                     "load": "FFFFFD44",
                     "locked": false,
@@ -83,6 +85,7 @@
             {
                 "accessed": null,
                 "attrs": {
+                    "date": "1992-12-10T17:11:50",
                     "exec": "4A0533AB",
                     "load": "FFFFFB44",
                     "locked": false,

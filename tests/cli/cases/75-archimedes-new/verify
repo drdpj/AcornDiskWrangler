@@ -1,0 +1,11 @@
+# the blanks are RISC OS's own but for the disc id (and the check bytes that cover it)
+python3 -I - "$REAL/32-bit ADFS/made" <<'PY'
+import sys
+for f, ok in (("D", {0x1FB, 0x1FC, 0x1FF}), ("E", {0, 0x18, 0x19, 0x400, 0x418, 0x419}),
+              ("F", {0xC6800, 0xC6818, 0xC6819, 0xC7800, 0xC7818, 0xC7819})):
+    a, b = open(f"img{f}.adf", "rb").read(), open(f"{sys.argv[1]}/blank-{f}.adf", "rb").read()
+    diff = [i for i in range(max(len(a), len(b))) if i >= min(len(a), len(b)) or a[i] != b[i]]
+    bad = [hex(i) for i in diff if i not in ok]
+    if bad: sys.exit(f"blank {f} differs from RISC OS's at {bad[:8]}")
+PY
+python3 -I "$TESTS/arccheck.py" imgD.adf imgE.adf imgF.adf imgP.adf

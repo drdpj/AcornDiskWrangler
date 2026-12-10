@@ -52,6 +52,20 @@ bool readInf(const QString &hostPath, InfData *out) {
     if (i.hasAccess)
         d.flags = quint8(((i.access & dw::dfs::InfR) ? Adfs::FlagR : 0) | ((i.access & dw::dfs::InfW) ? Adfs::FlagW : 0) |
                          ((i.access & dw::dfs::InfE) ? Adfs::FlagE : 0) | ((i.access & dw::dfs::InfL) ? Adfs::FlagL : 0));
+    // the core keeps only the low four access bits: RISC OS's public r and w (bits 4, 5) read from the line here, the
+    // fields as the core takes them (NAME LOAD EXEC LENGTH ACCESS, the name maybe quoted)
+    if (i.hasAccess) {
+        QFile g(dw::dfs::infPathFor(hostPath));
+        if (g.open(QIODevice::ReadOnly)) {
+            QString line = QString::fromLatin1(g.readLine()).trimmed();
+            if (line.startsWith('"') && line.indexOf('"', 1) > 0) line = line.mid(line.indexOf('"', 1) + 1);
+            else line = line.section(QRegularExpression("\\s+"), 1);
+            const QStringList t = line.split(QRegularExpression("\\s+"), Qt::SkipEmptyParts);
+            bool ok = false;
+            const uint a = t.size() > 3 ? t[3].toUInt(&ok, 16) : 0;
+            if (ok) { d.pubRead = a & 0x10; d.pubWrite = a & 0x20; }
+        }
+    }
     *out = d;
     return true;
 }
@@ -212,6 +226,8 @@ dw::xfer::HostReadOptions acornHostRead(bool useInf, bool atm, bool atomInPc) {
         if (inf.flags & Adfs::FlagW) access += 'W';
         if (inf.flags & Adfs::FlagR) access += 'R';
         if (inf.flags & Adfs::FlagE) access += 'E';
+        if (inf.pubWrite) access += 'w';                  // RISC OS's public access (ADFS D, E, F); 8-bit ADFS ignores it
+        if (inf.pubRead) access += 'r';
         a["access"] = access;
         it->attrs["acorn"] = a;
         return true;
@@ -327,7 +343,8 @@ void AcornPolicy::afterFile(const dw::TransferItem &it, const QString &absDir, c
         line = dw::dfs::infLineDfs(it.name[0], it.name.mid(2), load, exec, quint32(it.data.size()), access.contains('L'));
     else {
         const quint8 attr = quint8((access.contains('R') ? dw::dfs::InfR : 0) | (access.contains('W') ? dw::dfs::InfW : 0) |
-                                   (access.contains('E') ? dw::dfs::InfE : 0) | (access.contains('L') ? dw::dfs::InfL : 0));
+                                   (access.contains('E') ? dw::dfs::InfE : 0) | (access.contains('L') ? dw::dfs::InfL : 0) |
+                                   (access.contains('r') ? 0x10 : 0) | (access.contains('w') ? 0x20 : 0));   // RISC OS's public r, w
         line = dw::dfs::infLineAdfs(it.name, load, exec, quint32(it.data.size()), attr);
         // a tape file's name may hold a space, which would end the name, or a '.', which a reader takes for ADFS's
         // levels: such a name is quoted, as the .inf format allows (readInf keeps a quoted name whole)

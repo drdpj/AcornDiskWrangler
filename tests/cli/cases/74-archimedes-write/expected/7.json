@@ -1,0 +1,27 @@
+{
+    "changes": [
+        {
+            "from": "$.Sub",
+            "note": null,
+            "op": "rename",
+            "path": "$.Made.Sub",
+            "vol": "ADFS"
+        }
+    ],
+    "command": "mv",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "imgE.adf",
+    "ok": true,
+    "result": {
+        "from": "$.Sub",
+        "to": "$.Made.Sub"
+    },
+    "saved": true,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "ADFS",
+    "warnings": [
+    ]
+}

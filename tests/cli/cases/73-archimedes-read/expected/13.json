@@ -1,18 +1,42 @@
 {
     "changes": [
     ],
-    "command": "rm",
+    "command": "ls",
     "dryRun": false,
-    "error": {
-        "code": 6,
-        "kind": "unsupported",
-        "message": "read-only: adfs: ADFS F discs can be read but not changed yet",
-        "path": null
-    },
-    "exit": 6,
-    "image": "imgF.adf",
-    "ok": false,
+    "error": null,
+    "exit": 0,
+    "image": "out/f.imd",
+    "ok": true,
     "result": {
+        "entries": [
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1992-12-10T17:18:19",
+                    "exec": "4A05CBB8",
+                    "load": "FFFFFF44",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFF",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Sub.Deep.Leaf",
+                "kind": "file",
+                "modified": "1992-12-10T17:18:19",
+                "name": "Leaf",
+                "path": [
+                    "Sub",
+                    "Deep",
+                    "Leaf"
+                ],
+                "problem": null,
+                "size": 50,
+                "sizeExact": true
+            }
+        ]
     },
     "saved": false,
     "schema": 1,

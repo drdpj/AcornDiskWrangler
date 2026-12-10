@@ -1,0 +1,80 @@
+{
+    "changes": [
+        {
+            "from": "$.Made",
+            "note": null,
+            "op": "mkdir",
+            "path": "$.Made",
+            "vol": "ADFS"
+        },
+        {
+            "from": "$.Made/Deeper",
+            "note": null,
+            "op": "mkdir",
+            "path": "$.Made.Deeper",
+            "vol": "ADFS"
+        },
+        {
+            "from": "$.Made/Deeper/Small",
+            "note": null,
+            "op": "add",
+            "path": "$.Made.Deeper.Small",
+            "vol": "ADFS"
+        },
+        {
+            "from": "$.Made/Sub",
+            "note": null,
+            "op": "mkdir",
+            "path": "$.Made.Sub",
+            "vol": "ADFS"
+        },
+        {
+            "from": "$.Made/Sub/Deep",
+            "note": null,
+            "op": "mkdir",
+            "path": "$.Made.Sub.Deep",
+            "vol": "ADFS"
+        },
+        {
+            "from": "$.Made/Sub/Deep/Leaf",
+            "note": null,
+            "op": "add",
+            "path": "$.Made.Sub.Deep.Leaf",
+            "vol": "ADFS"
+        },
+        {
+            "from": "$.Made/Sub/Mid",
+            "note": null,
+            "op": "add",
+            "path": "$.Made.Sub.Mid",
+            "vol": "ADFS"
+        },
+        {
+            "from": "$.Made/Text",
+            "note": null,
+            "op": "add",
+            "path": "$.Made.Text",
+            "vol": "ADFS"
+        }
+    ],
+    "command": "copy",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "imgF.adf",
+    "ok": true,
+    "result": {
+        "added": 4,
+        "dirs": 4,
+        "renamed": [
+        ],
+        "replaced": 0,
+        "skipped": 0
+    },
+    "saved": true,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "ADFS",
+    "warnings": [
+    ]
+}

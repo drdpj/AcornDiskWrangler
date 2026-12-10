@@ -68,8 +68,8 @@
                     "maxEntriesPerDir": 77,
                     "namespaces": false,
                     "rename": true,
-                    "renameAcrossDirs": false,
-                    "settableDates": false,
+                    "renameAcrossDirs": true,
+                    "settableDates": true,
                     "title": true
                 },
                 "fileAttrSpecs": [
@@ -148,10 +148,20 @@
                         "choices": [
                         ],
                         "dirs": false,
-                        "editable": false,
+                        "editable": true,
                         "key": "type",
                         "label": "Type",
                         "type": "hex"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "date",
+                        "label": "Date",
+                        "type": "date"
                     }
                 ],
                 "fsId": "adfs",
@@ -163,8 +173,8 @@
                     "total": 1638400
                 },
                 "label": "ADFS",
-                "readOnly": true,
-                "readOnlyWhy": "ADFS F discs can be read but not changed yet",
+                "readOnly": false,
+                "readOnlyWhy": null,
                 "vol": "adfs",
                 "volumeAttrSpecs": [
                     {

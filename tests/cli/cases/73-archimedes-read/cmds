@@ -9,10 +9,6 @@ $TOOL get imgE.adf '$.Frag' '$.LoadExec' '$.Text' '$.Empty' '$.!App' out/hostfs 
 $TOOL get imgF.adf '$.Sub' '$.Basic' '$.TenCharsXY' out/inf --json
 $TOOL map imgE.adf --json
 $TOOL map imgD.adf --json
-$TOOL put imgE.adf host/NEW '$' --json
-$TOOL rm imgF.adf '$.Text' --json
-$TOOL attr imgD.adf '$.Text' --set locked=false --json
-$TOOL title imgE.adf Changed --json
 $TOOL convert imgF.adf out/f.imd --container=imd --json
 $TOOL ls out/f.imd '$.Sub.Deep' --json
 $TOOL convert imgE.adf --to-sides=sequential --json

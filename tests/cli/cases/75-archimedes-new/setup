@@ -1,0 +1,5 @@
+#!/bin/bash
+# needs-real
+# series arc-2: blank ADFS D, E and F discs as RISC OS 3.11's *Format makes them; verify compares them with the
+# blanks it made in Arculator (testdata/32-bit ADFS/made/blank-?.adf), byte for byte but for the disc id
+true

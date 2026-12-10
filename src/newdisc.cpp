@@ -29,6 +29,7 @@
 #include <diskwrangler/tape/tapefile.h>
 
 #include "adfs.h"
+#include "arcfs.h"
 #include <diskwrangler/fs/dfs/dfs.h>
 #include "diskformat.h"
 #include <diskwrangler/fs/fat/fat.h>
@@ -59,6 +60,32 @@ static void addOwnPresets(dw::fs::PresetRegistry &r) {
         p.containers = QStringList{"raw", "imd", "edsk", "dsk"};
         p.suffix = a.suffix;
         p.doubleSided = p.sideOrder = a.heads == 2;
+        p.titleWhat = "Disc name";
+        p.titleMax = 10;
+        r.add(p);
+    }
+    // The Archimedes' floppies (series arc-2), as RISC OS 3.11's *Format makes them: always in disc-address order
+    // (the sides interleaved), so there is no side order to choose
+    static const P arc[] = {
+        {"adfs-d", "ADFS D - 800K, RISC OS (old map, 77-entry directories)", "adf", 80, 2},
+        {"adfs-e", "ADFS E - 800K, RISC OS (new map)", "adf", 80, 2},
+        {"adfs-f", "ADFS F - 1.6M, RISC OS high density (new map)", "adf", 80, 2},
+    };
+    for (const P &a : arc) {
+        dw::fs::Preset p;
+        p.id = a.id;
+        p.name = a.name;
+        p.fsId = "adfs";
+        p.source = "acorn";
+        p.cylinders = a.cyls;
+        p.heads = a.heads;
+        p.sectors = QByteArray(a.id) == "adfs-f" ? 10 : 5;
+        p.sectorSize = 1024;
+        p.bytes = quint64(a.cyls) * quint64(a.heads) * quint64(p.sectors) * 1024;
+        p.containers = QStringList{"raw", "imd"};
+        p.suffix = a.suffix;
+        p.doubleSided = true;
+        p.sideOrder = false;
         p.titleWhat = "Disc name";
         p.titleMax = 10;
         r.add(p);
@@ -101,7 +128,7 @@ void addPresets(dw::fs::PresetRegistry &r) {
 
 // What this program offers, in its order, and the type create() makes for each.
 static const struct { Type type; const char *id; } offered[] = {
-    {AdfsS, "adfs-s"}, {AdfsM, "adfs-m"}, {AdfsL, "adfs-l"},
+    {AdfsS, "adfs-s"}, {AdfsM, "adfs-m"}, {AdfsL, "adfs-l"}, {ArcD, "adfs-d"}, {ArcE, "adfs-e"}, {ArcF, "adfs-f"},
     {DfsSs40, "dfs-ss40"}, {DfsSs80, "dfs-ss80"}, {DfsDs40, "dfs-ds40"}, {DfsDs80, "dfs-ds80"},
     {WatSs40, "wat-ss40"}, {WatSs80, "wat-ss80"}, {WatDs40, "wat-ds40"}, {WatDs80, "wat-ds80"},
     {AtomSs40, "atom-ss40"}, {AtomSs80, "atom-ss80"}, {AtomDs40, "atom-ds40"}, {AtomDs80, "atom-ds80"},
@@ -311,6 +338,16 @@ bool create(const QString &path, Type t, const QString &titleIn, bool sequential
         memcpy(img.data(), boot.constData(), 512);
         putFats(img, p, quint64(p.res) * p.bps);
         kind = DiskInfo::DosPc; dosLabel = true;          // always interleaved: no side layout
+        break;
+    }
+    case ArcD: case ArcE: case ArcF: {
+        // as RISC OS 3.11's *Format makes them; the disc id from the clock, as *Format takes it
+        if (!title.isEmpty() && !printable(title, err)) return false;
+        const quint16 id = quint16((dw::now().toMSecsSinceEpoch() / 10) & 0xFFFF);
+        img = Arc::Disc::blank(t == ArcD ? Arc::Format::D : t == ArcE ? Arc::Format::E : Arc::Format::F, title, id, err);
+        if (img.isEmpty()) return false;
+        sides.trackBytes = (t == ArcF ? 10 : 5) * 1024; sides.cylinders = 80;   // interleaved: disc-address order
+        kind = DiskInfo::Arc;
         break;
     }
     case Uef: break;                                      // (made above)

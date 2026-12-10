@@ -208,6 +208,7 @@ private:
     void dosImportPaths(const QStringList &paths, quint32 dirCluster);
     bool dosProperties(const QVector<Item> &items, PropertiesEdit *edit);
     bool adfsProperties(const QVector<Item> &items, PropertiesEdit *edit);
+    bool arcProperties(const QVector<Item> &items, PropertiesEdit *edit);     // ADFS D, E, F
     void dosCount(quint32 dirCluster, int &files, int &dirs, int &readOnly, int depth) const;
 
     struct FSel {
@@ -232,6 +233,8 @@ private:
     bool refItems(int pane, const QVector<DragRef> &refs, QVector<Item> *out, QString *err) const;
     bool renameRow(const dw::ui::PaneRow &row, const dw::fs::Path &to);
     void tapeImportPaths(const QStringList &paths);
+    void arcImportPaths(const QStringList &paths, quint32 dir);      // ADFS D, E, F: dir is a directory's disc address
+    quint32 arcTargetDir(QTreeWidgetItem *it) const;
     void moveTapeRows(const QStringList &names, const QString &before);
     bool tapeRowsFromHere(const QByteArray &payload) const;     // a drag payload of this window's tape rows
     bool tapeProperties(const QVector<Item> &items, PropertiesEdit *edit);

@@ -26,6 +26,7 @@
 #include <diskwrangler/tape/tapefile.h>
 
 #include "../adfsvolume.h"
+#include "../arcvolume.h"
 #include "../diskformat.h"
 #include "../hostpolicy.h"
 #include "../newdisc.h"
@@ -187,7 +188,7 @@ bool Backend::create(const QString &file, const NewOptions &n, QString *err, int
     if (!pr) { *err = QString("unknown format '%1' (acorndw new --list)").arg(n.format); *exit = ExitUsage; return false; }
     if (!n.container.isEmpty() && n.container != "raw") { *err = "acorndw makes raw images only: make one, then 'convert --container=" + n.container + "'"; *exit = ExitUnsupported; return false; }
     const NewDisc::TypeInfo &t = *pr;
-    if (n.sides == "sequential" && !t.doubleSided) { *err = "--sides is for the double-sided formats"; *exit = ExitUsage; return false; }
+    if (n.sides == "sequential" && !t.doubleSided) { *err = "--sides: " + n.format + " has no side order to choose (a single-sided disc, or an Archimedes one: FileCore takes the sides track by track)"; *exit = ExitUsage; return false; }
     if (n.title.size() > t.titleMax) { *err = QString("a %1 is at most %2 characters").arg(t.titleWhat).arg(t.titleMax); *exit = ExitUsage; return false; }
     if (pr->type == NewDisc::Acorn640 && n.dosboot.isEmpty()) { *err = "dos-640 needs --dosboot=FILE (Acorn's boot code can't be built in)"; *exit = ExitUsage; return false; }
     if (!n.dosboot.isEmpty() && !QFileInfo::exists(n.dosboot)) { *err = n.dosboot + ": no such file"; *exit = ExitNotFound; return false; }
@@ -231,6 +232,7 @@ void Backend::prepareIncoming(QVector<dw::TransferItem> *items, dw::fs::Volume *
 
 void Backend::configureTarget(dw::fs::Volume *v, const ImportOptions &o) {
     if (auto *a = dynamic_cast<Adfs::AdfsVolume *>(v)) a->setFlattenLetters(o.letters == "flatten");
+    if (auto *a = dynamic_cast<Arc::ArcVolume *>(v)) a->setFlattenLetters(o.letters == "flatten");
     // a tape: a file of a name already there is added, unless it is identical (a clash: --skip or --replace);
     // --replace replaces the first file of that name
     if (auto *t = dynamic_cast<Acorn::CfsVolume *>(v))

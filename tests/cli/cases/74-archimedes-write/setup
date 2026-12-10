@@ -1,0 +1,9 @@
+#!/bin/bash
+# needs-real
+# series arc-2: writing on the Archimedes floppies RISC OS 3.11 made in Arculator (testdata/32-bit ADFS/made): files
+# added (a .inf, HostFS names), directories made, renames and moves, deletes, attributes, types, dates, disc name,
+# boot option, copies between them and an 8-bit ADFS disc; every disc then read by arccheck.py (verify)
+cp "$REAL/32-bit ADFS/made/ro311-D.adf" imgD.adf
+cp "$REAL/32-bit ADFS/made/ro311-E.adf" imgE.adf
+cp "$REAL/32-bit ADFS/made/ro311-F.adf" imgF.adf
+$TOOL new imgL.adl --format=adfs-l --title=Eight --quiet

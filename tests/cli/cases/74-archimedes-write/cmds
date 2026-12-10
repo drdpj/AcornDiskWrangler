@@ -1,0 +1,33 @@
+$TOOL put imgE.adf host/Large '$' --json
+$TOOL rm imgE.adf '$.Fill' -r --json
+$TOOL put imgE.adf host/NEW host/Small host/Large host/WithInf host/Folder '$' --json
+$TOOL mkdir imgE.adf '$.Made' '$.Made.Deeper' --json
+$TOOL put imgE.adf host/Small '$.Made.Deeper' --json
+$TOOL mv imgE.adf '$.Text' '$.Made.Text' --json
+$TOOL mv imgE.adf '$.Sub' '$.Made.Sub' --json
+$TOOL mv imgE.adf '$.Made' '$.Made.Sub.Into' --json
+$TOOL attr imgE.adf '$.Basic' --set type=FFF --set pubread=false --json
+$TOOL attr imgE.adf '$.Big' --set date=2020-02-29T12:34:56 --json
+$TOOL attr imgE.adf '$.LoadExec' --set type=FFB --json
+$TOOL put imgE.adf host/Small '$' --json
+$TOOL title imgE.adf NewTitle --json
+$TOOL boot imgE.adf 3 --json
+$TOOL check imgE.adf --json
+$TOOL ls imgE.adf -R --json
+$TOOL get imgE.adf '$.Made' '$.WithInf' out/e --json
+$TOOL put imgD.adf host/NEW host/Small host/Large host/Folder '$' --json
+$TOOL mkdir imgD.adf '$.Made' --json
+$TOOL mv imgD.adf '$.Basic' '$.Made.Basic' --json
+$TOOL rm imgD.adf '$.Full' -r --json
+$TOOL title imgD.adf DiscD --json
+$TOOL boot imgD.adf 2 --json
+$TOOL ls imgD.adf -R --json
+$TOOL rm imgF.adf '$.Fill' -r --json
+$TOOL put imgF.adf host/Large host/Folder '$.Sub' --json
+$TOOL boot imgF.adf 1 --json
+$TOOL info imgF.adf --json
+$TOOL copy imgE.adf imgF.adf '$.Made' --into='$' --json
+$TOOL copy imgD.adf imgL.adl '$.Made' --json
+$TOOL copy imgL.adl imgE.adf '$.Made' --into='$.Made.Deeper' --json
+$TOOL ls imgF.adf -R --json
+$TOOL check imgF.adf --json

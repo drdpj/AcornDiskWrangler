@@ -18,10 +18,15 @@
 #include "arcvolume.h"
 
 #include <QJsonObject>
+#include <QTimeZone>
 #include <QMap>
 #include <functional>
 
+#include <diskwrangler/app/clock.h>
+#include <diskwrangler/fs/dfs/dfs.h>
+#include <diskwrangler/fs/dfs/dfsvolume.h>
 #include <diskwrangler/fs/usage.h>
+#include <diskwrangler/xfer/transferitem.h>
 
 using dw::fs::AttrSpec;
 using dw::fs::AttrValues;
@@ -66,6 +71,8 @@ dw::fs::Caps ArcVolume::caps() const {
     c.dirs = true;
     c.title = true;
     c.dates = true;                              // a stamped load/exec address carries one
+    c.settableDates = true;                      // ... and it can be set (attribute "date")
+    c.rename = c.renameAcrossDirs = true;
     c.maxEntriesPerDir = MaxDirEntries;
     return c;
 }
@@ -96,8 +103,10 @@ QVector<AttrSpec> ArcVolume::fileAttrs() const {
     AttrSpec exec = load;
     exec.key = "exec"; exec.label = "Exec"; exec.retroKey = "exec";
     AttrSpec type;
-    type.key = "type"; type.label = "Type"; type.type = AttrSpec::Hex; type.bits = 12; type.editable = false; type.sample = "FFF";
-    return v << load << exec << type;
+    type.key = "type"; type.label = "Type"; type.type = AttrSpec::Hex; type.bits = 12; type.sample = "FFF";
+    AttrSpec date;                               // a stamped file's date (the Type / date column shows it)
+    date.key = "date"; date.label = "Date"; date.type = AttrSpec::Date; date.column = false;
+    return v << load << exec << type << date;
 }
 
 // As RISC OS's *Info shows it: L W R, then the public w r
@@ -132,7 +141,7 @@ dw::fs::Entry ArcVolume::entry(const Entry &e) {
     if (!e.isDir()) {
         x.attrs["load"] = e.load;
         x.attrs["exec"] = e.exec;
-        if (e.hasStamp()) { x.attrs["type"] = e.fileType(); x.modified = e.stamp(); }
+        if (e.hasStamp()) { x.attrs["type"] = e.fileType(); x.attrs["date"] = e.stamp(); x.modified = e.stamp(); }
     }
     return x;
 }
@@ -169,6 +178,15 @@ bool ArcVolume::list(const Path &dir, QVector<dw::fs::Entry> *out, QString *err)
     return true;
 }
 
+bool ArcVolume::stat(const Path &node, dw::fs::Entry *out, QString *err) const {
+    if (node.isRoot()) return Volume::stat(node, out, err);
+    quint32 p;
+    Entry e;
+    if (!find(node, &p, &e, err)) return false;
+    *out = entry(e);
+    return true;
+}
+
 bool ArcVolume::read(const Path &file, QByteArray *out, QString *err) const {
     quint32 p;
     Entry e;
@@ -177,21 +195,229 @@ bool ArcVolume::read(const Path &file, QByteArray *out, QString *err) const {
     return m_disc->readFile(e, out, err);
 }
 
-// Writing comes with series arc-2; until then the volume is mounted read-only and these are never reached.
-bool ArcVolume::write(const Path &, const QString &, const QByteArray &, const AttrValues &, const QDateTime &, bool,
-                      QString *err) {
-    *err = formatName(m_disc->format()) + " discs can't be changed yet";
+static bool validName(const NameRules &r, const QString &name, dw::fs::NodeKind k, QString *err) {
+    QString why;
+    if (r.valid(name, k, &why)) return true;
+    *err = name + ": " + why;
     return false;
 }
 
-bool ArcVolume::remove(const Path &, QString *err) {
-    *err = formatName(m_disc->format()) + " discs can't be changed yet";
-    return false;
+void ArcVolume::stamp(Entry *e, quint32 type, const QDateTime &when) {
+    const QDateTime epoch(QDate(1900, 1, 1), QTime(0, 0), QTimeZone::utc());
+    const qint64 ms = epoch.msecsTo(when.isValid() ? when : dw::now().toUTC());     // the program's clock
+    const quint64 cs = ms > 0 ? quint64(ms) / 10 : 0;
+    e->load = 0xFFF00000u | (type & 0xFFF) << 8 | quint32((cs >> 32) & 0xFF);
+    e->exec = quint32(cs);
 }
 
-bool ArcVolume::setAttrs(const Path &, const AttrValues &, QString *err) {
-    *err = formatName(m_disc->format()) + " discs can't be changed yet";
-    return false;
+bool ArcVolume::applyAttrs(Entry *e, const AttrValues &a, QString *err) {
+    for (auto it = a.begin(); it != a.end(); ++it) {
+        const QString &k = it.key();
+        bool known = k == "load" || k == "exec" || k == "type" || k == "date";
+        for (const auto &f : kAccess) known = known || k == f.key;
+        if (!known) { *err = "RISC OS files have no attribute " + k; return false; }
+    }
+    for (const auto &f : kAccess)
+        if (a.contains(f.key)) e->atts = a.value(f.key).toBool() ? quint8(e->atts | f.bit) : quint8(e->atts & ~f.bit);
+    if (e->isDir()) {
+        for (const char *k : {"load", "exec", "type", "date"})
+            if (a.contains(k)) { *err = QString("a directory's %1 can't be set").arg(k); return false; }
+        return true;
+    }
+    if (a.contains("load")) e->load = a.value("load").toUInt();
+    if (a.contains("exec")) e->exec = a.value("exec").toUInt();
+    if (a.contains("type")) {
+        const quint32 t = a.value("type").toUInt();
+        if (t > 0xFFF) { *err = "a file type is three hex digits"; return false; }
+        if (e->hasStamp()) e->load = (e->load & ~0xFFF00u) | t << 8;
+        else stamp(e, t, QDateTime());
+    }
+    if (a.contains("date")) {
+        const QDateTime d = a.value("date").toDateTime();
+        if (!d.isValid()) { *err = "not a date"; return false; }
+        stamp(e, e->hasStamp() ? e->fileType() : 0xFFD, d.toUTC());
+    }
+    return true;
+}
+
+bool ArcVolume::write(const Path &dir, const QString &name, const QByteArray &data, const AttrValues &attrs,
+                      const QDateTime &, bool replace, QString *err) {
+    if (!validName(m_names, name, NodeKind::File, err)) return false;
+    quint32 pind;
+    Dir d;
+    if (!dirInd(dir, &pind, err) || !m_disc->readDir(pind, &d, err)) return false;
+    Entry e;
+    e.atts = Entry::R | Entry::W;            // what RISC OS 3.11 gives a new file: WR
+    const int i = d.indexOf(name);
+    if (i >= 0) {
+        const Entry old = d.entries[i];
+        if (old.isDir()) { *err = displayPath(dir.child(name)) + " is a directory"; return false; }
+        if (!replace) { *err = displayPath(dir.child(name)) + " already exists"; return false; }
+        d.entries.remove(i);
+        if (!m_disc->release(d, old, err)) return false;
+        e.atts = old.atts;                   // what isn't given stays as it was: access (bits 6 and 7 too), load, exec
+        e.load = old.load;
+        e.exec = old.exec;
+    } else if (d.entries.size() >= MaxDirEntries) {
+        *err = QString("%1 is full (%2 entries)").arg(displayPath(dir)).arg(MaxDirEntries);
+        return false;
+    }
+    e.setName(name);
+    e.length = quint32(data.size());
+    if (!applyAttrs(&e, attrs, err)) return false;
+    if (!m_disc->allocFile(d, e.length, &e.ind, err)) return false;
+    if (e.length && !m_disc->writeObject(e.ind, data, err)) return false;
+    d.entries << e;
+    d.sortEntries();
+    return m_disc->writeDir(&d, err);
+}
+
+bool ArcVolume::mkdir(const Path &dir, const QString &name, QString *err) {
+    if (!validName(m_names, name, NodeKind::Dir, err)) return false;
+    quint32 pind;
+    Dir d;
+    if (!dirInd(dir, &pind, err) || !m_disc->readDir(pind, &d, err)) return false;
+    if (d.indexOf(name) >= 0) { *err = displayPath(dir.child(name)) + " already exists"; return false; }
+    if (d.entries.size() >= MaxDirEntries) {
+        *err = QString("%1 is full (%2 entries)").arg(displayPath(dir)).arg(MaxDirEntries);
+        return false;
+    }
+    // as OS_File 8 makes one: stamped Data with the time it was made, 2048 bytes, D only
+    Entry e;
+    e.setName(name);
+    e.atts = Entry::D;
+    e.length = DirBytes;
+    stamp(&e, 0xFFD, QDateTime());
+    if (!m_disc->allocDir(&e.ind, err)) return false;
+    // RISC OS 3.11 marks a new directory Hugo on D (its root, from *Format, is Nick), Nick on E and F
+    Dir nd = Dir::make(e.ind, pind, name, m_disc->format() == Format::D ? QByteArray("Hugo") : QByteArray("Nick"));
+    if (!m_disc->writeDir(&nd, err)) return false;
+    d.entries << e;
+    d.sortEntries();
+    return m_disc->writeDir(&d, err);
+}
+
+bool ArcVolume::removeTree(quint32 ind, QString *err) {
+    Dir d;
+    if (!m_disc->readDir(ind, &d, err)) return false;
+    while (!d.entries.isEmpty()) {
+        const Entry e = d.entries.takeLast();
+        if (e.isDir() && !removeTree(e.ind, err)) return false;
+        if (!m_disc->release(d, e, err)) return false;
+    }
+    return true;
+}
+
+bool ArcVolume::remove(const Path &node, QString *err) {
+    quint32 pind;
+    Entry e;
+    if (!find(node, &pind, &e, err)) return false;
+    Dir d;
+    if (!m_disc->readDir(pind, &d, err)) return false;
+    if (e.isDir() && !removeTree(e.ind, err)) return false;
+    d.entries.remove(d.indexOf(e.name()));
+    if (!m_disc->release(d, e, err)) return false;
+    return m_disc->writeDir(&d, err);
+}
+
+// Two names FileCore takes as the same (its case folding, Dir::upper)
+static bool sameName(const QString &a, const QString &b) {
+    const QByteArray x = a.toLatin1(), y = b.toLatin1();
+    if (x.size() != y.size()) return false;
+    for (int i = 0; i < x.size(); ++i)
+        if (Dir::upper(quint8(x[i])) != Dir::upper(quint8(y[i]))) return false;
+    return true;
+}
+
+// A directory renamed or moved: FileCore writes its new name into its tail padded with spaces, and leaves the title
+// (and so the parent's ind, set by the caller) as it was (RISC OS 3.11 in Arculator, design/test-scripts/arculator Beh)
+static void renameDirTail(Dir *d, const QString &name) {
+    d->dirName = name.toLatin1().leftJustified(NameLen, ' ', true);
+}
+
+bool ArcVolume::rename(const Path &from, const Path &to, QString *err) {
+    quint32 fromInd, toInd;
+    Entry e;
+    if (!find(from, &fromInd, &e, err)) return false;
+    if (!validName(m_names, to.name(), e.isDir() ? NodeKind::Dir : NodeKind::File, err)) return false;
+    if (!dirInd(to.parent(), &toInd, err)) return false;
+    if (e.isDir()) {                             // not into itself
+        const Path tp = to.parent();
+        bool inside = tp.parts.size() >= from.parts.size();
+        for (int k = 0; inside && k < from.parts.size(); ++k)
+            inside = sameName(tp.parts[k], from.parts[k]);
+        if (inside) { *err = "a directory can't be moved into itself"; return false; }
+    }
+    Dir src;
+    if (!m_disc->readDir(fromInd, &src, err)) return false;
+    const int i = src.indexOf(e.name());
+    Entry moved = src.entries[i];
+    moved.setName(to.name());
+    if (fromInd == toInd) {
+        const int j = src.indexOf(to.name());
+        if (j >= 0 && j != i) { *err = displayPath(to) + " already exists"; return false; }
+        if (e.name() == to.name()) return true;
+        src.entries[i] = moved;
+        src.sortEntries();
+        if (!m_disc->writeDir(&src, err)) return false;
+    } else {
+        Dir dst;
+        if (!m_disc->readDir(toInd, &dst, err)) return false;
+        if (dst.indexOf(to.name()) >= 0) { *err = displayPath(to) + " already exists"; return false; }
+        if (dst.entries.size() >= MaxDirEntries) {
+            *err = QString("%1 is full (%2 entries)").arg(displayPath(to.parent())).arg(MaxDirEntries);
+            return false;
+        }
+        src.entries.remove(i);
+        if (!e.isDir() && e.shared() && e.length) {
+            // a small file shares its disc object with its directory's other small files: its bytes move with it
+            QByteArray data;
+            if (!m_disc->readFile(e, &data, err) || !m_disc->release(src, e, err)) return false;
+            if (!m_disc->allocFile(dst, e.length, &moved.ind, err) || !m_disc->writeObject(moved.ind, data, err)) return false;
+        }
+        if (!m_disc->writeDir(&src, err)) return false;
+        if (!m_disc->readDir(toInd, &dst, err)) return false;      // as it is now (the map may have changed, not it)
+        dst.entries << moved;
+        dst.sortEntries();
+        if (!m_disc->writeDir(&dst, err)) return false;
+    }
+    if (e.isDir()) {                             // its own tail: its parent, and its name
+        Dir self;
+        if (!m_disc->readDir(e.ind, &self, err)) return false;
+        self.parent = toInd;
+        renameDirTail(&self, to.name());
+        if (!m_disc->writeDir(&self, err)) return false;
+    }
+    return true;
+}
+
+bool ArcVolume::setAttrs(const Path &node, const AttrValues &a, QString *err) {
+    quint32 pind;
+    Entry e;
+    if (!find(node, &pind, &e, err)) return false;
+    Dir d;
+    if (!m_disc->readDir(pind, &d, err)) return false;
+    Entry &x = d.entries[d.indexOf(e.name())];
+    if (!applyAttrs(&x, a, err)) return false;
+    return m_disc->writeDir(&d, err);
+}
+
+bool ArcVolume::setVolumeAttrs(const AttrValues &a, QString *err) {
+    for (auto it = a.begin(); it != a.end(); ++it) {
+        if (it.key() == "title") {
+            const QString t = it.value().toString();
+            if (t.size() > NameLen) { *err = QString("a disc name is at most %1 characters").arg(NameLen); return false; }
+            for (QChar c : t)
+                if (c.unicode() < 32 || c.unicode() > 255) { *err = QString("'%1' can't be in a disc name").arg(c); return false; }
+            if (!m_disc->setDiscName(t, err)) return false;
+        } else if (it.key() == "boot") {
+            if (!m_disc->setBootOption(it.value().toInt(), err)) return false;
+        } else {
+            *err = "RISC OS discs have no " + it.key();
+            return false;
+        }
+    }
+    return true;
 }
 
 QMap<QString, QJsonObject> ArcVolume::toRetro(const dw::fs::Entry &e) const {
@@ -226,13 +452,31 @@ AttrValues ArcVolume::fromRetro(const QMap<QString, QJsonObject> &families, Node
         v["locked"] = s.contains('L');
         v["pubread"] = s.contains('r');
         v["pubwrite"] = s.contains('w');
-    } else {                                     // what RISC OS gives a new file: WR/r
-        v["read"] = v["write"] = v["pubread"] = true;
+    } else {                                     // what RISC OS 3.11 gives a new file: WR
+        v["read"] = v["write"] = true;
+        v["pubread"] = false;
         bool ro = false;
         for (auto f = families.begin(); f != families.end(); ++f) ro = ro || f.value().value("readonly").toBool();
         v["locked"] = ro;
     }
     return v;
+}
+
+dw::fs::Placement ArcVolume::placeIncoming(const dw::TransferItem &item, const Path &targetDir) const {
+    dw::fs::Placement p;
+    p.dir = targetDir;
+    if (item.sourceFs != "dfs" || item.isDir) {
+        p.name = m_names.fromHost(item.name, item.isDir ? NodeKind::Dir : NodeKind::File);
+        return p;
+    }
+    QChar letter;
+    QString name;
+    dw::dfs::splitName(item.name, &letter, &name);
+    const dw::dfs::LetterPlace lp = dw::dfs::placeLetter(letter, name, m_flatten, [](QChar ch) { return validChar(ch); });
+    if (lp.how == dw::dfs::LetterPlace::Subdir) p.dir = targetDir.child(lp.subdir);
+    p.name = m_names.fromHost(lp.name, NodeKind::File);
+    p.warning = lp.warning;
+    return p;
 }
 
 bool ArcVolume::parsePath(const QString &text, Path *out, QString *err) const {

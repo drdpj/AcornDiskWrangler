@@ -5,34 +5,31 @@
     "dryRun": false,
     "error": null,
     "exit": 0,
-    "image": "out/f.imd",
+    "image": "imgP.adf",
     "ok": true,
     "result": {
         "entries": [
             {
                 "accessed": null,
                 "attrs": {
-                    "exec": "4A05CBB8",
-                    "load": "FFFFFF44",
+                    "exec": "00000000",
+                    "load": "00000000",
                     "locked": false,
                     "pubread": false,
                     "pubwrite": false,
                     "read": true,
-                    "type": "FFF",
                     "write": true
                 },
                 "created": null,
-                "display": "$.Sub.Deep.Leaf",
+                "display": "$.NEW",
                 "kind": "file",
-                "modified": "1992-12-10T17:18:19",
-                "name": "Leaf",
+                "modified": null,
+                "name": "NEW",
                 "path": [
-                    "Sub",
-                    "Deep",
-                    "Leaf"
+                    "NEW"
                 ],
                 "problem": null,
-                "size": 50,
+                "size": 9,
                 "sizeExact": true
             }
         ]
