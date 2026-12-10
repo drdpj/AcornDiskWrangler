@@ -80,10 +80,12 @@ int main(int argc, char **argv) {
             const QString a = show(old), b = show(detectDisk(p, force));
             const dw::fs::Verdict v = detectCandidates(p, force);
             ++n;
-            if (old.kind == DiskInfo::AdfsNewMap) {
+            const DiskInfo now = detectDisk(p, force);
+            if (old.kind == DiskInfo::AdfsNewMap || (old.kind == DiskInfo::Unknown && now.kind == DiskInfo::Arc)) {
                 // Deliberate change 18 (series arc-1): the old detection called anything with "Hugo" or "Nick" where a
                 // new directory might be "ADFS D/E" and refused it; the Archimedes probe (Arc::identify) reads the
-                // map, and arctest checks its answers against RISC OS's. Nothing to compare here.
+                // map, and arctest checks its answers against RISC OS's. Nothing to compare here. Nor for an F disc (arc-2's
+                // blank, sidetest's), which the old detection didn't know at all.
                 if (force < 0) printf("superseded %s: was %s, now %s\n", qPrintable(p), qPrintable(a), qPrintable(b));
             } else if (a != b) {
                 printf("DIFFER %s (force %d)\n  old: %s\n  new: %s\n", qPrintable(p), force, qPrintable(a), qPrintable(b));

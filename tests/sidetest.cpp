@@ -34,6 +34,7 @@
 #include "diskformat.h"
 #include <diskwrangler/fs/fat/fat.h>
 #include "newdisc.h"
+#include "arcfs.h"
 #include <QApplication>
 #include <QDir>
 #include <QFile>
@@ -222,6 +223,34 @@ int main(int argc, char **argv) {
     int seed = 1;
     for (const NewDisc::TypeInfo &t : NewDisc::types()) {
         if (t.type == NewDisc::Uef) continue;             // a tape, not a disc: cfstest makes and checks it
+        if (t.type == NewDisc::ArcD || t.type == NewDisc::ArcE || t.type == NewDisc::ArcF) {
+            // An Archimedes floppy (series arc-2): two sides but no order to choose (FileCore takes them track by track,
+            // so the image is always interleaved): asked for sequential sides, NewDisc ignores it, as for a single-sided
+            // disc (acorndw new --sides refuses it). Its writing is arctest's.
+            const QString path = out + QString("/arc%1.adf").arg(int(t.type));
+            printf("== %s\n", t.name);
+            QString e;
+            CHECK(NewDisc::create(path + ".seq", t.type, "TESTDISC", true, &e));
+            { const DiskInfo q = detectDisk(path + ".seq"); CHECK(q.kind == DiskInfo::Arc && q.sidesConfirmed && !q.sides.sequential); }
+            QFile::remove(path + ".seq");
+            const bool made = NewDisc::create(path, t.type, "TESTDISC", false, &e);
+            if (!made) printf("  create: %s\n", qPrintable(e));
+            CHECK(made); if (!made) continue;
+            const DiskInfo d = detectDisk(path);
+            printf("  blank: %s | sides %s%s\n", qPrintable(d.description), !d.sides.doubleSided() ? "-" : d.sides.sequential ? "sequential" : "interleaved",
+                   d.sides.doubleSided() && !d.sidesConfirmed ? " (unconfirmed)" : "");
+            CHECK(!t.doubleSided);
+            CHECK(d.kind == DiskInfo::Arc);
+            CHECK(d.arcFormat == (t.type == NewDisc::ArcD ? Arc::Format::D : t.type == NewDisc::ArcE ? Arc::Format::E : Arc::Format::F));
+            CHECK(d.sides.doubleSided() && d.sidesConfirmed && !d.sides.sequential);
+            Adfs::Image img;
+            Arc::Disc disc;
+            const quint64 size = QFileInfo(path).size();
+            CHECK(img.openRaw(path, size, &e) && disc.attach(&img.linear(), size, &e));
+            CHECK(disc.check().ok());
+            CHECK(disc.discName() == "TESTDISC");
+            continue;                                         // kept for agreetest (sidecheck takes only t<type>_ ones)
+        }
         for (int sq = 0; sq < (t.doubleSided ? 2 : 1); ++sq, seed += 7) {
             QString name = QString("t%1_%2").arg(int(t.type)).arg(sq ? "seq" : "il");
             QString path = out + "/" + name + "." + t.suffix;
