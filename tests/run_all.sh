@@ -92,11 +92,16 @@ run cfstest "$B/cfstest/cfstest" "$U"
 mkdir -p "$W/tapes"; "$B/cfstest/cfstest" --write-samples "$W/tapes"
 timeout 600 python3 -I "$S/tests/cfs_check.py" "$B/cfstest/cfstest" "$W/tapes" "$U" >"$W/cfscheck.log" 2>&1 \
   && tail -1 "$W/cfscheck.log" | grep -qE "^([0-9]+) of \1 tapes" && echo "pass cfs_check ($(tail -1 "$W/cfscheck.log"))" || { echo "FAIL cfs_check (see $W/cfscheck.log)"; fail+=(cfs_check); }
-# Archimedes floppies (series arc-1): ADFS D, E and F read as RISC OS 3.11 reads them (the owner's discs and discs made in
-# Arculator, each with RISC OS's own manifest), and the independent reader (arccheck.py)
-run arctest "$B/arctest/arctest" "$A"
+# Archimedes floppies (series arc-1, arc-2): ADFS D, E and F read as RISC OS 3.11 reads them (the owner's discs and discs
+# made in Arculator, each with RISC OS's own manifest), written (blanks as RISC OS's, names, round trips, a seeded run
+# of changes on each disc, kept in $W/arcout), and the independent reader (arccheck.py) on both
+mkdir -p "$W/arcout"; run arctest "$B/arctest/arctest" "$A" "$W/arcout"
 timeout 300 python3 -I "$S/tests/arccheck.py" --all "$A" >"$W/arccheck.log" 2>&1 \
   && echo "pass arccheck ($(tail -1 "$W/arccheck.log"))" || { echo "FAIL arccheck (see $W/arccheck.log)"; fail+=(arccheck); }
+ls "$W"/arcout/*.adf >/dev/null 2>&1 && timeout 300 python3 -I "$S/tests/arccheck.py" "$W"/arcout/*.adf >"$W/arccheck-written.log" 2>&1 \
+  && (for f in "$W"/arcout/*.adf; do python3 -I "$S/tests/arccheck.py" --manifest "$f" "${f%.adf}.manifest" || exit 1; done) >>"$W/arccheck-written.log" 2>&1 \
+  && echo "pass arccheck-written ($(ls "$W"/arcout/*.adf | wc -l) discs arctest wrote)" || { echo "FAIL arccheck-written (see $W/arccheck-written.log)"; fail+=(arccheck-written); }
+rm -rf "$W/arcout"
 mkdir -p "$W/drag"; run dragtest "$B/dragtest/dragtest" "$W/drag"
 python3 -I "$S/tests/retrofilescheck.py" "$W"/drag/drag-* >"$W/rfc.log" 2>&1 && echo "pass retrofilescheck" || fail+=(retrofilescheck)
 mkdir -p "$W/boot"; run boottest "$B/boottest/boottest" "$W/boot" "$(cpy "$R/scsi0.dat" bhd.dat)"; rm -f "$W/t/bhd.dat"

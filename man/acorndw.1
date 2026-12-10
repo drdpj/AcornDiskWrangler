@@ -45,6 +45,18 @@ give
 .B \-\-fs=atom
 until it holds one;
 .IP \(bu
+the Archimedes' floppies from RISC OS: ADFS D and E (800K) and F (1.6M)
+.RI ( .adf ),
+changed as RISC OS 3.11 changes them, with the public access letters
+.B w
+and
+.BR r ,
+file types and date stamps
+.RB ( attr " " \-\-set " " type=FFB ", " date=... );
+.B new \-\-format=adfs\-d
+.RB ( adfs\-e ", " adfs\-f )
+makes a blank one. RISC OS 4's E+ and F+ discs and Archimedes hard discs are recognised but not opened;
+.IP \(bu
 Acorn DOS Plus 800K discs, the Master 512's 640K ADFS/DOS Plus hybrid (its ADFS side read-only), and PC floppies
 (FAT12: 360K, 720K, 1.2M, 1.44M);
 .IP \(bu

@@ -137,5 +137,5 @@ not in the repo: if you don't have it, say so rather than loosening the tests.
   lesson at the end of [docs/disc-formats.md](docs/disc-formats.md)).
 
 ## Known gaps / ideas
-Writing on ADFS D/E/F (series arc-2) and E+/F+ (arc-3; plan `design/plan/archimedes.md`); Watford DDFS (double density); compacting a fragmented ADFS/DFS disc; Cut (a move
+ADFS E+/F+ and Archimedes hard discs (arc-3; plan `design/plan/archimedes.md`); Watford DDFS (double density); compacting a fragmented ADFS/DFS disc; Cut (a move
 off a disc) is deliberately not offered.
