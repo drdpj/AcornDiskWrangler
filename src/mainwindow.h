@@ -292,6 +292,16 @@ private:
     mutable QHash<quint32, QVector<dw::fat::DEntry>> m_dosDirs;
     mutable QSet<quint32> m_seenAdfs, m_seenDos;   // directories already shown (a loop on a damaged disc stops there)
     void clearRowCache() const;
+    const Adfs::Dir &adfsRowDir(quint32 sector) const;
+    const Arc::Dir &arcRowDir(int mount, const dw::fs::Path &dir) const;
+    const QVector<dw::fat::DEntry> &dosRowDir(quint32 cluster) const;
+    // decorateRow's parts: a root's row, and a row of each pane (pos: its place among the rows of its directory)
+    void decorateRoot(QTreeWidgetItem *it, int mount, const dw::fs::Path &path) const;
+    void decorateTapeRow(QTreeWidgetItem *it, const dw::fs::Entry &entry, int pos) const;
+    void decorateArcRow(QTreeWidgetItem *it, int mount, const dw::fs::Path &path, int pos) const;
+    void decorateAdfsRow(QTreeWidgetItem *it, int mount, const dw::fs::Path &path, int pos) const;
+    void decorateDosRow(QTreeWidgetItem *it, int mount, const dw::fs::Path &path, int pos) const;
+    void decorateDfsRow(QTreeWidgetItem *it, int side, const dw::fs::Entry &entry) const;
 
     Adfs::OpenedDisc m_doc;
     Adfs::Image &m_img = m_doc.image();

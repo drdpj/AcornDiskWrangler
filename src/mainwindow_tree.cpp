@@ -127,198 +127,215 @@ void MainWindow::decorateDeletedRow(QTreeWidgetItem *it, int mount, const dw::fs
     it->setIcon(0, style()->standardIcon(QStyle::SP_FileIcon));
 }
 
-// A row's cells, icon and this program's own roles (RoleParent ...: the tests and the drag code read them), from
-// Acorn's own classes: the ADFS entry (its sector, load and exec, date stamp), the FAT entry (cluster, attributes,
-// date) or the DFS catalogue entry (start sector). The kit makes a directory's rows in the volume's order, so the
-// n-th row under a directory is the n-th entry of that directory as read here.
-void MainWindow::decorateRow(QTreeWidgetItem *it, int mount, const dw::fs::Path &path, const dw::fs::Entry *entry) const {
+// This program's own roles of a file's or directory's row (the tests and the drag code read them)
+static void setRowRoles(QTreeWidgetItem *it, const QVariant &parent, const QString &name, bool isDir,
+                        const QVariant &sector) {
+    it->setData(0, RoleParent, parent);
+    it->setData(0, RoleName, name);
+    it->setData(0, RoleIsDir, isDir);
+    it->setData(0, RoleSector, sector);
+    it->setData(0, RoleIsRoot, false);
+}
+
+static QString typeAndDate(quint32 fileType, const QDateTime &stamp) {
+    return QString("%1   %2").arg(fileType, 3, 16, QChar('0')).toUpper().arg(stamp.toString("yyyy-MM-dd hh:mm"));
+}
+
+// A row's cells, icon and this program's own roles, from Acorn's own classes: the ADFS entry (its sector, load and
+// exec, date stamp), the FAT entry (cluster, attributes, date) or the DFS catalogue entry (start sector). The kit
+// makes a directory's rows in the volume's order, so the n-th row under a directory is the n-th entry of that
+// directory as read here.
+void MainWindow::decorateRow(QTreeWidgetItem *it, int mount, const dw::fs::Path &path,
+                             const dw::fs::Entry *entry) const {
+    if (!entry) { decorateRoot(it, mount, path); return; }
+    const int pos = m_rowNext[rowKey(mount, path.parent())]++;
+    switch (paneOf(mount)) {
+    case PaneTape: decorateTapeRow(it, *entry, pos); break;
+    case PaneArc: decorateArcRow(it, mount, path, pos); break;
+    case PaneAdfs: decorateAdfsRow(it, mount, path, pos); break;
+    case PaneDos: decorateDosRow(it, mount, path, pos); break;
+    case PaneDfs1: decorateDfsRow(it, 1, *entry); break;
+    default: decorateDfsRow(it, 0, *entry); break;
+    }
+}
+
+void MainWindow::decorateRoot(QTreeWidgetItem *it, int mount, const dw::fs::Path &path) const {
     const int pane = paneOf(mount);
-    QString err;
-    if (!entry) {                                // a root row
-        it->setData(0, RoleName, pane == PaneDos ? "\\" : "$");
-        it->setData(0, RoleIsDir, true);
-        it->setData(0, RoleIsRoot, true);
-        if (pane == PaneAdfs) {
-            it->setIcon(0, style()->standardIcon(QStyle::SP_DriveHDIcon));
-            it->setData(0, RoleParent, 0);
-            it->setData(0, RoleSector, RootSector);
-            m_rowDir.insert(rowKey(mount, path), RootSector);
-            m_seenAdfs.insert(RootSector);
-        } else if (pane == PaneDos) {
-            it->setIcon(0, style()->standardIcon(QStyle::SP_DriveHDIcon));
-            it->setData(0, RoleParent, 0);
-            it->setData(0, RoleSector, 0);
-            m_rowDir.insert(rowKey(mount, path), 0);
-        } else if (pane == PaneArc) {
-            it->setIcon(0, style()->standardIcon(QStyle::SP_DriveFDIcon));
-            it->setData(0, RoleParent, 0);
-            it->setData(0, RoleSector, m_doc.arc().rootInd());
-        } else if (pane == PaneTape) {
-            it->setIcon(0, style()->standardIcon(QStyle::SP_DriveFDIcon));
-            it->setData(0, RoleParent, 0);
-            it->setData(0, RoleSector, 0);
-        } else {
-            const int side = pane == PaneDfs1 ? 1 : 0;
-            it->setIcon(0, style()->standardIcon(QStyle::SP_DriveFDIcon));
-            it->setData(0, RoleParent, side);
-            it->setData(0, RoleSector, 0);
-            it->setData(0, RoleSide, side);
-        }
-        return;
-    }
-    const QString parentKey = rowKey(mount, path.parent());
-    const int pos = m_rowNext[parentKey]++;
-    if (pane == PaneTape) {                      // the entry says it all: its label, attributes and any problem
-        const bool file = entry->attrs.contains("load");
-        it->setText(0, entry->shown());
-        it->setText(1, entry->attrs.value("protected").toBool() ? "P" : "");
-        if (file) {
-            dw::setNumCell(it, 2, hex8(entry->attrs.value("load").toUInt()));
-            dw::setNumCell(it, 3, hex8(entry->attrs.value("exec").toUInt()));
-            dw::setNumCell(it, 5, QString::number(entry->attrs.value("blocks").toInt()));
-        }
-        dw::setNumCell(it, 4, QString::number(entry->size));
-        it->setToolTip(4, QString("%1 bytes (&%2)").arg(entry->size).arg(entry->size, 0, 16));
-        if (file) {
-            it->setText(6, entry->problem);
-        } else {
-            it->setText(6, "can't be read as files");
-            for (int c = 0; c < it->columnCount(); ++c) it->setForeground(c, Qt::gray);
-        }
-        if (!entry->problem.isEmpty() && file) it->setForeground(6, Qt::red);
-        if (entry->attrs.value("protected").toBool()) it->setToolTip(1, "Protected: *RUN only (*LOAD and CHAIN say \"Locked\")");
-        it->setIcon(0, style()->standardIcon(QStyle::SP_FileIcon));
-        it->setData(0, RoleParent, 0);
-        it->setData(0, RoleName, entry->name);   // the unique name: what a drag or a copy names it by
-        it->setData(0, RoleIsDir, false);
-        it->setData(0, RoleSector, pos);
-        it->setData(0, RoleIsRoot, false);
-        return;
-    }
-    if (pane == PaneArc) {                       // the directory's entry, read once for all its rows
-        if (!m_arcDirs.contains(parentKey)) {
-            Arc::Dir d;
-            quint32 ind = 0;
-            const auto *v = static_cast<const Arc::ArcVolume *>(m_doc.disc().volume(mount));
-            if (v->dirInd(path.parent(), &ind, &err)) m_doc.arc().readDir(ind, &d, &err);
-            m_arcDirs.insert(parentKey, d);
-        }
-        const Arc::Dir &d = m_arcDirs[parentKey];
-        if (pos >= d.entries.size()) return;
-        const Arc::Entry &e = d.entries[pos];
-        QString a = e.isDir() ? "D" : "";        // the letters in RISC OS's order: L W R, then public w r
-        if (e.has(Arc::Entry::L)) a += "L";
-        if (e.has(Arc::Entry::W)) a += "W";
-        if (e.has(Arc::Entry::R)) a += "R";
-        if (e.has(Arc::Entry::PW)) a += "w";
-        if (e.has(Arc::Entry::PR)) a += "r";
-        it->setText(0, entry->name);
-        it->setText(1, a);
-        dw::setNumCell(it, 5, hex8(e.ind).mid(2));
-        it->setToolTip(5, e.ind == 1 ? QString("An empty file: no space on the disc")
-                                     : QString("Disc object %1, sector offset %2").arg(e.ind >> 8).arg(e.ind & 0xFF));
-        it->setData(0, RoleParent, d.ind);
-        it->setData(0, RoleName, entry->name);
-        it->setData(0, RoleIsDir, e.isDir());
-        it->setData(0, RoleSector, e.ind);
-        it->setData(0, RoleIsRoot, false);
-        it->setIcon(0, style()->standardIcon(e.isDir() ? QStyle::SP_DirIcon : QStyle::SP_FileIcon));
-        if (!e.isDir()) {
-            dw::setNumCell(it, 2, hex8(e.load));
-            dw::setNumCell(it, 3, hex8(e.exec));
-            dw::setNumCell(it, 4, QString::number(e.length));
-            it->setToolTip(4, QString("%1 bytes (&%2)").arg(e.length).arg(e.length, 0, 16));
-            if (e.hasStamp())
-                it->setText(6, QString("%1   %2").arg(e.fileType(), 3, 16, QChar('0')).toUpper().arg(e.stamp().toString("yyyy-MM-dd hh:mm")));
-        }
-        return;
-    }
-    if (pane == PaneAdfs) {
-        const quint32 dirSector = m_rowDir.value(parentKey, RootSector);
-        if (!m_adfsDirs.contains(dirSector)) {
-            Dir d;
-            m_img.readDir(dirSector, &d, &err);
-            m_adfsDirs.insert(dirSector, d);
-        }
-        const Dir &d = m_adfsDirs[dirSector];
-        if (pos >= d.entries.size()) return;
-        const Entry &e = d.entries[pos];
-        QString nm = e.name();
-        it->setText(0, nm.isEmpty() ? "<bad name>" : nm);
-        it->setText(1, e.attrString());
-        dw::setNumCell(it, 5, QString::number(e.sin));
-        it->setData(0, RoleParent, dirSector);
-        it->setData(0, RoleName, nm);
-        it->setData(0, RoleIsDir, e.isDir());
-        it->setData(0, RoleSector, e.sin);
-        it->setData(0, RoleIsRoot, false);
-        if (e.isDir()) {
-            it->setIcon(0, style()->standardIcon(QStyle::SP_DirIcon));
-            m_rowDir.insert(rowKey(mount, path), e.sin);
-        } else {
-            it->setIcon(0, style()->standardIcon(QStyle::SP_FileIcon));
-            dw::setNumCell(it, 2, hex8(e.load));
-            dw::setNumCell(it, 3, hex8(e.exec));
-            dw::setNumCell(it, 4, QString::number(e.length));
-            it->setToolTip(4, QString("%1 bytes (&%2), %3 sectors").arg(e.length).arg(e.length, 0, 16).arg(sectorsFor(e.length)));
-            if (e.hasStamp()) {
-                QDateTime t = e.stamp();
-                if (t.date().year() >= 1981 && t.date().year() <= 2100)   // else it's just an address like FFFF1900
-                    it->setText(6, QString("%1   %2").arg(e.fileType(), 3, 16, QChar('0')).toUpper().arg(t.toString("yyyy-MM-dd hh:mm")));
-            }
-        }
-    } else if (pane == PaneDos) {
-        const quint32 dirCluster = m_rowDir.value(parentKey, 0);
-        if (!m_dosDirs.contains(dirCluster)) {
-            QVector<dw::fat::DEntry> v, l;
-            m_dos.listDir(dirCluster, &v, &err);
-            for (const dw::fat::DEntry &e : std::as_const(v)) if (e.name != "." && e.name != "..") l << e;   // as the volume lists them
-            m_dosDirs.insert(dirCluster, l);
-        }
-        const QVector<dw::fat::DEntry> &l = m_dosDirs[dirCluster];
-        if (pos >= l.size()) return;
-        const dw::fat::DEntry &e = l[pos];
-        it->setText(0, e.name);
-        it->setText(1, e.attrString());
-        dw::setNumCell(it, 3, QString::number(e.cluster));
-        QDateTime w = e.when();
-        if (w.isValid()) it->setText(4, w.toString("yyyy-MM-dd hh:mm"));
-        it->setData(0, RoleParent, dirCluster);
-        it->setData(0, RoleName, e.name);
-        it->setData(0, RoleIsDir, e.isDir());
-        it->setData(0, RoleSector, e.cluster);
-        it->setData(0, RoleIsRoot, false);
-        if (e.isDir()) {
-            it->setIcon(0, style()->standardIcon(QStyle::SP_DirIcon));
-            m_rowDir.insert(rowKey(mount, path), e.cluster);
-        } else {
-            it->setIcon(0, style()->standardIcon(QStyle::SP_FileIcon));
-            dw::setNumCell(it, 2, QString::number(e.size));
-        }
-    } else {
+    const bool hardDisc = pane == PaneAdfs || pane == PaneDos;
+    it->setIcon(0, style()->standardIcon(hardDisc ? QStyle::SP_DriveHDIcon : QStyle::SP_DriveFDIcon));
+    it->setData(0, RoleName, pane == PaneDos ? "\\" : "$");
+    it->setData(0, RoleIsDir, true);
+    it->setData(0, RoleIsRoot, true);
+    it->setData(0, RoleParent, 0);
+    it->setData(0, RoleSector, 0);
+    switch (pane) {
+    case PaneAdfs:
+        it->setData(0, RoleSector, RootSector);
+        m_rowDir.insert(rowKey(mount, path), RootSector);
+        m_seenAdfs.insert(RootSector);
+        break;
+    case PaneDos: m_rowDir.insert(rowKey(mount, path), 0); break;
+    case PaneArc: it->setData(0, RoleSector, m_doc.arc().rootInd()); break;
+    case PaneTape: break;
+    default: {
         const int side = pane == PaneDfs1 ? 1 : 0;
-        QChar dir;
-        QString name;
-        dw::dfs::splitName(entry->name, &dir, &name);
-        const int i = m_doc.dfs(side).indexOf(dir, name);
-        if (i < 0) return;
-        const dw::dfs::File f = m_doc.dfs(side).files()[i];
-        const bool atom = m_doc.dfs(side).atom();
-        it->setText(0, dfsShown(side, f.dir, f.name));
-        it->setText(1, f.locked ? "L" : "");
-        auto addr = [atom](quint32 v) { return atom ? QString("%1").arg(v, 4, 16, QChar('0')).toUpper() : dw::dfs::addrText(v); };
-        dw::setNumCell(it, 2, addr(f.load));
-        dw::setNumCell(it, 3, addr(f.exec));
-        dw::setNumCell(it, 4, QString::number(f.length));
-        dw::setNumCell(it, 5, QString::number(f.start));
-        it->setIcon(0, style()->standardIcon(QStyle::SP_FileIcon));
-        it->setData(0, RoleParent, side);           // a drag's DragRef::parent: the side
-        it->setData(0, RoleName, f.fullName());
-        it->setData(0, RoleIsDir, false);
-        it->setData(0, RoleSector, f.start);
-        it->setData(0, RoleIsRoot, false);
+        it->setData(0, RoleParent, side);
         it->setData(0, RoleSide, side);
     }
+    }
+}
+
+// The entry says it all: its label, attributes and any problem
+void MainWindow::decorateTapeRow(QTreeWidgetItem *it, const dw::fs::Entry &entry, int pos) const {
+    const bool file = entry.attrs.contains("load"), isProtected = entry.attrs.value("protected").toBool();
+    it->setIcon(0, style()->standardIcon(QStyle::SP_FileIcon));
+    setRowRoles(it, 0, entry.name, false, pos);  // the unique name: what a drag or a copy names it by
+    it->setText(0, entry.shown());
+    it->setText(1, isProtected ? "P" : "");
+    if (isProtected) it->setToolTip(1, "Protected: *RUN only (*LOAD and CHAIN say \"Locked\")");
+    dw::setNumCell(it, 4, QString::number(entry.size));
+    it->setToolTip(4, QString("%1 bytes (&%2)").arg(entry.size).arg(entry.size, 0, 16));
+    if (!file) {
+        it->setText(6, "can't be read as files");
+        for (int c = 0; c < it->columnCount(); ++c) it->setForeground(c, Qt::gray);
+        return;
+    }
+    dw::setNumCell(it, 2, hex8(entry.attrs.value("load").toUInt()));
+    dw::setNumCell(it, 3, hex8(entry.attrs.value("exec").toUInt()));
+    dw::setNumCell(it, 5, QString::number(entry.attrs.value("blocks").toInt()));
+    it->setText(6, entry.problem);
+    if (!entry.problem.isEmpty()) it->setForeground(6, Qt::red);
+}
+
+// An Archimedes floppy's directory, read once for all its rows
+const Arc::Dir &MainWindow::arcRowDir(int mount, const dw::fs::Path &dir) const {
+    const QString key = rowKey(mount, dir);
+    if (!m_arcDirs.contains(key)) {
+        Arc::Dir d;
+        quint32 ind = 0;
+        QString err;
+        const auto *v = static_cast<const Arc::ArcVolume *>(m_doc.disc().volume(mount));
+        if (v->dirInd(dir, &ind, &err)) m_doc.arc().readDir(ind, &d, &err);
+        m_arcDirs.insert(key, d);
+    }
+    return m_arcDirs[key];
+}
+
+// The access letters in RISC OS's order: L W R, then public w r
+static QString arcAttrText(const Arc::Entry &e) {
+    QString a = e.isDir() ? "D" : "";
+    if (e.has(Arc::Entry::L)) a += "L";
+    if (e.has(Arc::Entry::W)) a += "W";
+    if (e.has(Arc::Entry::R)) a += "R";
+    if (e.has(Arc::Entry::PW)) a += "w";
+    if (e.has(Arc::Entry::PR)) a += "r";
+    return a;
+}
+
+void MainWindow::decorateArcRow(QTreeWidgetItem *it, int mount, const dw::fs::Path &path, int pos) const {
+    const Arc::Dir &d = arcRowDir(mount, path.parent());
+    if (pos >= d.entries.size()) return;
+    const Arc::Entry &e = d.entries[pos];
+    it->setIcon(0, style()->standardIcon(e.isDir() ? QStyle::SP_DirIcon : QStyle::SP_FileIcon));
+    setRowRoles(it, d.ind, path.name(), e.isDir(), e.ind);
+    it->setText(0, path.name());
+    it->setText(1, arcAttrText(e));
+    dw::setNumCell(it, 5, hex8(e.ind).mid(2));
+    it->setToolTip(5, e.ind == 1 ? QString("An empty file: no space on the disc")
+                                 : QString("Disc object %1, sector offset %2").arg(e.ind >> 8).arg(e.ind & 0xFF));
+    if (e.isDir()) return;
+    dw::setNumCell(it, 2, hex8(e.load));
+    dw::setNumCell(it, 3, hex8(e.exec));
+    dw::setNumCell(it, 4, QString::number(e.length));
+    it->setToolTip(4, QString("%1 bytes (&%2)").arg(e.length).arg(e.length, 0, 16));
+    if (e.hasStamp()) it->setText(6, typeAndDate(e.fileType(), e.stamp()));
+}
+
+// An ADFS directory, read once for all its rows
+const Dir &MainWindow::adfsRowDir(quint32 sector) const {
+    if (!m_adfsDirs.contains(sector)) {
+        Dir d;
+        QString err;
+        m_img.readDir(sector, &d, &err);
+        m_adfsDirs.insert(sector, d);
+    }
+    return m_adfsDirs[sector];
+}
+
+void MainWindow::decorateAdfsRow(QTreeWidgetItem *it, int mount, const dw::fs::Path &path, int pos) const {
+    const quint32 dirSector = m_rowDir.value(rowKey(mount, path.parent()), RootSector);
+    const Dir &d = adfsRowDir(dirSector);
+    if (pos >= d.entries.size()) return;
+    const Entry &e = d.entries[pos];
+    const QString nm = e.name();
+    it->setIcon(0, style()->standardIcon(e.isDir() ? QStyle::SP_DirIcon : QStyle::SP_FileIcon));
+    setRowRoles(it, dirSector, nm, e.isDir(), e.sin);
+    it->setText(0, nm.isEmpty() ? "<bad name>" : nm);
+    it->setText(1, e.attrString());
+    dw::setNumCell(it, 5, QString::number(e.sin));
+    if (e.isDir()) {
+        m_rowDir.insert(rowKey(mount, path), e.sin);
+        return;
+    }
+    dw::setNumCell(it, 2, hex8(e.load));
+    dw::setNumCell(it, 3, hex8(e.exec));
+    dw::setNumCell(it, 4, QString::number(e.length));
+    it->setToolTip(4, QString("%1 bytes (&%2), %3 sectors")
+                          .arg(e.length).arg(e.length, 0, 16).arg(sectorsFor(e.length)));
+    if (!e.hasStamp()) return;
+    const QDateTime t = e.stamp();
+    if (t.date().year() >= 1981 && t.date().year() <= 2100)   // else it's just an address like FFFF1900
+        it->setText(6, typeAndDate(e.fileType(), t));
+}
+
+// A DOS directory, read once for all its rows, as the volume lists it: without "." and ".."
+const QVector<dw::fat::DEntry> &MainWindow::dosRowDir(quint32 cluster) const {
+    if (!m_dosDirs.contains(cluster)) {
+        QVector<dw::fat::DEntry> all, listed;
+        QString err;
+        m_dos.listDir(cluster, &all, &err);
+        for (const dw::fat::DEntry &e : std::as_const(all)) if (e.name != "." && e.name != "..") listed << e;
+        m_dosDirs.insert(cluster, listed);
+    }
+    return m_dosDirs[cluster];
+}
+
+void MainWindow::decorateDosRow(QTreeWidgetItem *it, int mount, const dw::fs::Path &path, int pos) const {
+    const quint32 dirCluster = m_rowDir.value(rowKey(mount, path.parent()), 0);
+    const QVector<dw::fat::DEntry> &l = dosRowDir(dirCluster);
+    if (pos >= l.size()) return;
+    const dw::fat::DEntry &e = l[pos];
+    it->setIcon(0, style()->standardIcon(e.isDir() ? QStyle::SP_DirIcon : QStyle::SP_FileIcon));
+    setRowRoles(it, dirCluster, e.name, e.isDir(), e.cluster);
+    it->setText(0, e.name);
+    it->setText(1, e.attrString());
+    dw::setNumCell(it, 3, QString::number(e.cluster));
+    const QDateTime w = e.when();
+    if (w.isValid()) it->setText(4, w.toString("yyyy-MM-dd hh:mm"));
+    if (e.isDir()) m_rowDir.insert(rowKey(mount, path), e.cluster);
+    else dw::setNumCell(it, 2, QString::number(e.size));
+}
+
+void MainWindow::decorateDfsRow(QTreeWidgetItem *it, int side, const dw::fs::Entry &entry) const {
+    QChar dir;
+    QString name;
+    dw::dfs::splitName(entry.name, &dir, &name);
+    const int i = m_doc.dfs(side).indexOf(dir, name);
+    if (i < 0) return;
+    const dw::dfs::File f = m_doc.dfs(side).files()[i];
+    const bool atom = m_doc.dfs(side).atom();
+    auto addr = [atom](quint32 v) {
+        return atom ? QString("%1").arg(v, 4, 16, QChar('0')).toUpper() : dw::dfs::addrText(v);
+    };
+    it->setIcon(0, style()->standardIcon(QStyle::SP_FileIcon));
+    setRowRoles(it, side, f.fullName(), false, f.start);        // a drag's DragRef::parent: the side
+    it->setData(0, RoleSide, side);
+    it->setText(0, dfsShown(side, f.dir, f.name));
+    it->setText(1, f.locked ? "L" : "");
+    dw::setNumCell(it, 2, addr(f.load));
+    dw::setNumCell(it, 3, addr(f.exec));
+    dw::setNumCell(it, 4, QString::number(f.length));
+    dw::setNumCell(it, 5, QString::number(f.start));
 }
 
 // A directory that can't be read: red, with the reason as its tooltip
