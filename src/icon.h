@@ -17,12 +17,10 @@
  */
 #ifndef ICON_H
 #define ICON_H
-#include <QIcon>
 #include <QImage>
 
 // The application icon: a 5.25" floppy disc, drawn with QPainter (no image resources or extra Qt modules needed).
 // Keep icons/acorndiskwrangler.svg in step with the geometry in icon.cpp if you change it.
 QImage floppyIconImage(int size);
-QIcon appIcon();
 
 #endif

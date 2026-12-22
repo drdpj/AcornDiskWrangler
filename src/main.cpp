@@ -30,6 +30,6 @@
 int main(int argc, char *argv[]) {
     dw::ui::beforeApplication("acorndiskwrangler");
     QApplication app(argc, argv);
-    dw::ui::setUpApplication("acorndiskwrangler", APP_VERSION, appIcon());
+    dw::ui::setUpApplication("acorndiskwrangler", APP_VERSION, dw::ui::drawnIcon(floppyIconImage));
     return dw::ui::runWindows<MainWindow>(app, argc, argv);
 }
