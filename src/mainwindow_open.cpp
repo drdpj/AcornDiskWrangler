@@ -424,7 +424,8 @@ void MainWindow::newImageDialog() {
                                                 st.value("lastDir").toString() + "/" + base + "." + ext,
                                                 QString("%1 (*.%2);;All files (*)").arg(tape ? "Tape image" : "Disc image", ext));
     if (path.isEmpty()) return;
-    if (QFileInfo(path).suffix().isEmpty()) path += "." + ext;
+    path = withExtension("New disc image", path, ext);
+    if (path.isEmpty()) return;
     QString abs = QFileInfo(path).absoluteFilePath();
     const auto windows = allWindows();
     for (MainWindow *w : windows)

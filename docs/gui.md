@@ -170,6 +170,10 @@ GUI test.
   directory, or the DFS side in use). At exit a clipboard we still own is cleared (its files are deleted with the
   drag folders). Checked across real processes on X11 (Xvfb + xclip: CP/M copy -> Acorn paste, a GNOME-style file
   list -> paste); Windows Explorer and macOS Finder are not tested.
+- **Extract** (`extractSelected`) never overwrites a file without asking: the kit's `confirmOverwrite` is given the
+  core's `HostPlan` (every name `AcornPolicy` will write: `.inf` files, HostFS names, "Drive 0" / "Drive 2"), and the
+  same plan is then written. New disc image asks when the name typed gets its extension added (the kit's
+  `withExtension`).
 - **Dragging out** (`dragout.h/.cpp`, spec in `core/docs/retro-files-format.md`): `makeMime`
   returns a `dw::DragOutMime` (built from `RetroFiles::dragSpec`) carrying the private formats *and* `text/uri-list` + the retro-files JSON.
   Those two are produced lazily (the core's `dw::DragOutMime`): the selection is exported (`exportRefs`) and written by

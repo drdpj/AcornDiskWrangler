@@ -18,6 +18,7 @@
 #include "mainwindow.h"
 #include "windowhelp.h"
 #include "hostpolicy.h"
+#include "newdisc.h"
 #include "viewer.h"
 #include <diskwrangler/app/fileopen.h>
 #include <diskwrangler/ui/discmap.h>
@@ -31,6 +32,7 @@
 #include <QDialogButtonBox>
 #include <QLineEdit>
 #include <QCheckBox>
+#include <QComboBox>
 #include <QInputDialog>
 #include <QMessageBox>
 #include <QMimeData>
@@ -117,6 +119,126 @@ static void extractDeleted(MainWindow* w,const QByteArray& gone){
     QFile f(td.path()+"/_ONE.BIN");
     printf("  extracted: %s; %s\n",qPrintable(got.join(",")),qPrintable(w->statusBar()->currentMessage()));
     CHECK(got==QStringList("_ONE.BIN") && f.open(QIODevice::ReadOnly) && f.readAll()==gone && !w->document()->dirty());
+}
+static void spit(const QString& path,const QByteArray& bytes){
+    QDir().mkpath(QFileInfo(path).absolutePath());
+    QFile f(path); CHECK(f.open(QIODevice::WriteOnly) && f.write(bytes)==bytes.size());
+}
+static QByteArray slurp(const QString& path){
+    QFile f(path);
+    return f.open(QIODevice::ReadOnly)?f.readAll():QByteArray("<missing>");
+}
+// Answers the message box expected next, and keeps its text.
+static QString asked;
+static void answer(QMessageBox::StandardButton with){
+    asked.clear();
+    whenModal<QMessageBox>([with](QMessageBox* mb){ asked=mb->text(); mb->button(with)->click(); },
+                           "expected a question");
+}
+// Extract never overwrites a file without asking (deliberate change 26): the names it will really write. An unexpected
+// question is reported by the guard in main, and dismissed.
+static void extractAsks(){
+    using Act=dw::ui::DiscWindow::Act;
+    QTemporaryDir td; const QString d=td.path(); QString err;
+    CHECK(NewDisc::create(d+"/x.dsd",NewDisc::DfsDs80,"",false,&err));
+    CHECK(NewDisc::create(d+"/x.adl",NewDisc::AdfsL,"",true,&err));
+    MainWindow* S=openWin(d+"/x.dsd"); MainWindow* H=openWin(d+"/x.adl");
+    auto put=[&](MainWindow* w,int mount,const dw::fs::Path& dir,const char* name,const char* bytes){
+        CHECK(w->document()->disc().transact([&](QString* e){
+            const dw::fs::AttrValues attrs{{"load",0x1900u},{"exec",0x8023u}};
+            return w->document()->disc().volume(mount)->write(dir,name,bytes,attrs,QDateTime(),false,e); },&err));
+    };
+    put(S,S->document()->dfsMount(0),{},"$.HELLO","side 0"); put(S,S->document()->dfsMount(1),{},"$.HELLO","side 2");
+    const int hm=H->document()->adfsMount();
+    put(H,hm,{},"HELLO","adfs");
+    CHECK(H->document()->disc().transact([&](QString* e){
+        return H->document()->disc().volume(hm)->mkdir({},"SUB",e); },&err));
+    put(H,hm,dw::fs::Path({"SUB"}),"INNER","inner");
+    S->refresh(); H->refresh(); pump();
+    int n=0; QString in;                                   // a new folder for each case
+    auto folder=[&]{ in=d+QString("/out%1").arg(++n); QDir().mkpath(in); };
+    auto extract=[&](MainWindow* w){ intoFolder(in); w->action(Act::Extract)->trigger(); pump(); };
+    auto choose=[&](MainWindow* w,QTreeWidget* t,const QList<QTreeWidgetItem*>& rows){
+        w->tabWidget()->setCurrentWidget(t); t->clearSelection();
+        for(QTreeWidgetItem* it : rows){ CHECK(it); if(it) it->setSelected(true); }
+        w->updateUi(); pump(); };
+    auto files=[&]{ return QDir(in).entryList(QDir::Files|QDir::System); };
+
+    // DFS, one side: nothing there; the file and its .inf there; No, then Yes
+    QTreeWidget* dt=wt::dfsTree(S);
+    QTreeWidgetItem *zero=findItem(S->dfsRoot(0),"$.HELLO"), *two=findItem(S->dfsRoot(1),"$.HELLO");
+    choose(S,dt,{zero}); folder(); extract(S);
+    CHECK(slurp(in+"/HELLO")=="side 0" && slurp(in+"/HELLO.inf").startsWith("$.HELLO"));
+    spit(in+"/HELLO","mine"); spit(in+"/HELLO.inf","mine");
+    answer(QMessageBox::No); extract(S);
+    printf("  DFS: %s\n",qPrintable(asked));
+    CHECK(asked=="2 files already exist in that folder: HELLO, HELLO.inf. Overwrite them?");
+    CHECK(slurp(in+"/HELLO")=="mine" && slurp(in+"/HELLO.inf")=="mine");
+    answer(QMessageBox::Yes); extract(S);
+    CHECK(slurp(in+"/HELLO")=="side 0" && slurp(in+"/HELLO.inf").startsWith("$.HELLO"));
+    // DFS, both sides: each side's folder; No writes none of it
+    choose(S,dt,{zero,two}); folder(); spit(in+"/Drive 0/HELLO.inf","mine"); spit(in+"/Drive 2/HELLO","mine");
+    answer(QMessageBox::No); extract(S);
+    printf("  both sides: %s\n",qPrintable(asked));
+    CHECK(asked=="2 files already exist in that folder: Drive 0/HELLO.inf, Drive 2/HELLO. Overwrite them?");
+    CHECK(slurp(in+"/Drive 0/HELLO.inf")=="mine" && slurp(in+"/Drive 2/HELLO")=="mine"
+          && !QFileInfo::exists(in+"/Drive 0/HELLO"));
+    answer(QMessageBox::Yes); extract(S);
+    CHECK(slurp(in+"/Drive 0/HELLO")=="side 0" && slurp(in+"/Drive 2/HELLO")=="side 2");
+
+    // ADFS: only the .inf there; a broken link; a file in a folder; the folder alone (nothing to lose, not asked)
+    QTreeWidget* ht=wt::adfsTree(H);
+    choose(H,ht,{find(ht,"HELLO")}); folder(); spit(in+"/HELLO.inf","mine");
+    answer(QMessageBox::No); extract(H);
+    CHECK(asked=="HELLO.inf already exists in that folder. Overwrite it?" && files()==QStringList("HELLO.inf")
+          && slurp(in+"/HELLO.inf")=="mine");
+#ifdef Q_OS_UNIX
+    folder(); CHECK(QFile::link(d+"/nowhere",in+"/HELLO"));
+    answer(QMessageBox::No); extract(H);
+    CHECK(asked=="HELLO already exists in that folder. Overwrite it?" && QFileInfo(in+"/HELLO").isSymLink()
+          && files()==QStringList("HELLO"));
+#endif
+    choose(H,ht,{find(ht,"SUB")}); folder(); spit(in+"/SUB/INNER","mine");
+    answer(QMessageBox::No); extract(H);
+    CHECK(asked=="SUB/INNER already exists in that folder. Overwrite it?" && slurp(in+"/SUB/INNER")=="mine");
+    folder(); spit(in+"/SUB/OTHER","mine"); extract(H);
+    CHECK(slurp(in+"/SUB/INNER")=="inner" && slurp(in+"/SUB/OTHER")=="mine");
+    // RISC OS HostFS names
+    const auto option=[&](const QString& text){
+        for(QAction* a : H->findChildren<QAction*>()) if(a->text()==text) return a;
+        return static_cast<QAction*>(nullptr); };
+    QAction *hostFs=option("Write RISC OS HostFS names when extracting");
+    QAction *inf=option("Write .inf sidecar files when extracting");
+    CHECK(hostFs && inf && inf->isChecked());
+    hostFs->setChecked(true);
+    choose(H,ht,{find(ht,"HELLO")}); folder(); spit(in+"/HELLO,00001900-00008023","mine");
+    answer(QMessageBox::No); extract(H);
+    CHECK(asked=="HELLO,00001900-00008023 already exists in that folder. Overwrite it?"
+          && slurp(in+"/HELLO,00001900-00008023")=="mine");
+    inf->setChecked(true);
+    S->document()->revert(); H->document()->revert(); S->refresh(); H->refresh();
+    S->close(); H->close(); pump();
+}
+// New disc image, a name typed without its extension where a file with it is there (deliberate change 26)
+static void newImageAsks(MainWindow* w){
+    QTemporaryDir td; const QString made=td.path()+"/untitled.adl";
+    auto create=[&]{
+        whenModal<QDialog>([&](QDialog* dlg){
+            QComboBox* type=dlg->findChild<QComboBox*>();
+            type->setCurrentIndex(type->findData(int(NewDisc::AdfsL)));
+            whenModal<QFileDialog>([&](QFileDialog* f){
+                f->findChild<QLineEdit*>("fileNameEdit")->setText(td.path()+"/untitled");
+                QMetaObject::invokeMethod(f,"accept"); },"expected the file dialog");
+            dlg->accept(); },"expected the New image dialog");
+        QMetaObject::invokeMethod(w,"newImageDialog",Qt::DirectConnection); pump(); };
+    spit(made,"mine");
+    const int n=wt::windows().size();
+    answer(QMessageBox::No); create();
+    CHECK(asked=="untitled.adl already exists in that folder. Overwrite it?" && slurp(made)=="mine"
+          && wt::windows().size()==n);
+    answer(QMessageBox::Yes); create();
+    CHECK(QFileInfo(made).size()==655360 && wt::windows().size()==n+1);
+    if(wt::windows().size()==n+1){ wt::windows().last()->close(); pump(); }
 }
 static QStringList tabTexts(MainWindow& w){ QStringList l; for(int i=0;i<w.tabWidget()->count();++i) l<<w.tabWidget()->tabText(i); return l; }
 
@@ -779,6 +901,10 @@ int main(int argc,char**argv){
         autoYes(); W->action(Act::Revert)->trigger(); pump(); W->close(); pump();
         dw::ui::DiscWindow::autoAnswer=before;
     }
+
+    // ---------------------------------------------------------------- files already there: Extract, New disc image
+    extractAsks();
+    newImageAsks(A);
 
     // ---------------------------------------------------------------- save everything, check the files
     for(MainWindow* w : {A,B,C,D,E,F,G}){ CHECK(w->save()); }

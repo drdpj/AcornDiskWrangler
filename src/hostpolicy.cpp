@@ -317,50 +317,48 @@ int AcornPolicy::uniqueAt(const dw::TransferItem &it, const QString &host) const
     return parseHostFsName(host, 0, &name, &load, &exec) ? host.lastIndexOf(',') : -1;
 }
 
-void AcornPolicy::afterFile(const dw::TransferItem &it, const QString &absDir, const QString &relDir, const QString &host,
-                            dw::xfer::UsedNames &used, QStringList *topLevel, QStringList *errors) const {
-    const bool dfs = it.sourceFs == "dfs";
-    const bool tape = it.sourceFs == "cfs";
-    if (hostFsFile(it)) {                // a typed file's date is the host file's time; nothing else is written
-        quint32 load = 0, exec = 0;
-        const QJsonObject acorn = it.attrs.value("acorn");
-        parseHex(acorn["load"], &load);
-        parseHex(acorn["exec"], &exec);
-        qint64 ms;
-        hostFsName(QString(), load, exec, it.sourceFs == "adfs", &ms);
-        QFile f(absDir + "/" + host);
-        if (ms >= 0 && !(f.open(QIODevice::Append) && f.setFileTime(QDateTime::fromMSecsSinceEpoch(ms, QTimeZone::utc()), QFileDevice::FileModificationTime)))
-            errors->append(host + ": the date can't be set (" + f.errorString() + ")");
-        return;
-    }
-    if (m_names != HostNames::Inf || !(dfs || tape || it.sourceFs == "adfs")) return;
-    if (tape && !it.attrs.contains("acorn")) return;     // a tape's unrecognised data: no file, so no .inf
+QString AcornPolicy::sidecarName(const dw::TransferItem &it, const QString &host) const {
+    const bool acornFile = it.sourceFs == "dfs" || it.sourceFs == "adfs" ||
+                           (it.sourceFs == "cfs" && it.attrs.contains("acorn"));      // not a tape's unrecognised data
+    return m_names == HostNames::Inf && acornFile ? host + ".inf" : QString();
+}
+
+QByteArray AcornPolicy::sidecar(const dw::TransferItem &it) const {
     const QJsonObject acorn = it.attrs.value("acorn");
     const QString access = acorn["access"].toString();
     quint32 load = 0, exec = 0;
     parseHex(acorn["load"], &load);
     parseHex(acorn["exec"], &exec);
-    QString line;
-    if (dfs)
-        line = dw::dfs::infLineDfs(it.name[0], it.name.mid(2), load, exec, quint32(it.data.size()), access.contains('L'));
-    else {
-        const quint8 attr = quint8((access.contains('R') ? dw::dfs::InfR : 0) | (access.contains('W') ? dw::dfs::InfW : 0) |
-                                   (access.contains('E') ? dw::dfs::InfE : 0) | (access.contains('L') ? dw::dfs::InfL : 0) |
-                                   (access.contains('r') ? 0x10 : 0) | (access.contains('w') ? 0x20 : 0));   // RISC OS's public r, w
-        line = dw::dfs::infLineAdfs(it.name, load, exec, quint32(it.data.size()), attr);
-        // a tape file's name may hold a space, which would end the name, or a '.', which a reader takes for ADFS's
-        // levels: such a name is quoted, as the .inf format allows (readInf keeps a quoted name whole)
-        static const QRegularExpression spaceOrDot("[\\s.]");
-        if (tape && it.name.contains(spaceOrDot))
-            line = QString::asprintf("\"%s\" %08X %08X %08X %02X\n", qPrintable(it.name), load, exec, unsigned(it.data.size()), unsigned(attr));
-    }
-    QString infName = used.unique(host + ".inf", false);
-    dw::clearBrokenLink(absDir + "/" + infName);
-    QFile inf(absDir + "/" + infName);
-    if (!inf.open(QIODevice::WriteOnly | QIODevice::Truncate) || inf.write(line.toLatin1()) < 0)
-        errors->append(QString("%1: %2").arg(infName, inf.errorString()));
-    else if (topLevel)
-        topLevel->append(relDir.isEmpty() ? infName : relDir + "/" + infName);
+    const quint32 length = quint32(it.data.size());
+    if (it.sourceFs == "dfs")
+        return dw::dfs::infLineDfs(it.name[0], it.name.mid(2), load, exec, length, access.contains('L')).toLatin1();
+    const quint8 attr = quint8((access.contains('R') ? dw::dfs::InfR : 0) | (access.contains('W') ? dw::dfs::InfW : 0) |
+                               (access.contains('E') ? dw::dfs::InfE : 0) | (access.contains('L') ? dw::dfs::InfL : 0) |
+                               // RISC OS's public r, w
+                               (access.contains('r') ? 0x10 : 0) | (access.contains('w') ? 0x20 : 0));
+    // a tape file's name may hold a space, which would end the name, or a '.', which a reader takes for ADFS's
+    // levels: such a name is quoted, as the .inf format allows (readInf keeps a quoted name whole)
+    static const QRegularExpression spaceOrDot("[\\s.]");
+    if (it.sourceFs == "cfs" && it.name.contains(spaceOrDot))
+        return QString::asprintf("\"%s\" %08X %08X %08X %02X\n", qPrintable(it.name), load, exec, unsigned(length),
+                                 unsigned(attr)).toLatin1();
+    return dw::dfs::infLineAdfs(it.name, load, exec, length, attr).toLatin1();
+}
+
+// A file named the HostFS way with a type has its date as the host file's time.
+void AcornPolicy::afterFile(const dw::TransferItem &it, const QString &absDir, const QString &, const QString &host,
+                            dw::xfer::UsedNames &, QStringList *, QStringList *errors) const {
+    if (!hostFsFile(it)) return;
+    quint32 load = 0, exec = 0;
+    const QJsonObject acorn = it.attrs.value("acorn");
+    parseHex(acorn["load"], &load);
+    parseHex(acorn["exec"], &exec);
+    qint64 ms;
+    hostFsName(QString(), load, exec, it.sourceFs == "adfs", &ms);
+    QFile f(absDir + "/" + host);
+    const QDateTime when = QDateTime::fromMSecsSinceEpoch(ms, QTimeZone::utc());
+    if (ms >= 0 && !(f.open(QIODevice::Append) && f.setFileTime(when, QFileDevice::FileModificationTime)))
+        errors->append(host + ": the date can't be set (" + f.errorString() + ")");
 }
 
 } // namespace RetroFiles

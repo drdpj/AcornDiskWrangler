@@ -113,6 +113,9 @@ public:
     QString hostName(const dw::TransferItem &it) const override;
     bool keepExtension(const dw::TransferItem &it) const override { return it.sourceFs == "fat"; }
     int uniqueAt(const dw::TransferItem &it, const QString &host) const override;
+    QString sidecarName(const dw::TransferItem &it, const QString &host) const override;
+    QByteArray sidecar(const dw::TransferItem &it) const override;
+    // a file with a RISC OS type in its HostFS name: its date
     void afterFile(const dw::TransferItem &it, const QString &absDir, const QString &relDir, const QString &host,
                    dw::xfer::UsedNames &used, QStringList *topLevel, QStringList *errors) const override;
 private:

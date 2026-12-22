@@ -17,7 +17,6 @@
  */
 // mainwindow_files.cpp - adding and dropping files, New directory, Delete and Extract.
 #include "mainwindow.h"
-#include <diskwrangler/xfer/hostname.h>
 #include <diskwrangler/app/appsettings.h>
 #include "mainwindow_p.h"
 #include "dragout.h"
@@ -438,13 +437,6 @@ void MainWindow::extractSelected() {
                 if (r.valid() && !r.root && !r.isDeleted()) items << Item(r.mount, r.path);
             }
         }
-        for (const Item &i : std::as_const(items))
-            if (dw::hostNameTaken(dest + "/" + dw::hostSafeName(i.path.name()))) {
-                if (QMessageBox::question(this, "Extract", "Some files already exist in that folder. Overwrite them?") !=
-                    QMessageBox::Yes)
-                    return;
-                break;
-            }
     }
     QStringList errors;
     QVector<dw::TransferItem> out;
@@ -471,8 +463,13 @@ void MainWindow::extractSelected() {
             out << one;
         }
     }
+    QApplication::restoreOverrideCursor();
+    const std::shared_ptr<dw::xfer::HostPolicy> policy = hostPolicy(out);
+    dw::xfer::HostPlan plan(out, dest, *policy);
+    if (!confirmOverwrite(plan)) return;
     QJsonArray json;
-    dw::xfer::writeHost(out, dest, *hostPolicy(out), nullptr, &json, &errors);
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    plan.write(nullptr, &json, &errors);
     QApplication::restoreOverrideCursor();
     if (errors.isEmpty())
         statusBar()->showMessage(QString(ds >= 0 ? "Extracted %1 file(s) to %2" : "Extracted %1 item(s) to %2").arg(items.size()).arg(dest), 6000);
