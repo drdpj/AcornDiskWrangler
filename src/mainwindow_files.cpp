@@ -389,9 +389,10 @@ static void noDates(QVector<dw::TransferItem> *items) {   // Extract has never s
 // Extract, on the window kit's pattern for copying out: the items (exportItems: a directory with what is in it) are
 // written by this program's host policy (RetroFiles::AcornPolicy: host-safe names, DFS NAME or D.NAME, a .inf beside
 // every ADFS and DFS file when Write .inf is on). The selection of the pane in use, or with nothing selected, all of
-// it: the root of ADFS or DOS, the side in use of DFS. DFS files from both sides go into a folder per side.
+// it: the root of ADFS or DOS, the side in use of DFS. DFS files from both sides go into a folder per side. A deleted
+// file is extracted when it is all that is selected (the kit's extractOneDeleted).
 void MainWindow::extractSelected() {
-    if (!m_doc.isOpen()) return;
+    if (!m_doc.isOpen() || extractOneDeleted(false)) return;
     const int ds = dfsSide();
     const bool dos = ds < 0 && dosActive();
     const bool tape = tapeActive();

@@ -91,6 +91,9 @@ template<class T> static void whenModal(std::function<void(T*)> act,const char* 
         if((*waited+=50)>=3000){ printf("  (%s)\n",missing); t->stop(); t->deleteLater(); delete waited; --waiting; } });
     t->start(); }
 static void autoYes(){ whenModal<QMessageBox>([](QMessageBox* mb){ auto*b=mb->button(QMessageBox::Yes); if(b) b->click(); else printf("  (no Yes button)\n"); },"expected a prompt"); }
+static void intoFolder(const QString& dir){ whenModal<QFileDialog>([dir](QFileDialog* f){
+    f->findChild<QLineEdit*>("fileNameEdit")->setText(dir);
+    QMetaObject::invokeMethod(f,"accept"); },"expected a folder question"); }
 static MainWindow* openWin(const QString& path){ auto* w=new MainWindow; w->resize(900,600); w->show(); if(!w->openFile(path)){ printf("open failed %s\n",qPrintable(path)); ++fails; } pump(); return w; }
 // A file and its .inf written where broken symbolic links have their names: the links are replaced (deliberate
 // change 24)
@@ -105,6 +108,15 @@ static void overBrokenLinks(){
     CHECK(errors.isEmpty() && QDir(td.path()).entryList(QDir::Files)==QStringList());
     for(const char* n : {"PROG","PROG.inf"}) CHECK(QFileInfo(in+"/"+n).isFile() && !QFileInfo(in+"/"+n).isSymLink());
 #endif
+}
+// Extract with only the deleted file ?ONE.BIN selected (deliberate change 25): that file, not the whole disc (KEEP.TXT)
+static void extractDeleted(MainWindow* w,const QByteArray& gone){
+    QTemporaryDir td; intoFolder(td.path());
+    w->action(dw::ui::DiscWindow::Act::Extract)->trigger(); pump();
+    const QStringList got=QDir(td.path()).entryList(QDir::Files);
+    QFile f(td.path()+"/_ONE.BIN");
+    printf("  extracted: %s; %s\n",qPrintable(got.join(",")),qPrintable(w->statusBar()->currentMessage()));
+    CHECK(got==QStringList("_ONE.BIN") && f.open(QIODevice::ReadOnly) && f.readAll()==gone && !w->document()->dirty());
 }
 static QStringList tabTexts(MainWindow& w){ QStringList l; for(int i=0;i<w.tabWidget()->count();++i) l<<w.tabWidget()->tabText(i); return l; }
 
@@ -723,6 +735,7 @@ int main(int argc,char**argv){
             CHECK(und->isEnabled() && !U->action(Act::Delete)->isEnabled() && !U->action(Act::Copy)->isEnabled() && !U->action(Act::Properties)->isEnabled()
                   && !U->action(Act::Rename)->isEnabled());
             CHECK(wt::dosTree(U)->makeMime({rows[0]})==nullptr);           // nothing to drag
+            extractDeleted(U,gone);
             overBrokenLinks();
             und->trigger(); pump();
             QByteArray got; v=U->document()->disc().volume(um);
