@@ -552,6 +552,22 @@ static void roundTrip(const QString &base, const QString &tag) {
     for (int i = 0; i < Arc::MaxDirEntries; ++i)
         CHECK(v.write(P({"Many"}), QString("n%1").arg(i), pattern(i * 97 % 3000, quint32(i)), {}, QDateTime(), false, &err), tag + ": " + err);
     CHECK(!v.write(P({"Many"}), "n77", QByteArray("x"), {}, QDateTime(), false, &err) && err.contains("full"), tag + ": a 78th entry: " + err);
+    // that directory with a name holding %1 (which the program refuses in a new name): the message shows it as it is
+    auto renameInRoot = [&](const QString &from, const QString &to) {
+        Arc::Dir root;
+        CHECK(o.disc.readDir(o.disc.rootInd(), &root, &err) && root.indexOf(from) >= 0, tag + ": " + err);
+        root.entries[root.indexOf(from)].setName(to);
+        CHECK(o.disc.writeDir(&root, &err), tag + ": " + err);
+    };
+    renameInRoot("Many", "Man%1%2");
+    CHECK(!v.write(P({"Man%1%2"}), "n77", "x", {}, QDateTime(), false, &err) && err == "$.Man%1%2 is full (77 entries)",
+          tag + ": a 78th entry in Man%1%2: " + err);
+    CHECK(!v.mkdir(P({"Man%1%2"}), "n77", &err) && err == "$.Man%1%2 is full (77 entries)", tag + ": " + err);
+    CHECK(v.write(P({}), "Lone", "x", {}, QDateTime(), false, &err), tag + ": " + err);
+    CHECK(!v.rename(P({"Lone"}), P({"Man%1%2", "Lone"}), &err) && err == "$.Man%1%2 is full (77 entries)",
+          tag + ": a file moved into it: " + err);
+    CHECK(v.remove(P({"Lone"}), &err), tag + ": " + err);
+    renameInRoot("Man%1%2", "Many");
     CHECK(v.mkdir(P({}), "Other", &err) && v.mkdir(P({"Other"}), "Deeper", &err), tag + ": " + err);
     for (int i = 0; i < 12; ++i)
         CHECK(v.write(P({"Other", "Deeper"}), QString("m%1").arg(i), pattern(i * 1500, quint32(i)), {}, QDateTime(), false, &err), tag + ": " + err);

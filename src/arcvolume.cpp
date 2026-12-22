@@ -259,7 +259,7 @@ bool ArcVolume::write(const Path &dir, const QString &name, const QByteArray &da
         e.load = old.load;
         e.exec = old.exec;
     } else if (d.entries.size() >= MaxDirEntries) {
-        *err = QString("%1 is full (%2 entries)").arg(displayPath(dir)).arg(MaxDirEntries);
+        *err = QString("%1 is full (%2 entries)").arg(displayPath(dir), QString::number(MaxDirEntries));
         return false;
     }
     e.setName(name);
@@ -279,7 +279,7 @@ bool ArcVolume::mkdir(const Path &dir, const QString &name, QString *err) {
     if (!dirInd(dir, &pind, err) || !m_disc->readDir(pind, &d, err)) return false;
     if (d.indexOf(name) >= 0) { *err = displayPath(dir.child(name)) + " already exists"; return false; }
     if (d.entries.size() >= MaxDirEntries) {
-        *err = QString("%1 is full (%2 entries)").arg(displayPath(dir)).arg(MaxDirEntries);
+        *err = QString("%1 is full (%2 entries)").arg(displayPath(dir), QString::number(MaxDirEntries));
         return false;
     }
     // as OS_File 8 makes one: stamped Data with the time it was made, 2048 bytes, D only
@@ -365,7 +365,7 @@ bool ArcVolume::rename(const Path &from, const Path &to, QString *err) {
         if (!m_disc->readDir(toInd, &dst, err)) return false;
         if (dst.indexOf(to.name()) >= 0) { *err = displayPath(to) + " already exists"; return false; }
         if (dst.entries.size() >= MaxDirEntries) {
-            *err = QString("%1 is full (%2 entries)").arg(displayPath(to.parent())).arg(MaxDirEntries);
+            *err = QString("%1 is full (%2 entries)").arg(displayPath(to.parent()), QString::number(MaxDirEntries));
             return false;
         }
         src.entries.remove(i);

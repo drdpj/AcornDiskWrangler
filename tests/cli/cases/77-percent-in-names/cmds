@@ -1,0 +1,8 @@
+$TOOL check img.adl --json
+# not a DOSBOOT file: its path is in the message
+$TOOL new none.img --format=dos-640 '--dosboot=host/b%1%2.bin' --json
+# a tape with two files called T%1: the second is listed as T%1 (2)
+$TOOL new img.uef --format=uef --quiet
+$TOOL put img.uef 'host/T%1' / --json
+$TOOL put img.uef 'host/other/T%1' / --json
+$TOOL ls img.uef --json

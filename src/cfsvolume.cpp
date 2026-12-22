@@ -113,7 +113,7 @@ bool CfsVolume::reload(QString *) {
         QString base = it.type == Cfs::Item::FileItem ? Cfs::nameText(it.file.name) : unrecognisedLabel(it);
         if (base.isEmpty()) base = "(no name)";
         QString n = base;
-        for (int k = 2; used.contains(n.toUpper()); ++k) n = QString("%1 (%2)").arg(base).arg(k);
+        for (int k = 2; used.contains(n.toUpper()); ++k) n = QString("%1 (%2)").arg(base, QString::number(k));
         used.insert(n.toUpper());
         m_names << n;
     }
@@ -419,7 +419,8 @@ QString CfsVolume::nameWhenAdded(const QString &realName) const {
     for (const QString &n : m_names) used.insert(n.toUpper());
     QString n = realName;
     int i;
-    for (int k = 2; used.contains(n.toUpper()) || find(Path({n}), &i, nullptr); ++k) n = QString("%1 (%2)").arg(realName).arg(k);
+    for (int k = 2; used.contains(n.toUpper()) || find(Path({n}), &i, nullptr); ++k)
+        n = QString("%1 (%2)").arg(realName, QString::number(k));
     return n;
 }
 

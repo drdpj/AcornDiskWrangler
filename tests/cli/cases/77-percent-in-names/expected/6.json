@@ -1,0 +1,63 @@
+{
+    "changes": [
+    ],
+    "command": "ls",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img.uef",
+    "ok": true,
+    "result": {
+        "entries": [
+            {
+                "accessed": null,
+                "attrs": {
+                    "blocks": 1,
+                    "exec": "00000000",
+                    "load": "00000000",
+                    "position": 1,
+                    "protected": false
+                },
+                "created": null,
+                "display": "T%1",
+                "kind": "file",
+                "modified": null,
+                "name": "T%1",
+                "path": [
+                    "T%1"
+                ],
+                "problem": null,
+                "size": 5,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "blocks": 1,
+                    "exec": "00000000",
+                    "load": "00000000",
+                    "position": 2,
+                    "protected": false
+                },
+                "created": null,
+                "display": "T%1 (2)",
+                "kind": "file",
+                "label": "T%1",
+                "modified": null,
+                "name": "T%1 (2)",
+                "path": [
+                    "T%1 (2)"
+                ],
+                "problem": null,
+                "size": 6,
+                "sizeExact": true
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "tape",
+    "warnings": [
+    ]
+}

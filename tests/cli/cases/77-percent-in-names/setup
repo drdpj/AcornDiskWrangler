@@ -1,0 +1,29 @@
+#!/bin/bash
+# Names holding %1 to %9 (core v1.13.2, deliberate change 23): each message must show them as they are.
+# img.adl: an ADFS L floppy whose directory names were changed by hand to hold a % (ADFS refuses one in a new name),
+# with two files on one sector, a file outside the disc and a directory at an impossible place
+mkdir -p host/other
+printf 'one' > host/ONE; printf 'two' > host/TWO; printf 'three' > host/THR
+$TOOL new img.adl --format=adfs-l --quiet
+$TOOL put img.adl host/ONE host/THR host/TWO / --quiet
+$TOOL mkdir img.adl Dir --quiet
+python3 -I - <<'PY'
+d = bytearray(open("img.adl", "rb").read())
+# name -> its new name and first sector (an entry of the root, at sector 2: 26 bytes, the name in the low 7 bits, the
+# sector at 22)
+new = {"Dir": ("D%1", 1), "ONE": ("A%1", 7), "THR": ("C%3", 0x5000), "TWO": ("B%2", 7)}
+at = 2 * 256 + 5
+while d[at]:
+    name = "".join(chr(b & 127) for b in d[at:at + 10]).split("\r")[0]
+    to, sector = new.pop(name)
+    for i, ch in enumerate(to):
+        d[at + i] = d[at + i] & 128 | ord(ch)
+    d[at + 22:at + 25] = sector.to_bytes(3, "little")
+    at += 26
+assert not new, new
+open("img.adl", "wb").write(d)
+open("host/b%1%2.bin", "wb").write(bytes(70000))
+# two files of one name for a tape
+open("host/T%1", "wb").write(b"first")
+open("host/other/T%1", "wb").write(b"second")
+PY

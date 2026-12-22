@@ -228,7 +228,8 @@ static bool hybridBootTrack(const QString &src, QByteArray *track, QString *err)
         return true;
     }
     if (size < 1 || size > MaxDosBoot || di.kind != DiskInfo::Unknown) {
-        *err = QString("%1 is neither a DOS Plus 640K disc image nor a DOSBOOT file (at most %2 bytes)").arg(src).arg(MaxDosBoot);
+        *err = QString("%1 is neither a DOS Plus 640K disc image nor a DOSBOOT file (at most %2 bytes)")
+                   .arg(src, QString::number(MaxDosBoot));
         return false;
     }
     QByteArray boot = f.readAll();

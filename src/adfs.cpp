@@ -613,7 +613,8 @@ bool Image::addFileInner(quint32 parent, const QString &name, const QByteArray &
     if (n) {
         if (!m_map.allocate(n, &start)) {
             *err = QString("not enough contiguous free space for '%1' (needs %2 sectors; largest free block is %3, total free %4)")
-                       .arg(name).arg(n).arg(m_map.largestRun()).arg(m_map.freeSectors());
+                       .arg(name, QString::number(n), QString::number(m_map.largestRun()),
+                            QString::number(m_map.freeSectors()));
             return false;
         }
         writeSectors(start, data);
@@ -846,7 +847,7 @@ Report Image::validate() const {
         seen.insert(it.sector);
         if (it.depth > 64) { r.errors << QString("directory nesting too deep at %1").arg(it.path); continue; }
         if (it.sector < RootSector || quint64(it.sector) + DirSectors > map.total) {
-            r.errors << QString("directory %1 is at an invalid sector (%2)").arg(it.path).arg(it.sector);
+            r.errors << QString("directory %1 is at an invalid sector (%2)").arg(it.path, QString::number(it.sector));
             continue;
         }
         objs.append({it.sector, DirSectors, "directory " + it.path, false});
@@ -867,7 +868,8 @@ Report Image::validate() const {
                 quint32 n = sectorsFor(en.length);
                 if (n == 0) continue;
                 if (en.sin < FirstDataSector || quint64(en.sin) + n > map.total)
-                    r.errors << QString("file %1 (sector %2, %3 sectors) lies outside the data area").arg(p).arg(en.sin).arg(n);
+                    r.errors << QString("file %1 (sector %2, %3 sectors) lies outside the data area")
+                                    .arg(p, QString::number(en.sin), QString::number(n));
                 else
                     objs.append({en.sin, n, "file " + p, false});
             }
@@ -881,7 +883,7 @@ Report Image::validate() const {
     for (const Obj &o : objs) {
         if (o.start < maxEnd) {
             if (++overlaps <= 20)
-                r.errors << QString("%1 (sector %2) overlaps %3").arg(o.what).arg(o.start).arg(maxWhat);
+                r.errors << QString("%1 (sector %2) overlaps %3").arg(o.what, QString::number(o.start), maxWhat);
         }
         if (quint64(o.start) + o.len > maxEnd) { maxEnd = quint64(o.start) + o.len; maxWhat = o.what; }
         (o.isFree ? freeSecs : used) += o.len;
