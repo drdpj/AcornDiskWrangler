@@ -196,7 +196,8 @@ public:
     QString id() const override { return "fat"; }
     QVector<Candidate> probe(const ProbeContext &ctx) const override {
         QVector<Candidate> out;
-        for (Candidate c : m_fat.probe(ctx)) {
+        const auto fatReadings = m_fat.probe(ctx);
+        for (Candidate c : fatReadings) {
             const dw::fat::Found f = std::any_cast<dw::fat::Found>(c.data);
             DiskInfo info = baseInfo(ctx);
             info.kind = f.acorn800 ? DiskInfo::DosAcorn800 : DiskInfo::DosPc;
@@ -253,7 +254,8 @@ public:
     QString id() const override { return "dfs"; }
     QVector<Candidate> probe(const ProbeContext &ctx) const override {
         QVector<Candidate> out;
-        for (Candidate c : m_dfs.probe(ctx)) {
+        const auto dfsReadings = m_dfs.probe(ctx);
+        for (Candidate c : dfsReadings) {
             DiskInfo info = baseInfo(ctx);
             info.description = c.description;
             if (c.foreign()) {

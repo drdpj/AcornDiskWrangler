@@ -436,7 +436,7 @@ void NewMap::refresh() {
         return a.zone != b.zone ? a.zone < b.zone : a.bit < b.bit;
     });
     QVector<Fragment> out;
-    for (const Fragment &f : m_frags) {
+    for (const Fragment &f : std::as_const(m_frags)) {
         if (f.free && !out.isEmpty() && out.last().free && out.last().zone == f.zone && out.last().bit + out.last().bits == f.bit) {
             out.last().bits += f.bits;
             continue;
@@ -467,15 +467,15 @@ bool NewMap::allocate(quint64 bytes, quint32 *id, QString *err) {
     // what to take from which free fragment: a fragment taken in part leaves a free fragment of at least minBits
     QVector<QPair<int, quint32>> take;
     auto fits = [&](quint32 have, quint32 want) { return have == want || have >= want + mb; };
-    for (int i : freeIdx)
+    for (int i : std::as_const(freeIdx))
         if (fits(m_frags[i].bits, need)) { take << qMakePair(i, need); break; }
     if (take.isEmpty())                    // the first that holds it, all of it (what is over is too small to keep free)
-        for (int i : freeIdx)
+        for (int i : std::as_const(freeIdx))
             if (m_frags[i].bits >= need) { take << qMakePair(i, m_frags[i].bits); break; }
     if (take.isEmpty()) {                  // several: the largest first
         std::stable_sort(freeIdx.begin(), freeIdx.end(), [&](int a, int b) { return m_frags[a].bits > m_frags[b].bits; });
         quint32 left = need;
-        for (int i : freeIdx) {
+        for (int i : std::as_const(freeIdx)) {
             if (!left) break;
             const quint32 have = m_frags[i].bits;
             quint32 n = have <= left ? have : qMax(left, mb);
@@ -497,7 +497,7 @@ bool NewMap::allocate(quint64 bytes, quint32 *id, QString *err) {
             if (!used.contains(c)) { got = c; break; }
     }
     if (!got) { *err = "the map has no unused object id left"; return false; }
-    for (const auto &t : take) {
+    for (const auto &t : std::as_const(take)) {
         Fragment &f = m_frags[t.first];
         if (t.second < f.bits) {
             Fragment rest = f;
@@ -665,7 +665,7 @@ bool Disc::reload(QString *err) {
         if (!readBytes(0, 512, &s01, err)) return false;
         QStringList warns;
         Adfs::FsMap::parse(s01, &m_oldMap, &m_mapErrors, &warns);
-        for (const Adfs::FsMap::Run &r : m_oldMap.runs)
+        for (const Adfs::FsMap::Run &r : std::as_const(m_oldMap.runs))
             if (r.start < (OldMapRootAt + DirBytes) / 256)
                 m_mapErrors << QString("free run at %1 overlaps the map or the root directory").arg(hex(quint64(r.start) * 256));
         m_root = OldMapRootAt >> 8;
@@ -745,7 +745,7 @@ bool Disc::readDir(quint32 ind, Dir *d, QString *err) const {
     QVector<Extent> xs;
     if (!objectExtents(ind, DirBytes, &xs, err)) return false;
     QByteArray raw;
-    for (const Extent &x : xs) {
+    for (const Extent &x : std::as_const(xs)) {
         QByteArray b;
         if (!readBytes(x.start, x.length, &b, err)) return false;
         raw += b;
@@ -758,7 +758,7 @@ bool Disc::readFile(const Entry &e, QByteArray *out, QString *err) const {
     if (!objectExtents(e.ind, e.length, &xs, err)) return false;
     out->clear();
     out->reserve(int(e.length));
-    for (const Extent &x : xs) {
+    for (const Extent &x : std::as_const(xs)) {
         QByteArray b;
         if (!readBytes(x.start, x.length, &b, err)) return false;
         *out += b;
@@ -774,10 +774,11 @@ QVector<Extent> Disc::mapExtents() const {
     QVector<Extent> root;
     QString e;
     objectExtents(m_root, DirBytes, &root, &e);
-    for (const Extent &x : m_map.object(2)) {
+    const auto bootExtents = m_map.object(2);
+    for (const Extent &x : bootExtents) {
         quint64 s = x.start;
         const quint64 end = x.start + x.length;
-        for (const Extent &r : root) {
+        for (const Extent &r : std::as_const(root)) {
             if (r.start >= end || r.start + r.length <= s) continue;
             if (r.start > s) out << Extent{s, r.start - s};
             s = qMax(s, r.start + r.length);
@@ -848,7 +849,8 @@ bool Disc::allocFile(const Dir &parent, quint64 length, quint32 *ind, QString *e
             const quint32 id = e.objectId();
             if (!objs.contains(id)) {
                 quint64 bytes = 0;
-                for (const Extent &x : m_map.object(id)) bytes += x.length;
+                const auto extents = m_map.object(id);
+                for (const Extent &x : extents) bytes += x.length;
                 objs[id] = QVector<bool>(int(qMin<quint64>(255, bytes / unit)), false);
             }
             QVector<bool> &u = objs[id];
@@ -907,7 +909,7 @@ bool Disc::writeObject(quint32 ind, const QByteArray &data, QString *err) {
     QVector<Extent> xs;
     if (!objectExtents(ind, quint64(data.size()), &xs, err)) return false;
     qint64 at = 0;
-    for (const Extent &x : xs) {
+    for (const Extent &x : std::as_const(xs)) {
         if (!m_lin->write(qint64(x.start), data.mid(int(at), int(x.length)), err)) return false;
         at += qint64(x.length);
     }
@@ -1063,7 +1065,7 @@ dw::fs::Report Disc::check() const {
         QString e;
         if (!objectExtents(ind, DirBytes, &xs, &e)) { rep.errors << path + ": " + e; return; }
         QByteArray raw;
-        for (const Extent &x : xs) {
+        for (const Extent &x : std::as_const(xs)) {
             QByteArray b;
             if (!readBytes(x.start, x.length, &b, &e)) { rep.errors << path + ": " + e; return; }
             raw += b;
@@ -1071,7 +1073,7 @@ dw::fs::Report Disc::check() const {
         Dir d;
         QStringList problems;
         if (!Dir::parse(ind, raw, &d, &problems, &e)) { rep.errors << path + ": " + e; return; }
-        for (const QString &p : problems) rep.errors << path + ": " + p;
+        for (const QString &p : std::as_const(problems)) rep.errors << path + ": " + p;
         if (d.parent != parentInd)
             rep.errors << QString("%1: its parent is given as %2, but it is in %3").arg(path, hex(d.parent), hex(parentInd));
         QSet<QString> names;
@@ -1079,7 +1081,7 @@ dw::fs::Report Disc::check() const {
             if (Dir::nameLess(d.entries[i].nameRaw, d.entries[i - 1].nameRaw))
                 rep.errors << QString("%1: %2 comes before %3, out of FileCore's order")
                                   .arg(path, d.entries[i - 1].name(), d.entries[i].name());
-        for (const Entry &x : d.entries) {
+        for (const Entry &x : std::as_const(d.entries)) {
             const QString p = path + "." + x.name();
             if (x.name().isEmpty()) rep.errors << path + ": an entry with no name";
             if (names.contains(x.name().toLower())) rep.errors << p + ": the name is there twice";

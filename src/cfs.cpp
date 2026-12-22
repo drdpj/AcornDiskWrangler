@@ -138,7 +138,7 @@ QVector<Block> readBlocks(const QVector<Event> &ev, QVector<int> *spare) {
             continue;
         }
         QByteArray hdr;
-        for (int k : got) hdr.append(char(ev[k].value));
+        for (int k : std::as_const(got)) hdr.append(char(ev[k].value));
         Block b;
         b.first = ev[start].chunk;
         b.name = name.left(10);
@@ -230,18 +230,18 @@ Tape read(const QVector<Piece> &pieces) {
     // holding one byte and nothing else (the dummy byte, noise before a file) are normal; anything more is data the
     // cassette filing system can't read. What lies between two files is one row.
     QSet<int> blockChunks;
-    for (const Block &b : t.blocks)
+    for (const Block &b : std::as_const(t.blocks))
         for (int c = b.first; c <= b.last; ++c) blockChunks.insert(c);
     QHash<int, int> perChunk;                            // bytes in each chunk
     for (const Event &e : ev) if (e.type == Event::Byte) ++perChunk[e.chunk];
     struct Run { int first, last, bytes; };
     QVector<Run> runs;
-    for (int k : spare) {
+    for (int k : std::as_const(spare)) {
         const int c = ev[k].chunk;
         if (blockChunks.contains(c) || perChunk.value(c) == 1) continue;
         bool fileBetween = false;
         if (!runs.isEmpty())
-            for (const Item &f : files)
+            for (const Item &f : std::as_const(files))
                 if (runs.last().last < f.first && f.first <= c) { fileBetween = true; break; }
         if (!runs.isEmpty() && !fileBetween) {
             runs.last().last = c;
@@ -361,10 +361,10 @@ Edit::Edit(const QVector<dw::tape::Chunk> &chunks, const Tape &tape)
     : m_chunks(chunks), m_tape(tape), m_pieces(dw::tape::pieces(dw::tape::Kind::Uef, chunks)) {
     // the information chunks the tape opens with stay at its start
     m_lead = chunks.size();
-    for (const Piece &p : m_pieces)
+    for (const Piece &p : std::as_const(m_pieces))
         if (p.type != Piece::Info) { m_lead = p.first; break; }
     int from = m_lead;
-    for (const Item &i : m_tape.items) {
+    for (const Item &i : std::as_const(m_tape.items)) {
         const int first = itemFirst(i), last = itemLast(i);
         if (first < from || last < first) m_ok = false;   // items that overlap: never changed
         m_spans.append({qMin(from, first), last});
@@ -486,7 +486,7 @@ bool Edit::move(const QVector<int> &items, int before, QVector<dw::tape::Chunk> 
     }
     QVector<Seg> segs;
     segs << old(0, m_lead - 1);
-    for (int i : order) {
+    for (int i : std::as_const(order)) {
         const Span &s = m_spans[i];
         const Item &it = m_tape.items[i];
         bool lead = false;                               // carrier before its first block, as the MOS needs

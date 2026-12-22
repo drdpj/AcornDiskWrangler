@@ -189,7 +189,8 @@ static bool readHostFsName(const QString &p, dw::TransferItem *it, bool asText) 
 static bool hostFsFolder(const QString &dir) {
     QString name;
     quint32 load, exec;
-    for (const QString &f : QDir(dir).entryList(QDir::Files | QDir::Hidden | QDir::System))
+    const auto files = QDir(dir).entryList(QDir::Files | QDir::Hidden | QDir::System);
+    for (const QString &f : files)
         if (RetroFiles::parseHostFsName(f, 0, &name, &load, &exec)) return true;
     return false;
 }

@@ -174,7 +174,7 @@ bool ArcVolume::list(const Path &dir, QVector<dw::fs::Entry> *out, QString *err)
     Dir d;
     if (!dirInd(dir, &ind, err) || !m_disc->readDir(ind, &d, err)) return false;
     out->clear();
-    for (const Entry &e : d.entries) out->append(entry(e));
+    for (const Entry &e : std::as_const(d.entries)) out->append(entry(e));
     return true;
 }
 
@@ -540,7 +540,7 @@ bool ArcVolume::usage(dw::fs::UsageSink *sink, QString *err) const {
         if (nm) byObject[(ind >> 8) & 0x7FFF].prepend(dp); else pieces << dp;
         Dir d;
         if (!m_disc->readDir(ind, &d, &e)) return;
-        for (const Entry &en : d.entries) {
+        for (const Entry &en : std::as_const(d.entries)) {
             const Path p = path.child(en.name());
             if (en.isDir()) { walk(en.ind, p, depth + 1); continue; }
             if (!en.length) continue;
@@ -554,10 +554,10 @@ bool ArcVolume::usage(dw::fs::UsageSink *sink, QString *err) const {
     };
     walk(m_disc->rootInd(), Path(), 0);
     if (!nm) mark(m_disc->mapExtents(), Use::Map, -1);
-    for (const Piece &p : pieces) mark(p.xs, p.use, p.owner);
+    for (const Piece &p : std::as_const(pieces)) mark(p.xs, p.use, p.owner);
     for (auto it = byObject.begin(); it != byObject.end(); ++it) {
         QVector<Extent> all;
-        for (const Piece &p : it.value()) { mark(p.xs, p.use, p.owner); all += p.xs; }
+        for (const Piece &p : std::as_const(it.value())) { mark(p.xs, p.use, p.owner); all += p.xs; }
         const Piece &first = it.value().first();
         if (it.key() == 2) {                    // object 2's rest: the boot block (F) and both copies of the map
             mark(subtract(m_disc->newMapData().object(2), all), Use::Map, -1);
@@ -565,7 +565,8 @@ bool ArcVolume::usage(dw::fs::UsageSink *sink, QString *err) const {
         }
         mark(subtract(m_disc->newMapData().object(it.key()), all), first.use, first.owner);
     }
-    for (const Extent &x : m_disc->freeExtents())
+    const auto freeSpace = m_disc->freeExtents();
+    for (const Extent &x : freeSpace)
         if (x.start < size)
             sink->markFree(lin, qint64(x.start), qint64(qMin<quint64>(x.length, size - x.start)), {}, -1,
                            qint64(x.start / quint64(sec)), sec);
@@ -575,7 +576,7 @@ bool ArcVolume::usage(dw::fs::UsageSink *sink, QString *err) const {
                 mark({Extent{f.start, f.length}}, Use::Lost, -1);
     } else {                                    // D: used in the old map, but nothing has it
         QVector<Extent> said = m_disc->mapExtents() + m_disc->freeExtents();
-        for (const Piece &p : pieces) said += p.xs;
+        for (const Piece &p : std::as_const(pieces)) said += p.xs;
         mark(subtract({Extent{0, size}}, said), Use::Lost, -1);
     }
     return true;

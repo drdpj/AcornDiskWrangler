@@ -109,7 +109,7 @@ bool CfsVolume::reload(QString *) {
     m_read = Cfs::read(dw::tape::pieces(*m_tape));
     m_names.clear();
     QSet<QString> used;                                  // case-insensitive, as the MOS matches names
-    for (const Cfs::Item &it : m_read.items) {
+    for (const Cfs::Item &it : std::as_const(m_read.items)) {
         QString base = it.type == Cfs::Item::FileItem ? Cfs::nameText(it.file.name) : unrecognisedLabel(it);
         if (base.isEmpty()) base = "(no name)";
         QString n = base;
@@ -202,7 +202,8 @@ bool CfsVolume::read(const Path &file, QByteArray *out, QString *err) const {
     if (it.type == Cfs::Item::FileItem) { *out = it.file.data; return true; }
     // unrecognised data: the bytes of its chunks no block took, as they are on the tape
     QByteArray b;
-    for (const dw::tape::Piece &p : dw::tape::pieces(*m_tape))
+    const auto pieces = dw::tape::pieces(*m_tape);
+    for (const dw::tape::Piece &p : pieces)
         if (p.type == dw::tape::Piece::Data && p.last >= it.first && p.first <= it.last)
             for (int k = 0; k < p.bytes.size(); ++k) {
                 const int c = p.chunkOf(k);

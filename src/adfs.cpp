@@ -573,7 +573,7 @@ bool Image::freeTree(quint32 dirSector, int depth, QString *err) {
     if (depth > 64) { *err = "directory nesting too deep"; return false; }
     Dir d;
     if (!readDir(dirSector, &d, err)) return false;
-    for (const Entry &e : d.entries) {
+    for (const Entry &e : std::as_const(d.entries)) {
         if (e.isDir()) { if (!freeTree(e.sin, depth + 1, err)) return false; }
         else if (!freeRun(e.sin, sectorsFor(e.length), err)) return false;
     }
@@ -795,7 +795,7 @@ bool Image::eraseDirSlack(int *entries, QString *err) {
             if (any) ++*entries;
         }
         if (w != raw) writeSectors(sector, w);
-        for (const Entry &en : d.entries)
+        for (const Entry &en : std::as_const(d.entries))
             if (en.isDir()) walk(en.sin, depth + 1);
     };
     walk(RootSector, 0);
@@ -857,7 +857,7 @@ Report Image::validate() const {
             r.errors << QString("directory %1: %2").arg(it.path, perr);
             continue;
         }
-        for (const Entry &en : d.entries) {
+        for (const Entry &en : std::as_const(d.entries)) {
             QString nm = en.name(), p = it.path + "." + nm;
             if (nm.isEmpty()) { r.errors << QString("empty file name in directory %1").arg(it.path); continue; }
             if (en.isDir()) {

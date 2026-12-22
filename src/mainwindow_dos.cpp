@@ -45,7 +45,8 @@ bool MainWindow::arcActive() const { return m_doc.arcMount() >= 0; }
 
 QVector<MainWindow::DSel> MainWindow::dosSelected() const {
     QVector<DSel> v;
-    for (QTreeWidgetItem *it : m_dosTree->selectedItems()) {
+    const auto items = m_dosTree->selectedItems();
+    for (QTreeWidgetItem *it : items) {
         if (it->data(0, RoleIsRoot).toBool() || dw::ui::VolumePane::rowOf(it).isDeleted()) continue;   // Undelete acts on a deleted row
         v.append({it->data(0, RoleParent).toUInt(), it->data(0, RoleName).toString(), it->data(0, RoleIsDir).toBool(),
                   it->data(0, RoleSector).toUInt(), it});
@@ -65,7 +66,8 @@ quint32 MainWindow::dosTargetDir(QTreeWidgetItem *it) const {
 // file that can't be read says so and the rest still open). At most 8 viewers, as ever.
 void MainWindow::viewSelected() {
     int opened = 0;
-    for (QTreeWidgetItem *it : currentTree()->selectedItems()) {
+    const auto items = currentTree()->selectedItems();
+    for (QTreeWidgetItem *it : items) {
         if (opened >= 8) break;
         const dw::ui::PaneRow r = dw::ui::VolumePane::rowOf(it);
         if (!r.isFile()) continue;
@@ -108,7 +110,7 @@ void MainWindow::dosCount(quint32 dirCluster, int &files, int &dirs, int &ro, in
     QVector<dw::fat::DEntry> v;
     QString err;
     if (!m_dos.listDir(dirCluster, &v, &err)) return;
-    for (const dw::fat::DEntry &e : v) {
+    for (const dw::fat::DEntry &e : std::as_const(v)) {
         if (e.name == "." || e.name == "..") continue;
         if (e.attr & dw::fat::AttrR) ++ro;
         if (e.isDir()) { ++dirs; dosCount(e.cluster, files, dirs, ro, depth + 1); }
@@ -126,7 +128,7 @@ bool MainWindow::dosProperties(const QVector<Item> &items, PropertiesEdit *edit)
         QVector<dw::fat::DEntry> L;
         bool found = false;
         if (m_dos.listDir(parent, &L, &err))
-            for (const dw::fat::DEntry &e : L) if (e.name == name) { ents.append(e); found = true; break; }
+            for (const dw::fat::DEntry &e : std::as_const(L)) if (e.name == name) { ents.append(e); found = true; break; }
         if (!found) { QMessageBox::warning(this, "Properties", err.isEmpty() ? "Entry not found" : err); return false; }
     }
     bool single = ents.size() == 1;
@@ -142,7 +144,7 @@ bool MainWindow::dosProperties(const QVector<Item> &items, PropertiesEdit *edit)
     auto mk = [&](const QString &label, int bit) {
         auto *cb = new QCheckBox(label);
         int on = 0;
-        for (const dw::fat::DEntry &e : ents) on += (e.attr & bit) ? 1 : 0;
+        for (const dw::fat::DEntry &e : std::as_const(ents)) on += (e.attr & bit) ? 1 : 0;
         if (on == 0) cb->setCheckState(Qt::Unchecked);
         else if (on == ents.size()) cb->setCheckState(Qt::Checked);
         else { cb->setTristate(true); cb->setCheckState(Qt::PartiallyChecked); }
@@ -202,7 +204,8 @@ void MainWindow::renameSelected() {
     if (dfsSide() >= 0) { dfsRename(); return; }
     if (tapeActive()) {                          // a tape file: its own name, 1-10 characters (another file may have it too)
         QList<QTreeWidgetItem *> sel;
-        for (QTreeWidgetItem *it : m_tapeTree->selectedItems()) if (!it->data(0, RoleIsRoot).toBool()) sel << it;
+        const auto items = m_tapeTree->selectedItems();
+        for (QTreeWidgetItem *it : items) if (!it->data(0, RoleIsRoot).toBool()) sel << it;
         if (sel.size() != 1) { statusBar()->showMessage("Select a single file to rename.", 4000); return; }
         const dw::ui::PaneRow row = dw::ui::VolumePane::rowOf(sel[0]);
         dw::fs::Entry e;

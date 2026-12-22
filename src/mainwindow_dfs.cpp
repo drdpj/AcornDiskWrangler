@@ -111,7 +111,8 @@ quint32 MainWindow::arcTargetDir(QTreeWidgetItem *it) const {
 
 QVector<MainWindow::FSel> MainWindow::dfsSelected() const {
     QVector<FSel> v;
-    for (QTreeWidgetItem *it : m_dfsTree->selectedItems()) {
+    const auto items = m_dfsTree->selectedItems();
+    for (QTreeWidgetItem *it : items) {
         if (it->data(0, RoleIsRoot).toBool()) continue;
         QString full = it->data(0, RoleName).toString();
         if (full.size() < 3) continue;
@@ -237,7 +238,7 @@ bool MainWindow::dfsProperties(const QVector<Item> &items, PropertiesEdit *edit)
     dirEd = addLetterField(form, atom, single, files[0].dir);     // several files: move them all into one (a rename)
     auto *cbL = new QCheckBox("L  - locked");
     int on = 0;
-    for (const dw::dfs::File &f : files) on += f.locked ? 1 : 0;
+    for (const dw::dfs::File &f : std::as_const(files)) on += f.locked ? 1 : 0;
     if (on == 0) cbL->setCheckState(Qt::Unchecked);
     else if (on == files.size()) cbL->setCheckState(Qt::Checked);
     else { cbL->setTristate(true); cbL->setCheckState(Qt::PartiallyChecked); }
@@ -561,7 +562,7 @@ dw::fs::Path MainWindow::dirPath(int pane, quint32 dir) const {
             Arc::Dir d;
             QString err;
             if (!m_doc.arc().readDir(at.first, &d, &err)) continue;
-            for (const Arc::Entry &e : d.entries) {
+            for (const Arc::Entry &e : std::as_const(d.entries)) {
                 if (!e.isDir()) continue;
                 if (e.ind == dir) return at.second.child(e.name());
                 todo.append({e.ind, at.second.child(e.name())});
@@ -580,7 +581,7 @@ dw::fs::Path MainWindow::dirPath(int pane, quint32 dir) const {
         if (pane == PaneAdfs) {
             Dir d;
             if (!m_img.readDir(at.first, &d, &err)) continue;
-            for (const Entry &e : d.entries) {
+            for (const Entry &e : std::as_const(d.entries)) {
                 if (!e.isDir()) continue;
                 if (e.sin == dir) return at.second.child(e.name());
                 todo.append({e.sin, at.second.child(e.name())});
@@ -588,7 +589,7 @@ dw::fs::Path MainWindow::dirPath(int pane, quint32 dir) const {
         } else {
             QVector<dw::fat::DEntry> l;
             if (!m_dos.listDir(at.first, &l, &err)) continue;
-            for (const dw::fat::DEntry &e : l) {
+            for (const dw::fat::DEntry &e : std::as_const(l)) {
                 if (!e.isDir() || e.name == "." || e.name == "..") continue;
                 if (e.cluster == dir) return at.second.child(e.name);
                 todo.append({e.cluster, at.second.child(e.name)});
@@ -812,7 +813,7 @@ dw::ui::ImportHooks MainWindow::importHooks(int mount) {
             p.name = dw::fat::Volume::fromHost(it.hostPath.isEmpty() ? itemName(it, m_run.internal) : it.name, it.isDir);
             return p;
         };
-        h.attrs = [this](const dw::TransferItem &it, const dw::fs::Entry *) {       // a new entry, read-only if it was
+        h.attrs = [](const dw::TransferItem &it, const dw::fs::Entry *) {       // a new entry, read-only if it was
             const bool ro = it.hostPath.isEmpty() && itemLocked(it);
             return dw::fs::AttrValues{{"readonly", ro}, {"hidden", false}, {"system", false}, {"archive", true}};
         };
@@ -822,7 +823,7 @@ dw::ui::ImportHooks MainWindow::importHooks(int mount) {
             p.name = incomingDfsName(mount, in);
             return p;
         };
-        h.attrs = [this](const dw::TransferItem &in, const dw::fs::Entry *replacing) {
+        h.attrs = [](const dw::TransferItem &in, const dw::fs::Entry *replacing) {
             dw::TransferItem it = in;
             takeLetter(&it);
             quint32 load = 0, exec = 0;

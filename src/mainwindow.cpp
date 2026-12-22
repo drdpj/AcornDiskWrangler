@@ -139,7 +139,7 @@ QMimeData *DropTree::makeMime(const QList<QTreeWidgetItem *> &items) const {
     QByteArray payload;
     QDataStream ds(&payload, QIODevice::WriteOnly);
     ds << quint64(sourceWindow()) << qint32(sourcePane()) << qint32(refs.size());
-    for (const DragRef &r : refs) ds << quint32(r.parent) << r.name << r.isDir;
+    for (const DragRef &r : std::as_const(refs)) ds << quint32(r.parent) << r.name << r.isDir;
     // the files themselves, for the host or another program: exported from the window when (if) they're asked for
     QPointer<MainWindow> win = MainWindow::byId(sourceWindow());
     int pane = sourcePane();
@@ -186,7 +186,8 @@ static QString hex8(quint32 v) { return QString("%1").arg(v, 8, 16, QChar('0')).
 // Every main window, oldest first (the kit's list of its windows, the ones that are this program's).
 static QList<MainWindow *> allWindows() {
     QList<MainWindow *> l;
-    for (dw::ui::DiscWindow *w : dw::ui::DiscWindow::all())
+    const auto all = dw::ui::DiscWindow::all();
+    for (dw::ui::DiscWindow *w : all)
         if (auto *m = qobject_cast<MainWindow *>(w)) l << m;
     return l;
 }
@@ -811,7 +812,8 @@ void MainWindow::saveAsDialog() {
                                                        gz + ";;" + plain, &filter);
         if (p.isEmpty()) return;
         const QString abs = QFileInfo(p).absoluteFilePath();
-        for (MainWindow *w : allWindows())
+        const auto windows = allWindows();
+        for (MainWindow *w : windows)
             if (w != this && w->m_doc.isOpen() && QFileInfo(w->m_doc.path()).absoluteFilePath() == abs) {
                 QMessageBox::warning(this, "Save as", "That file is open in another window."); return; }
         QString err;
@@ -856,7 +858,8 @@ void MainWindow::saveAsDialog() {
         QMessageBox::warning(this, "Save as", "That is the image's own file. Choose another name for the " + dw::device::kindName(kind) + ".");
         return;
     }
-    for (MainWindow *w : allWindows())
+    const auto windows = allWindows();
+    for (MainWindow *w : windows)
         if (w != this && w->m_doc.isOpen() && QFileInfo(w->m_doc.path()).absoluteFilePath() == abs) {
             QMessageBox::warning(this, "Save as", "That file is open in another window."); return; }
     QString err;
@@ -968,7 +971,8 @@ void MainWindow::newImageDialog() {
     if (path.isEmpty()) return;
     if (QFileInfo(path).suffix().isEmpty()) path += "." + ext;
     QString abs = QFileInfo(path).absoluteFilePath();
-    for (MainWindow *w : allWindows())
+    const auto windows = allWindows();
+    for (MainWindow *w : windows)
         if (w->m_doc.isOpen() && QFileInfo(w->m_doc.path()).absoluteFilePath() == abs) {
             QMessageBox::warning(this, "New disc image", "That file is open in another window. Close it first, or choose another name.");
             return;
@@ -1328,7 +1332,7 @@ void MainWindow::decorateRow(QTreeWidgetItem *it, int mount, const dw::fs::Path 
         if (!m_dosDirs.contains(dirCluster)) {
             QVector<dw::fat::DEntry> v, l;
             m_dos.listDir(dirCluster, &v, &err);
-            for (const dw::fat::DEntry &e : v) if (e.name != "." && e.name != "..") l << e;   // as the volume lists them
+            for (const dw::fat::DEntry &e : std::as_const(v)) if (e.name != "." && e.name != "..") l << e;   // as the volume lists them
             m_dosDirs.insert(dirCluster, l);
         }
         const QVector<dw::fat::DEntry> &l = m_dosDirs[dirCluster];
@@ -1414,7 +1418,8 @@ bool MainWindow::listChildren(int mount, const dw::fs::Path &dir, int depth) con
 
 QVector<MainWindow::Sel> MainWindow::selectedObjects() const {
     QVector<Sel> v;
-    for (QTreeWidgetItem *it : m_tree->selectedItems()) {
+    const auto items = m_tree->selectedItems();
+    for (QTreeWidgetItem *it : items) {
         if (it->data(0, RoleIsRoot).toBool()) continue;
         v.append({it->data(0, RoleParent).toUInt(), it->data(0, RoleName).toString(),
                   it->data(0, RoleIsDir).toBool(), it->data(0, RoleSector).toUInt(), it});
@@ -1468,7 +1473,8 @@ void MainWindow::updateActions() {
     m_actProps->setEnabled(canEdit && sel);
     m_actView->setEnabled(has && sel);
     bool live = false;                           // a row that isn't a deleted file's (Show deleted files)
-    for (QTreeWidgetItem *it : ct->selectedItems()) live = live || !dw::ui::VolumePane::rowOf(it).isDeleted();
+    const auto items = ct->selectedItems();
+    for (QTreeWidgetItem *it : items) live = live || !dw::ui::VolumePane::rowOf(it).isDeleted();
     m_actRename->setEnabled(canEdit && live);
     m_actRenameVol->setEnabled(canEdit && !tape);
     m_actBootOpt->setEnabled(canEdit && !dosPane && !tape && !(ds >= 0 && m_doc.dfs(ds).atom()));   // the Atom has none
@@ -1758,7 +1764,7 @@ void MainWindow::countTree(quint32 dirSector, int &files, int &dirs, int &locked
     Dir d;
     QString err;
     if (!m_img.readDir(dirSector, &d, &err)) return;
-    for (const Entry &e : d.entries) {
+    for (const Entry &e : std::as_const(d.entries)) {
         if (e.flag(Entry::L)) ++locked;
         if (e.isDir()) { ++dirs; countTree(e.sin, files, dirs, locked, depth + 1); }
         else ++files;
@@ -1772,9 +1778,10 @@ QVector<dw::ui::DiscWindow::Item> MainWindow::deleteItems() const {
     const int ds = dfsSide();
     QList<QTreeWidgetItem *> rows;
     if (tapeActive()) {
+        const auto items = m_tapeTree->selectedItems();
         // last on the tape first: removing a file never renames one before it (the second GAME is "GAME (2)" only
         // while the first is there)
-        for (QTreeWidgetItem *it : m_tapeTree->selectedItems()) if (!it->data(0, RoleIsRoot).toBool()) rows << it;
+        for (QTreeWidgetItem *it : items) if (!it->data(0, RoleIsRoot).toBool()) rows << it;
         std::sort(rows.begin(), rows.end(), [](QTreeWidgetItem *a, QTreeWidgetItem *b) {
             const QTreeWidgetItem *pa = a->parent(), *pb = b->parent();
             const int ia = pa ? pa->indexOfChild(a) : a->treeWidget()->indexOfTopLevelItem(a);
@@ -1782,21 +1789,29 @@ QVector<dw::ui::DiscWindow::Item> MainWindow::deleteItems() const {
             return ia > ib;
         });
     } else if (ds >= 0) {
-        for (const FSel &s : dfsSelected()) rows << s.item;
+        const auto files = dfsSelected();
+        for (const FSel &s : files) rows << s.item;
     } else {
         const bool dos = dosActive();
         QList<QTreeWidgetItem *> sel;
-        if (arcActive()) { for (QTreeWidgetItem *it : m_arcTree->selectedItems()) if (!it->data(0, RoleIsRoot).toBool()) sel << it; }
-        else if (dos) for (const DSel &s : dosSelected()) sel << s.item;
-        else for (const Sel &s : selectedObjects()) sel << s.item;
-        for (QTreeWidgetItem *it : sel) {           // skip items whose ancestor is also being deleted
+        if (arcActive()) {
+            const auto items = m_arcTree->selectedItems();
+            for (QTreeWidgetItem *it : items) if (!it->data(0, RoleIsRoot).toBool()) sel << it;
+        } else if (dos) {
+            const auto files = dosSelected();
+            for (const DSel &s : files) sel << s.item;
+        } else {
+            const auto objects = selectedObjects();
+            for (const Sel &s : objects) sel << s.item;
+        }
+        for (QTreeWidgetItem *it : std::as_const(sel)) {           // skip items whose ancestor is also being deleted
             bool covered = false;
             for (QTreeWidgetItem *p = it->parent(); p; p = p->parent())
                 if (p->isSelected()) { covered = true; break; }
             if (!covered) rows << it;
         }
     }
-    for (QTreeWidgetItem *it : rows) {
+    for (QTreeWidgetItem *it : std::as_const(rows)) {
         const dw::ui::PaneRow r = dw::ui::VolumePane::rowOf(it);
         if (r.valid() && !r.root && !r.isDeleted()) v << Item(r.mount, r.path);
     }
@@ -1840,7 +1855,7 @@ bool MainWindow::confirmDelete(const QVector<Item> &items) {
             QVector<dw::fs::Entry> kids;
             QString err;
             if (depth < 64 && v && v->list(p, &kids, &err))
-                for (const dw::fs::Entry &k : kids) count(p.child(k.name), k, depth + 1);
+                for (const dw::fs::Entry &k : std::as_const(kids)) count(p.child(k.name), k, depth + 1);
         };
         for (const Item &i : items) {
             dw::fs::Entry e;
@@ -1886,7 +1901,8 @@ QString MainWindow::deleteItemError(const Item &item, const QString &err) const 
 // transaction and the ones that fail are listed. A DFS drive keeps its own code (dfsProps).
 QVector<dw::ui::DiscWindow::Item> MainWindow::propertiesItems() const {
     QVector<Item> v;
-    for (QTreeWidgetItem *it : currentTree()->selectedItems()) {
+    const auto items = currentTree()->selectedItems();
+    for (QTreeWidgetItem *it : items) {
         const dw::ui::PaneRow r = dw::ui::VolumePane::rowOf(it);
         if (r.valid() && !r.root && !r.isDeleted()) v << Item(r.mount, r.path);
     }
@@ -1932,7 +1948,7 @@ bool MainWindow::adfsProperties(const QVector<Item> &items, PropertiesEdit *edit
     auto mkBox = [&](const QString &label, int idx) {
         auto *cb = new QCheckBox(label);
         int on = 0;
-        for (const Entry &e : ents) on += e.flag(idx) ? 1 : 0;
+        for (const Entry &e : std::as_const(ents)) on += e.flag(idx) ? 1 : 0;
         if (on == 0) cb->setCheckState(Qt::Unchecked);
         else if (on == ents.size()) cb->setCheckState(Qt::Checked);
         else { cb->setTristate(true); cb->setCheckState(Qt::PartiallyChecked); }
@@ -2010,7 +2026,7 @@ bool MainWindow::arcProperties(const QVector<Item> &items, PropertiesEdit *edit)
                           std::make_pair("pubwrite", "w  - writable by others"), std::make_pair("pubread", "r  - readable by others")}) {
         auto *cb = new QCheckBox(b.second);
         int on = 0;
-        for (const dw::fs::Entry &e : ents) on += e.attrs.value(b.first).toBool() ? 1 : 0;
+        for (const dw::fs::Entry &e : std::as_const(ents)) on += e.attrs.value(b.first).toBool() ? 1 : 0;
         if (on == 0) cb->setCheckState(Qt::Unchecked);
         else if (on == ents.size()) cb->setCheckState(Qt::Checked);
         else { cb->setTristate(true); cb->setCheckState(Qt::PartiallyChecked); }
@@ -2050,7 +2066,7 @@ bool MainWindow::arcProperties(const QVector<Item> &items, PropertiesEdit *edit)
     for (int i = 0; i < ents.size(); ++i) {
         PropertyChange c;
         c.item = items[i];
-        for (const Box &b : boxes)
+        for (const Box &b : std::as_const(boxes))
             c.attrs[b.key] = b.cb->checkState() == Qt::PartiallyChecked ? ents[i].attrs.value(b.key).toBool() : b.cb->checkState() == Qt::Checked;
         if (loadEd && loadEd->text().toUInt(nullptr, 16) != load0.toUInt(nullptr, 16)) c.attrs["load"] = loadEd->text().toUInt(nullptr, 16);
         if (execEd && execEd->text().toUInt(nullptr, 16) != exec0.toUInt(nullptr, 16)) c.attrs["exec"] = execEd->text().toUInt(nullptr, 16);
@@ -2088,7 +2104,7 @@ bool MainWindow::tapeProperties(const QVector<Item> &items, PropertiesEdit *edit
     }
     auto *cbP = new QCheckBox("P  - protected (*RUN only: *LOAD and CHAIN say \"Locked\")");
     int on = 0;
-    for (const dw::fs::Entry &e : ents) on += e.attrs.value("protected").toBool() ? 1 : 0;
+    for (const dw::fs::Entry &e : std::as_const(ents)) on += e.attrs.value("protected").toBool() ? 1 : 0;
     if (on == 0) cbP->setCheckState(Qt::Unchecked);
     else if (on == ents.size()) cbP->setCheckState(Qt::Checked);
     else { cbP->setTristate(true); cbP->setCheckState(Qt::PartiallyChecked); }
@@ -2165,21 +2181,27 @@ void MainWindow::extractSelected() {
         const int mount = tape ? m_doc.tapeMount() : arc ? m_doc.arcMount() : dos ? m_doc.dosMount() : m_doc.adfsMount();
         QList<QTreeWidgetItem *> rows;
         if (tape || arc) {
-            for (QTreeWidgetItem *it : (tape ? m_tapeTree : m_arcTree)->selectedItems()) if (!it->data(0, RoleIsRoot).toBool()) rows << it;
-        } else if (dos) for (const DSel &x : dosSelected()) rows << x.item;
-        else for (const Sel &x : selectedObjects()) rows << x.item;
+            const auto items = (tape ? m_tapeTree : m_arcTree)->selectedItems();
+            for (QTreeWidgetItem *it : items) if (!it->data(0, RoleIsRoot).toBool()) rows << it;
+        } else if (dos) {
+            const auto files = dosSelected();
+            for (const DSel &x : files) rows << x.item;
+        } else {
+            const auto objects = selectedObjects();
+            for (const Sel &x : objects) rows << x.item;
+        }
         if (rows.isEmpty()) {           // nothing selected: extract the whole disc
             QVector<dw::fs::Entry> root;
             const dw::fs::Volume *v = m_doc.disc().volume(mount);
             if (!v || !v->list(dw::fs::Path(), &root, &err)) { QMessageBox::warning(this, "Extract", err); return; }
-            for (const dw::fs::Entry &e : root) items << Item(mount, dw::fs::Path({e.name}));
+            for (const dw::fs::Entry &e : std::as_const(root)) items << Item(mount, dw::fs::Path({e.name}));
         } else {
-            for (QTreeWidgetItem *it : rows) {
+            for (QTreeWidgetItem *it : std::as_const(rows)) {
                 const dw::ui::PaneRow r = dw::ui::VolumePane::rowOf(it);
                 if (r.valid() && !r.root && !r.isDeleted()) items << Item(r.mount, r.path);
             }
         }
-        for (const Item &i : items)
+        for (const Item &i : std::as_const(items))
             if (QFileInfo::exists(dest + "/" + dw::hostSafeName(i.path.name()))) {
                 if (QMessageBox::question(this, "Extract", "Some files already exist in that folder. Overwrite them?") !=
                     QMessageBox::Yes)
@@ -2191,8 +2213,8 @@ void MainWindow::extractSelected() {
     QVector<dw::TransferItem> out;
     QApplication::setOverrideCursor(Qt::WaitCursor);
     bool both = false;
-    for (const Item &i : items) both = both || i.mount != items[0].mount;
-    for (const Item &i : items) {
+    for (const Item &i : std::as_const(items)) both = both || i.mount != items[0].mount;
+    for (const Item &i : std::as_const(items)) {
         QVector<dw::TransferItem> one;
         if (!exportItems({i}, &one, &err)) { errors << QString("%1: %2").arg(pathShown(i.mount, i.path), err); continue; }
         noDates(&one);

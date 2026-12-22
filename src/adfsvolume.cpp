@@ -145,7 +145,7 @@ bool AdfsVolume::list(const Path &dir, QVector<dw::fs::Entry> *out, QString *err
     Dir d;
     if (!dirSector(dir, &s, err) || !m_img->readDir(s, &d, err)) return false;
     out->clear();
-    for (const Entry &e : d.entries) out->append(entry(e));
+    for (const Entry &e : std::as_const(d.entries)) out->append(entry(e));
     return true;
 }
 
@@ -322,7 +322,7 @@ bool AdfsVolume::usage(dw::fs::UsageSink *sink, QString *err) const {
         Dir d;
         QString e;
         if (!m_img->readDir(sector, &d, &e)) return;
-        for (const Entry &en : d.entries) {
+        for (const Entry &en : std::as_const(d.entries)) {
             const Path p = path.child(en.name());
             if (en.isDir()) walk(en.sin, p, depth + 1);
             else mark(en.sin, sectorsFor(en.length), Use::File, sink->owner(p));
@@ -369,7 +369,7 @@ OpenedDisc::OpenedDisc() : m_dos(std::make_shared<dw::fat::Volume>()), m_arc(std
             const QString p = g == "DOS" ? QString("DOS partition: ")
                             : g == "DFS" ? dfsDriveName(i == dfsMount(1) ? 1 : 0) + ": "
                             : g == "Arc" ? Arc::formatName(m_arc->format()) + ": " : QString();
-            if (!p.isEmpty()) for (const QString &e : per[i].errors) out << p + e;
+            if (!p.isEmpty()) for (const QString &e : std::as_const(per[i].errors)) out << p + e;
         }
         return out;
     });
@@ -391,21 +391,30 @@ OpenedDisc::OpenedDisc() : m_dos(std::make_shared<dw::fat::Volume>()), m_arc(std
             default: ok = v.attach(&saved, m_dos->sin(), m_dos->length(), &err);
             }
             if (!ok) out << "DOS partition: " + err;
-            else for (const QString &e : v.check().errors) out << "DOS partition: " + e;
+            else {
+                const QStringList errors = v.check().errors;
+                for (const QString &e : errors) out << "DOS partition: " + e;
+            }
         }
         for (int s = 0; s < 2; ++s) {
             const int m = dfsMount(s);
             if (m < 0 || !m_disc.mounts()[m].touched()) continue;
             dw::dfs::Disc d;
             if (!d.attach(&saved, s, m_info.dfs, &err)) out << dfsDriveName(s) + ": " + err;
-            else for (const QString &e : d.check().errors) out << dfsDriveName(s) + ": " + e;
+            else {
+                const QStringList errors = d.check().errors;
+                for (const QString &e : errors) out << dfsDriveName(s) + ": " + e;
+            }
         }
         const int am = arcMount();
         if (am >= 0 && m_disc.mounts()[am].touched()) {   // ADFS D, E, F: the copy attached and checked whole
             Arc::Disc d;
             const QString p = Arc::formatName(m_arc->format()) + ": ";
             if (!d.attach(&saved.linear(), m_arc->size(), &err)) out << p + err;
-            else for (const QString &e : d.check().errors) out << p + e;
+            else {
+                const QStringList errors = d.check().errors;
+                for (const QString &e : errors) out << p + e;
+            }
         }
         return out;
     });
@@ -617,7 +626,7 @@ bool OpenedDisc::followDriveC() {
 
 void OpenedDisc::reloadMounts() {
     QString re;
-    for (const auto &m : m_disc.mounts())
+    for (const auto &m : std::as_const(m_disc.mounts()))
         if (m.vol) m.vol->reload(&re);
 }
 
