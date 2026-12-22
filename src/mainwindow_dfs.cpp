@@ -148,7 +148,7 @@ QString MainWindow::pathShown(int mount, const dw::fs::Path &p) const {
 // file going to the same place. Files already in that directory stay.
 QVector<int> MainWindow::planDfsMove(const QVector<FSel> &sel, QChar letter, QStringList *clashes) const {
     auto key = [](int side, QChar dir, const QString &name) {
-        return QString("F%1:%2.%3").arg(side).arg(QString(dir.toUpper())).arg(name.toUpper());
+        return QString("F%1:%2.%3").arg(side).arg(QString(dir.toUpper()), name.toUpper());
     };
     clashes->clear();
     QSet<QString> mine, taken;
@@ -165,8 +165,8 @@ QVector<int> MainWindow::planDfsMove(const QVector<FSel> &sel, QChar letter, QSt
         int i = d.indexOf(letter, s.name);
         bool occupied = i >= 0 && !mine.contains(key(s.side, d.files()[i].dir, d.files()[i].name));
         if (occupied || taken.contains(to)) {
-            *clashes << QString("%1: %2 is taken%3").arg(dfsShown(s.side, s.dir, s.name), dfsShown(s.side, letter, s.name))
-                            .arg(m_doc.dfs(1).attached() ? QString(" (drive %1)").arg(s.side * 2) : QString());
+            *clashes << QString("%1: %2 is taken%3").arg(dfsShown(s.side, s.dir, s.name), dfsShown(s.side, letter, s.name),
+                                 m_doc.dfs(1).attached() ? QString(" (drive %1)").arg(s.side * 2) : QString());
             continue;
         }
         taken << to;
@@ -203,7 +203,7 @@ static QLineEdit *addLetterField(QFormLayout *form, bool atom, bool single, QCha
 
 // The letter chosen there; null: leave each file where it is.
 static QChar letterChosen(const QLineEdit *ed, bool atom, bool single) {
-    if (!ed->text().isEmpty()) return ed->text()[0];
+    if (!ed->text().isEmpty()) return ed->text().at(0);
     return atom && single ? QChar(' ') : QChar();
 }
 
@@ -321,7 +321,7 @@ bool MainWindow::dfsProperties(const QVector<Item> &items, PropertiesEdit *edit)
             } else {
                 QMessageBox box(QMessageBox::Question, "Properties",
                                 QString("%1 of the %2 files can't go into %3, as the name is taken there:\n\n%4\n\nMove the others?")
-                                    .arg(clashes.size()).arg(n).arg(dfsDirText(sides[0], letter)).arg(clashes.join("\n")),
+                                    .arg(clashes.size()).arg(n).arg(dfsDirText(sides[0], letter), clashes.join("\n")),
                                 QMessageBox::Yes | QMessageBox::Cancel, this);
                 box.button(QMessageBox::Yes)->setText("Move the others");
                 move = box.exec() == QMessageBox::Yes;
@@ -340,7 +340,7 @@ QString MainWindow::propertiesItemError(const PropertyChange &c, const QString &
     if (pane == PaneDfs0 || pane == PaneDfs1) {
         const QString shown = pathShown(c.item.mount, c.item.path);
         if (err.startsWith("read-only: ")) return shown + ": this side is read-only";
-        if (c.moves() && c.to.name().size() == 2 && c.to.name()[1] == '.') {
+        if (c.moves() && c.to.name().size() == 2 && c.to.name().at(1) == '.') {
             QString why;
             dw::dfs::validName(QString(), &why);
             return shown + ": '': " + why;
@@ -506,9 +506,9 @@ static bool acornAddr(const dw::TransferItem &t, quint32 *load, quint32 *exec) {
 // ADFS L / DFS locked (the access letters are case-sensitive: lower case is public access); from anything else,
 // FAT read-only, an L, or any family's "readonly" (CP/M's).
 static bool itemLocked(const dw::TransferItem &t) {
-    const QString access = t.attrs.value("acorn")["access"].toString();
+    const QString access = t.attrs.value("acorn").value("access").toString();
     if (fromAdfs(t) || fromDfs(t)) return access.contains('L');
-    if (t.attrs.value("fat")["readonly"].toBool() || access.contains('L')) return true;
+    if (t.attrs.value("fat").value("readonly").toBool() || access.contains('L')) return true;
     for (auto ns = t.attrs.begin(); ns != t.attrs.end(); ++ns)
         if (ns.value()["readonly"].toBool()) return true;
     return false;
@@ -516,7 +516,7 @@ static bool itemLocked(const dw::TransferItem &t) {
 
 // An ADFS file's access as Adfs::FlagR.. bits.
 static quint8 adfsFlags(const dw::TransferItem &t) {
-    const QString access = t.attrs.value("acorn")["access"].toString();
+    const QString access = t.attrs.value("acorn").value("access").toString();
     return quint8((access.contains('R') ? FlagR : 0) | (access.contains('W') ? FlagW : 0) | (access.contains('L') ? FlagL : 0) |
                   (access.contains('E') ? FlagE : 0));
 }

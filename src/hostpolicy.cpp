@@ -39,12 +39,13 @@ bool readInf(const QString &hostPath, InfData *out) {
     d.name = i.name;
     d.dir = i.dir;
     QFile f(dw::dfs::infPathFor(hostPath));
+    static const QRegularExpression spaces("\\s+"), copyNumber(" \\(\\d+\\)$");     // "NAME (2)": a copy's host name
     if (i.dir.isNull() && f.open(QIODevice::ReadOnly)) {
         const QString line = QString::fromLatin1(f.readLine()).trimmed();
         const bool quoted = line.startsWith('"') && line.indexOf('"', 1) > 0;
-        const QString whole = quoted ? line.mid(1, line.indexOf('"', 1) - 1) : line.section(QRegularExpression("\\s"), 0, 0);
+        const QString whole = quoted ? line.mid(1, line.indexOf('"', 1) - 1) : line.section(spaces, 0, 0);
         QString host = QFileInfo(hostPath).fileName();
-        host.remove(QRegularExpression(" \\(\\d+\\)$"));
+        host.remove(copyNumber);
         if (whole.contains('.') && (quoted || host == whole)) d.name = whole;
     }
     d.load = i.load;
@@ -59,8 +60,8 @@ bool readInf(const QString &hostPath, InfData *out) {
         if (g.open(QIODevice::ReadOnly)) {
             QString line = QString::fromLatin1(g.readLine()).trimmed();
             if (line.startsWith('"') && line.indexOf('"', 1) > 0) line = line.mid(line.indexOf('"', 1) + 1);
-            else line = line.section(QRegularExpression("\\s+"), 1);
-            const QStringList t = line.split(QRegularExpression("\\s+"), Qt::SkipEmptyParts);
+            else line = line.section(spaces, 1);
+            const QStringList t = line.split(spaces, Qt::SkipEmptyParts);
             bool ok = false;
             const uint a = t.size() > 3 ? t[3].toUInt(&ok, 16) : 0;
             if (ok) { d.pubRead = a & 0x10; d.pubWrite = a & 0x20; }
@@ -349,7 +350,8 @@ void AcornPolicy::afterFile(const dw::TransferItem &it, const QString &absDir, c
         line = dw::dfs::infLineAdfs(it.name, load, exec, quint32(it.data.size()), attr);
         // a tape file's name may hold a space, which would end the name, or a '.', which a reader takes for ADFS's
         // levels: such a name is quoted, as the .inf format allows (readInf keeps a quoted name whole)
-        if (tape && it.name.contains(QRegularExpression("[\\s.]")))
+        static const QRegularExpression spaceOrDot("[\\s.]");
+        if (tape && it.name.contains(spaceOrDot))
             line = QString::asprintf("\"%s\" %08X %08X %08X %02X\n", qPrintable(it.name), load, exec, unsigned(it.data.size()), unsigned(attr));
     }
     QString infName = used.unique(host + ".inf", false);

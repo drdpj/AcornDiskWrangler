@@ -1514,8 +1514,8 @@ QStringList MainWindow::statusVariants() const {
     if (arcActive()) {
         const Arc::Disc &a = m_doc.arc();
         QString s = QString("%1 - %2 free of %3 (largest block %4), boot %5")
-                        .arg(m_doc.info().description, dw::fmtBytes(a.freeBytes()), dw::fmtBytes(a.size()), dw::fmtBytes(a.largestFree()))
-                        .arg(Adfs::bootOptionName(a.bootOption()).mid(4));
+                        .arg(m_doc.info().description, dw::fmtBytes(a.freeBytes()), dw::fmtBytes(a.size()), dw::fmtBytes(a.largestFree()),
+                             Adfs::bootOptionName(a.bootOption()).mid(4));
         if (!readOnlyReason().isEmpty()) s += "  -  read-only: " + readOnlyReason();
         return {s};
     }
@@ -1533,15 +1533,15 @@ QStringList MainWindow::statusVariants() const {
         const QString what = atom ? "Atom DOS" : "DFS";
         s = n > 1 ? what + " (a disc on each side)" : what;
         for (int k = 0; k < n; ++k)
-            s += QString(" - %1%2, %3 free of %4%5").arg(n > 1 ? QString("drive %1: ").arg(k * 2) : QString())
-                     .arg((m_doc.dfs(k).watford() ? QString("62-file catalogue, ") : QString()) + files(m_doc.dfs(k).files().size()),
-                          fmtSectors(m_doc.dfs(k).freeSectors()), fmtSectors(m_doc.dfs(k).sectors()))
-                     .arg(atom ? QString() : ", boot " + Adfs::bootOptionName(m_doc.dfs(k).bootOption()).mid(4));
+            s += QString(" - %1%2, %3 free of %4%5").arg(n > 1 ? QString("drive %1: ").arg(k * 2) : QString(),
+                          (m_doc.dfs(k).watford() ? QString("62-file catalogue, ") : QString()) + files(m_doc.dfs(k).files().size()),
+                          fmtSectors(m_doc.dfs(k).freeSectors()), fmtSectors(m_doc.dfs(k).sectors()),
+                          atom ? QString() : ", boot " + Adfs::bootOptionName(m_doc.dfs(k).bootOption()).mid(4));
     } else if (m_img.isAdfs()) {
         s = QString("%1 - %2 free of %3 (largest block %4), boot %5")
                 .arg(m_doc.info().description.isEmpty() ? QString("ADFS") : m_doc.info().description,
-                     fmtSectors(m_img.freeSectors()), fmtSectors(m_img.totalSectors()), fmtSectors(m_img.largestFreeRun()))
-                .arg(Adfs::bootOptionName(m_img.bootOption()).mid(4));
+                     fmtSectors(m_img.freeSectors()), fmtSectors(m_img.totalSectors()), fmtSectors(m_img.largestFreeRun()),
+                     Adfs::bootOptionName(m_img.bootOption()).mid(4));
     }
     const dw::device::SideOrder &sl = m_img.sideLayout();
     if (sl.doubleSided() && m_img.isRawFile()) {
@@ -2051,7 +2051,11 @@ bool MainWindow::arcProperties(const QVector<Item> &items, PropertiesEdit *edit)
             typeEd->setMaxLength(3);
             form->addRow("File type (hex):", typeEd);
             dateEd = new QDateTimeEdit(date0);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
+            dateEd->setTimeZone(QTimeZone(QTimeZone::UTC));
+#else
             dateEd->setTimeSpec(Qt::UTC);
+#endif
             dateEd->setDisplayFormat("yyyy-MM-dd hh:mm:ss");
             form->addRow("Date stamp:", dateEd);
         }
@@ -2181,8 +2185,8 @@ void MainWindow::extractSelected() {
         const int mount = tape ? m_doc.tapeMount() : arc ? m_doc.arcMount() : dos ? m_doc.dosMount() : m_doc.adfsMount();
         QList<QTreeWidgetItem *> rows;
         if (tape || arc) {
-            const auto items = (tape ? m_tapeTree : m_arcTree)->selectedItems();
-            for (QTreeWidgetItem *it : items) if (!it->data(0, RoleIsRoot).toBool()) rows << it;
+            const auto chosen = (tape ? m_tapeTree : m_arcTree)->selectedItems();
+            for (QTreeWidgetItem *it : chosen) if (!it->data(0, RoleIsRoot).toBool()) rows << it;
         } else if (dos) {
             const auto files = dosSelected();
             for (const DSel &x : files) rows << x.item;

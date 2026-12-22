@@ -267,7 +267,7 @@ bool Dir::parse(quint32 ind, const QByteArray &raw, Dir *out, QStringList *probl
     const quint8 want = checkByte(raw, r.entries.size());
     if (want != quint8(d[DirBytes - 1]) && problems)
         *problems << QString("the directory at %1 has check byte %2, not %3")
-                         .arg(hex(ind)).arg(hex(quint8(d[DirBytes - 1]), 2)).arg(hex(want, 2));
+                         .arg(hex(ind), hex(quint8(d[DirBytes - 1]), 2), hex(want, 2));
     *out = r;
     return true;
 }
@@ -345,7 +345,7 @@ bool NewMap::parse(const QByteArray &map, const DiscRecord &rec, QStringList *er
     for (int z = 0; z < rec.nzones; ++z) {
         const char *blk = map.constData() + z * sec;
         if (zoneCheck(blk, sec) != quint8(blk[0]))
-            errs << QString("map zone %1: check byte %2, should be %3").arg(z).arg(hex(quint8(blk[0]), 2)).arg(hex(zoneCheck(blk, sec), 2));
+            errs << QString("map zone %1: check byte %2, should be %3").arg(z).arg(hex(quint8(blk[0]), 2), hex(zoneCheck(blk, sec), 2));
         cross ^= quint8(blk[3]);
         quint32 lo, hi;
         zoneRange(rec, z, &lo, &hi);

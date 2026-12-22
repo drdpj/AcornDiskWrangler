@@ -272,7 +272,7 @@ public:
             info.sides = f.sides;
             info.fullSize = f.fullSize;
             info.notes = f.notes;
-            const bool files = f.watford || quint8(ctx.stored(256 + 5, 1)[0]) != 0;
+            const bool files = f.watford || quint8(ctx.stored(256 + 5, 1).at(0)) != 0;
             const Tier tier = c.fsId == "atom" ? c.tier : files ? Tier::Likely : Tier::Possible;
             Candidate a = candidate(c.fsId, c.name, tier, info);
             a.evidence = c.evidence;
