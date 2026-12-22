@@ -17,7 +17,7 @@ fail=0
 say() { echo "$@"; }
 "$T" info disc.ssd | tee info.txt | head -2
 grep -q "^detection: open: Acorn Atom DOS single-sided 80-track (200K per side) (likely)" info.txt || { say "FAIL: not read as Atom DOS"; fail=1; }
-"$T" get disc.ssd '$.*' out >/dev/null || { say "FAIL: get"; fail=1; }
+"$T" get disc.ssd '*' out >/dev/null || { say "FAIL: get"; fail=1; }
 "$T" put disc.ssd "$A/FORM40" "$A/FORMAT" "$A/INFALL" --atominpc / || { say "FAIL: put --atominpc"; fail=1; }
 "$T" check disc.ssd >/dev/null || { say "FAIL: check"; fail=1; }
 python3 -I - "$A" <<'PY' || fail=1

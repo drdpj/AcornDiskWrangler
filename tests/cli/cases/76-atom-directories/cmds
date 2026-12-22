@@ -1,0 +1,42 @@
+# both files listed, each by its own name; no error
+$TOOL ls img.ssd --json
+$TOOL ls img.ssd
+$TOOL check img.ssd --json
+# each row of the table: NAME, ' .NAME', '$.NAME', Q.NAME
+$TOOL get img.ssd ONLINE -
+$TOOL get img.ssd ' .ONLINE' -
+$TOOL get img.ssd '$.ONLINE' -
+$TOOL get img.ssd A.PROG -
+# reading: no $.BASIC, so the default directory's, with a warning; also with a wildcard, but not when $ has a match
+$TOOL ls img.ssd '$.BASIC' --json
+$TOOL attr img.ssd '$.BASIC' --json
+$TOOL ls img.ssd '$.B*' --json
+$TOOL ls img.ssd '$.*' --json
+$TOOL ls img.ssd '*' --json
+$TOOL ls img.ssd '*.*' --json
+$TOOL ls img.ssd '$.NONE' --json
+$TOOL ls img.ssd A.BASIC --json
+# changing: never the default directory's instead
+$TOOL rm img.ssd '$.BASIC' --json
+$TOOL rm img.ssd '$.B*' --json
+$TOOL attr img.ssd '$.BASIC' --set locked=1 --json
+$TOOL mv img.ssd '$.BASIC' '$.OTHER' --json
+# out: both files are $.ONLINE in their .inf (the second host name made unique); back in: the default directory
+$TOOL get img.ssd ONLINE '$.ONLINE' '$.BASIC' out --manifest=retro.json --json
+$TOOL put img.ssd host/GAME host/WITHINF / --json
+$TOOL put img.ssd out/ONLINE / --json
+$TOOL put img.ssd out/ONLINE / --replace --json
+# to another Atom disc: a real $ stays one, by copy and by the manifest; from and to a BBC disc $ is the default directory
+$TOOL copy img.ssd img2.ssd '$.ONLINE' ONLINE --json
+$TOOL rm img2.ssd '$.ONLINE' ONLINE --json
+$TOOL put img2.ssd --retro=retro.json / --json
+$TOOL copy img_bbc.ssd img2.ssd '$.ELITE' --json
+$TOOL copy img2.ssd img_bbc.ssd '$.FIRST' --json
+# moving between the two, and a delete that leaves the other
+$TOOL mv img.ssd BASIC '$.BASIC' --json
+$TOOL mv img.ssd '$.BASIC' ' .BASIC2' --json
+$TOOL rm img.ssd '$.ONLINE' --json
+$TOOL map img.ssd --runs
+$TOOL ls img.ssd
+$TOOL ls img2.ssd
+$TOOL ls img_bbc.ssd

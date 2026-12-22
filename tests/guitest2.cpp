@@ -90,6 +90,79 @@ static void autoYes(){ whenModal<QMessageBox>([](QMessageBox* mb){ auto*b=mb->bu
 static MainWindow* openWin(const QString& path){ auto* w=new MainWindow; w->resize(900,600); w->show(); if(!w->openFile(path)){ printf("open failed %s\n",qPrintable(path)); ++fails; } pump(); return w; }
 static QStringList tabTexts(MainWindow& w){ QStringList l; for(int i=0;i<w.tabWidget()->count();++i) l<<w.tabWidget()->tabText(i); return l; }
 
+// An Atom disc's default directory (a space) and a real $ in the window (series atom-2). M: a saved disc with BASIC and
+// PROG in the default directory, its file at path.
+static void atomDirectories(MainWindow* M,const QString& path){
+    DropTree* t=wt::dfsTree(M);
+    const QString d=QFileInfo(path).absolutePath();
+    auto disc=[&]()->dw::dfs::Disc&{ return M->document()->dfs(0); };
+    auto has=[&](QChar dir,const QString& n){ return disc().indexOf(dir,n)>=0; };
+    auto select=[&](const QStringList& l){ t->clearSelection(); for(auto&n:l){ auto*it=find(t,n); if(it) it->setSelected(true); else { printf("  (no row '%s')\n",qPrintable(n)); ++fails; } } };
+    // Properties on the selection: its title and Qualifier field, then the text typed there and OK
+    QString title,was,hint,offered; QStringList labels;
+    auto properties=[&](const QStringList& l,const QString& type){
+        select(l);
+        whenModal<QDialog>([&](QDialog* dlg){
+            QLineEdit* q=nullptr; labels.clear(); title=dlg->windowTitle();
+            for(QLabel* x : dlg->findChildren<QLabel*>()) labels<<x->text();
+            for(QLineEdit* e : dlg->findChildren<QLineEdit*>()) if(e->maxLength()==1) q=e;
+            if(q){ was=q->text(); hint=q->placeholderText(); q->setText(type); }
+            dlg->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Ok)->click(); },"no properties dialog");
+        QMetaObject::invokeMethod(M,"editProperties",Qt::DirectConnection); pump(); };
+    auto rename=[&](const QString& row,const QString& to){
+        select({row});
+        whenModal<QInputDialog>([&](QInputDialog* dlg){ offered=dlg->textValue(); dlg->setTextValue(to); dlg->accept(); },"no rename dialog");
+        M->action(dw::ui::DiscWindow::Act::Rename)->trigger(); pump(); };
+    properties({" .BASIC"},"$");
+    CHECK(title=="Properties - BASIC" && was.isEmpty() && hint=="space" && labels.contains("Qualifier:") && labels.contains("space = default directory"));
+    CHECK(has('$',"BASIC") && !has(' ',"BASIC"));
+    QTreeWidgetItem* r=find(t,"$.BASIC"); CHECK(r && r->text(0)=="$.BASIC");
+    properties({"$.BASIC"},"A");
+    CHECK(title=="Properties - $.BASIC" && was=="$" && has('A',"BASIC"));
+    properties({"A.BASIC"},"");                                                 // one file, empty: the default directory
+    CHECK(title=="Properties - A.BASIC" && was=="A" && has(' ',"BASIC"));
+    properties({" .BASIC"," .PROG"},"$");
+    CHECK(hint=="unchanged" && has('$',"BASIC") && has('$',"PROG"));
+    properties({"$.BASIC","$.PROG"},"");                                        // several, empty: left as they are
+    CHECK(has('$',"BASIC") && has('$',"PROG"));
+    properties({"$.BASIC","$.PROG"}," ");                                       // several, a space: the default directory
+    CHECK(has(' ',"BASIC") && has(' ',"PROG") && !has('$',"BASIC"));
+    // Rename: NAME, Q.NAME, $.NAME and ' .NAME'
+    rename(" .PROG","Q.PROG2"); CHECK(offered=="PROG" && has('Q',"PROG2"));
+    rename("Q.PROG2","$.BASIC"); CHECK(offered=="Q.PROG2" && has('$',"BASIC") && has(' ',"BASIC"));       // two files
+    CHECK(disc().check().ok());
+    rename("$.BASIC","PROG"); CHECK(offered=="$.BASIC" && has(' ',"PROG"));
+    rename(" .PROG","$.PROG"); rename("$.PROG"," .PROG"); CHECK(has(' ',"PROG") && !has('$',"PROG"));
+    // a move that clashes names the files as the list does
+    { QString e; CHECK(disc().addFile('$',"PROG",QByteArray("real"),0,0,false,false,&e)); M->refresh(); }
+    QStringList clashes,errors;
+    select({"$.PROG"}); CHECK(M->dfsMoveSelected(' ',false,&clashes,&errors)==0 && clashes==QStringList({"$.PROG: PROG is taken"}));
+    select({" .PROG"}); CHECK(M->dfsMoveSelected('$',false,&clashes,&errors)==0 && clashes==QStringList({"PROG: $.PROG is taken"}));
+    // a host file of the same name replaces the default directory's, asked by that name; $.PROG is left alone
+    QString asked;
+    whenModal<QMessageBox>([&](QMessageBox* mb){ asked=mb->text(); mb->button(QMessageBox::Yes)->click(); },"no replace question");
+    dropFiles(*M,t,{d+"/PROG"}); pump();
+    CHECK(asked.startsWith("'PROG' already exists on this disc.") && has('$',"PROG") && disc().files()[disc().indexOf('$',"PROG")].length==4);
+    // to another Atom disc a real $ stays one; to a BBC disc the default directory is $
+    QFile::copy(d+"/blank.ssd",d+"/atom2.ssd"); QFile::copy(d+"/blank.ssd",d+"/bbc2.ssd");
+    MainWindow::openNextAs(d+"/atom2.ssd","atom");
+    MainWindow* N=openWin(d+"/atom2.ssd"); MainWindow* B=openWin(d+"/bbc2.ssd");
+    CHECK(N->atomDisc() && !B->atomDisc());
+    drag(*M,t,{"$.PROG"," .PROG"," .BASIC"},*N,wt::dfsTree(N));
+    { const dw::dfs::Disc& n0=N->document()->dfs(0);
+      CHECK(n0.files().size()==3 && n0.indexOf('$',"PROG")>=0 && n0.indexOf(' ',"PROG")>=0 && n0.indexOf(' ',"BASIC")>=0); }
+    drag(*M,t,{" .BASIC"},*B,wt::dfsTree(B)); CHECK(B->document()->dfs(0).indexOf('$',"BASIC")>=0);
+    // back from the BBC disc: $ is the default directory
+    { QString e; CHECK(disc().remove(' ',"BASIC",&e)); M->refresh(); }
+    drag(*B,wt::dfsTree(B),{"$.BASIC"},*M,t); CHECK(has(' ',"BASIC") && !has('$',"BASIC"));
+    for(MainWindow* w : {N,B}) { CHECK(w->save()); w->close(); }
+    pump();
+    CHECK(M->save());
+    { QFile f(path); CHECK(f.open(QIODevice::ReadOnly)); const QByteArray c=f.read(512); QByteArray dirs;
+      for(int i=1;i<=quint8(c[256+5])/8;++i) if(c.mid(i*8,7)=="PROG   ") dirs+=c[i*8+7];
+      CHECK(dirs.size()==2 && dirs.contains(' ') && dirs.contains('$')); }                 // the bytes on the disc
+}
+
 int main(int argc,char**argv){
     QApplication app(argc,argv);
     QApplication::setAttribute(Qt::AA_DontUseNativeDialogs);   // Qt's own file dialog, which a test can fill in
@@ -466,7 +539,7 @@ int main(int argc,char**argv){
         { QFile f(d+"/PROG"); f.open(QIODevice::WriteOnly); f.write(prog); }
         MainWindow* M=openWin(d+"/atom.ssd");
         M->tabWidget()->setCurrentWidget(wt::dfsTree(M)); pump();
-        QTreeWidgetItem* b=find(wt::dfsTree(M),"$.BASIC");
+        QTreeWidgetItem* b=find(wt::dfsTree(M)," .BASIC");
         CHECK(b && b->text(0)=="BASIC" && b->text(2).trimmed()=="C000" && b->text(3).trimmed()=="C2B2");   // as the Atom's *CAT
         CHECK(statusOf(M).contains("Atom DOS - 1 file") && !statusOf(M).contains("boot"));
         QAction* readAtom=toolsAction(M,"Read as Acorn Atom DOS (DFS discs)");
@@ -477,17 +550,18 @@ int main(int argc,char**argv){
         // AtomInPC: off, the header stays; on, it is taken off and gives the addresses
         CHECK(inPc && !inPc->isChecked());
         dropFiles(*M,wt::dfsTree(M),{d+"/PROG"});
-        QTreeWidgetItem* p1=find(wt::dfsTree(M),"$.PROG");
+        QTreeWidgetItem* p1=find(wt::dfsTree(M)," .PROG");
         CHECK(p1 && p1->text(4).trimmed()=="316" && p1->text(2).trimmed()=="0000");
         inPc->setChecked(true);
         autoYes(); dropFiles(*M,wt::dfsTree(M),{d+"/PROG"}); pump();          // it exists: replace
-        p1=find(wt::dfsTree(M),"$.PROG");
+        p1=find(wt::dfsTree(M)," .PROG");
         CHECK(p1 && p1->text(4).trimmed()=="300" && p1->text(2).trimmed()=="2900" && p1->text(3).trimmed()=="C2B2");
         inPc->setChecked(false);
         CHECK(M->save());
         { QFile f(d+"/atom.ssd"); f.open(QIODevice::ReadOnly); const QByteArray c=f.read(512);
           int at=-1; for(int i=1;i<=quint8(c[256+5])/8;++i) if(c.mid(i*8,7)=="PROG   ") at=i;
           CHECK(at>0 && c[at*8+7]==' ' && quint8(c[256+4])==0 && quint8(c[256+6])==1); }       // a space; byte 4 never counted
+        atomDirectories(M,d+"/atom.ssd");
         M->close(); pump();
         // a blank disc reads as DFS until told; Read as Acorn Atom DOS, then back (nothing written)
         MainWindow* N=openWin(d+"/blank.ssd");

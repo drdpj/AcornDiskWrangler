@@ -1360,8 +1360,7 @@ void MainWindow::decorateRow(QTreeWidgetItem *it, int mount, const dw::fs::Path 
         if (i < 0) return;
         const dw::dfs::File f = m_doc.dfs(side).files()[i];
         const bool atom = m_doc.dfs(side).atom();
-        // an Atom disc as its *CAT shows it: its default directory's files by name alone, 16-bit addresses
-        it->setText(0, atom && f.dir == '$' && !f.atomDollar ? f.name : f.fullName());
+        it->setText(0, dfsShown(side, f.dir, f.name));
         it->setText(1, f.locked ? "L" : "");
         auto addr = [atom](quint32 v) { return atom ? QString("%1").arg(v, 4, 16, QChar('0')).toUpper() : dw::dfs::addrText(v); };
         dw::setNumCell(it, 2, addr(f.load));
@@ -1478,7 +1477,7 @@ void MainWindow::updateActions() {
     bool marked = false;
     for (int k = 0; k < 2; ++k)
         if (atomDisc() && m_doc.dfs(k).attached())
-            for (const dw::dfs::File &f : m_doc.dfs(k).files()) marked = marked || (f.dir == '$' && !f.atomDollar);
+            for (const dw::dfs::File &f : m_doc.dfs(k).files()) marked = marked || f.dir == ' ';
     m_actReadAtom->setEnabled(dfsDisc && (atomDisc() ? !marked : !m_doc.dfs(0).watford()));
     m_actReadAtom->setChecked(atomDisc());
     const dw::device::SideOrder &sl = m_img.sideLayout();
@@ -1878,8 +1877,8 @@ bool MainWindow::confirmDelete(const QVector<Item> &items) {
 QString MainWindow::deleteItemError(const Item &item, const QString &err) const {
     const int pane = paneOf(item.mount);
     if ((pane == PaneDfs0 || pane == PaneDfs1) && !writable(item.mount))
-        return item.path.name() + ": this side is read-only";
-    return item.path.name() + ": " + err;
+        return pathShown(item.mount, item.path) + ": this side is read-only";
+    return pathShown(item.mount, item.path) + ": " + err;
 }
 
 // Properties, on the kit's pattern (5f): the selection is the rows of the pane in use, the dialogs are this program's
@@ -2195,7 +2194,7 @@ void MainWindow::extractSelected() {
     for (const Item &i : items) both = both || i.mount != items[0].mount;
     for (const Item &i : items) {
         QVector<dw::TransferItem> one;
-        if (!exportItems({i}, &one, &err)) { errors << QString("%1: %2").arg(i.path.name(), err); continue; }
+        if (!exportItems({i}, &one, &err)) { errors << QString("%1: %2").arg(pathShown(i.mount, i.path), err); continue; }
         noDates(&one);
         if (both) {                     // DFS files from both sides: "Drive 0", "Drive 2"
             const QString folder = QString("Drive %1").arg(paneOf(i.mount) == PaneDfs1 ? 2 : 0);

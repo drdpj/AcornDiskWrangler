@@ -1,0 +1,45 @@
+{
+    "changes": [
+        {
+            "from": "retro.json:$.ONLINE",
+            "note": null,
+            "op": "add",
+            "path": "ONLINE",
+            "vol": "drive 0"
+        },
+        {
+            "from": "retro.json:$.ONLINE",
+            "note": null,
+            "op": "add",
+            "path": "$.ONLINE",
+            "vol": "drive 0"
+        },
+        {
+            "from": "retro.json:$.BASIC",
+            "note": null,
+            "op": "add",
+            "path": "BASIC",
+            "vol": "drive 0"
+        }
+    ],
+    "command": "put",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img2.ssd",
+    "ok": true,
+    "result": {
+        "added": 3,
+        "dirs": 0,
+        "renamed": [
+        ],
+        "replaced": 0,
+        "skipped": 0
+    },
+    "saved": true,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "drive 0",
+    "warnings": [
+    ]
+}

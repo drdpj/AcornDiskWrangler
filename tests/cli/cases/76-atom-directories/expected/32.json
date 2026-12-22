@@ -1,0 +1,17 @@
+(400 sectors, as runs: the first sector counts from 0, track by track)
+          sectors      count  what
+              0-1          2  directory               sector 0-1
+              2-3          2  file                    sector 2-3  ONLINE
+                4          1  free, holds data        sector 4
+                5          1  file                    sector 5  BASIC2
+                6          1  file                    sector 6  A.PROG
+                7          1  file                    sector 7  GAME
+                8          1  file                    sector 8  WITHINF
+            9-399        391  free (blank)            sector 9-399
+
+- outside the filesystem  . free (blank)  o free, holds data  x deleted file  ! in use, no file  B boot / system  D directory  M map  # file  ? unreadable
+
+free (blank): 391 sector(s), 100096 bytes
+free, holds data: 1 sector(s), 256 bytes
+directory: 2 sector(s), 512 bytes
+file: 6 sector(s), 1536 bytes

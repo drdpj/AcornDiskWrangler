@@ -1,0 +1,58 @@
+{
+    "changes": [
+    ],
+    "command": "ls",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img.ssd",
+    "ok": true,
+    "result": {
+        "entries": [
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "C2B2",
+                    "load": "2900",
+                    "locked": false
+                },
+                "created": null,
+                "display": "BASIC",
+                "kind": "file",
+                "modified": null,
+                "name": "BASIC",
+                "path": [
+                    " .BASIC"
+                ],
+                "problem": null,
+                "size": 50,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "C2B2",
+                    "load": "2900",
+                    "locked": false
+                },
+                "created": null,
+                "display": "ONLINE",
+                "kind": "file",
+                "modified": null,
+                "name": "ONLINE",
+                "path": [
+                    " .ONLINE"
+                ],
+                "problem": null,
+                "size": 300,
+                "sizeExact": true
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "drive 0",
+    "warnings": [
+    ]
+}

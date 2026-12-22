@@ -1,0 +1,100 @@
+{
+    "changes": [
+        {
+            "from": "BASIC",
+            "note": null,
+            "op": "add",
+            "path": "BASIC",
+            "vol": "drive 0"
+        },
+        {
+            "from": null,
+            "note": "sidecar",
+            "op": "add",
+            "path": "BASIC.inf",
+            "vol": "drive 0"
+        },
+        {
+            "from": "ONLINE",
+            "note": null,
+            "op": "add",
+            "path": "ONLINE",
+            "vol": "drive 0"
+        },
+        {
+            "from": null,
+            "note": "sidecar",
+            "op": "add",
+            "path": "ONLINE.inf",
+            "vol": "drive 0"
+        },
+        {
+            "from": "$.ONLINE",
+            "note": null,
+            "op": "add",
+            "path": "ONLINE_2",
+            "vol": "drive 0"
+        },
+        {
+            "from": null,
+            "note": "sidecar",
+            "op": "add",
+            "path": "ONLINE_2.inf",
+            "vol": "drive 0"
+        }
+    ],
+    "command": "get",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img.ssd",
+    "ok": true,
+    "result": {
+        "manifest": "retro.json",
+        "written": [
+            {
+                "from": "BASIC",
+                "host": "BASIC",
+                "sidecar": false,
+                "size": 50
+            },
+            {
+                "from": null,
+                "host": "BASIC.inf",
+                "sidecar": true,
+                "size": 40
+            },
+            {
+                "from": "ONLINE",
+                "host": "ONLINE",
+                "sidecar": false,
+                "size": 300
+            },
+            {
+                "from": null,
+                "host": "ONLINE.inf",
+                "sidecar": true,
+                "size": 40
+            },
+            {
+                "from": "$.ONLINE",
+                "host": "ONLINE_2",
+                "sidecar": false,
+                "size": 40
+            },
+            {
+                "from": null,
+                "host": "ONLINE_2.inf",
+                "sidecar": true,
+                "size": 40
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "drive 0",
+    "warnings": [
+        "$.BASIC is not on this disc: using BASIC, in the default directory"
+    ]
+}

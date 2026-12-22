@@ -78,7 +78,7 @@ void MainWindow::viewSelected() {
             QMessageBox::warning(this, "View", QString("%1: %2").arg(dfs ? leaf.mid(2) : leaf, err));
             continue;
         }
-        (new ViewerDialog(pane == PaneDos ? "C:\\" + leaf : leaf, one[0].data, this))->show();
+        (new ViewerDialog(pane == PaneDos ? "C:\\" + leaf : pathShown(r.mount, r.path), one[0].data, this))->show();
         ++opened;
     }
     if (!opened) statusBar()->showMessage("Select a file to view.", 4000);

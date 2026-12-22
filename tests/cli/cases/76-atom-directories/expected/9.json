@@ -1,0 +1,40 @@
+{
+    "changes": [
+    ],
+    "command": "attr",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img.ssd",
+    "ok": true,
+    "result": {
+        "entries": [
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "C2B2",
+                    "load": "2900",
+                    "locked": false
+                },
+                "created": null,
+                "display": "BASIC",
+                "kind": "file",
+                "modified": null,
+                "name": "BASIC",
+                "path": [
+                    " .BASIC"
+                ],
+                "problem": null,
+                "size": 50,
+                "sizeExact": true
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "drive 0",
+    "warnings": [
+        "$.BASIC is not on this disc: using BASIC, in the default directory"
+    ]
+}

@@ -1,0 +1,24 @@
+#!/bin/bash
+# Acorn Atom DOS (series atom-2): the default directory is a space and $ a directory of its own. img.ssd has ONLINE in
+# both (300 bytes of 'd' in the default one, 40 of 'r' in $), BASIC in the default one only and A.PROG; img2.ssd is an
+# Atom disc with one file, img_bbc.ssd a BBC DFS disc with $.ELITE
+python3 -I - <<'PY'
+import struct
+def disc(name, files):
+    s0 = bytearray(256); s1 = bytearray(256); body = bytearray(400 * 256)
+    s1[5] = len(files) * 8; s1[6] = 1; s1[7] = 0x90
+    start = 2
+    placed = []
+    for n, d, data in files:
+        placed.append((n, d, data, start)); start += (len(data) + 255) // 256
+    for i, (n, d, data, at) in enumerate(reversed(placed), 1):       # descending sector order
+        s0[i*8:i*8+7] = n.ljust(7, b' '); s0[i*8+7] = ord(d)
+        s1[i*8:i*8+8] = struct.pack('<HHH', 0x2900, 0xC2B2, len(data)) + bytes([0, at])
+        body[at*256:at*256 + len(data)] = data
+    body[0:512] = s0 + s1
+    open(name, 'wb').write(body)
+disc('img.ssd', [(b'ONLINE', ' ', b'd' * 300), (b'ONLINE', '$', b'r' * 40), (b'BASIC', ' ', b'b' * 50), (b'PROG', 'A', b'p' * 60)])
+disc('img2.ssd', [(b'FIRST', ' ', b'f' * 10)])
+disc('img_bbc.ssd', [(b'ELITE', '$', b'e' * 20)])
+PY
+mkdir host; printf 'new' > host/GAME; printf 'inf' > host/WITHINF; echo '$.WITHINF 2900 C2B2' > host/WITHINF.inf

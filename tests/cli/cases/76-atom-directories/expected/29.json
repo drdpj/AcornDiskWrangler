@@ -1,0 +1,27 @@
+{
+    "changes": [
+        {
+            "from": "BASIC",
+            "note": null,
+            "op": "rename",
+            "path": "$.BASIC",
+            "vol": "drive 0"
+        }
+    ],
+    "command": "mv",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img.ssd",
+    "ok": true,
+    "result": {
+        "from": "BASIC",
+        "to": "$.BASIC"
+    },
+    "saved": true,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "drive 0",
+    "warnings": [
+    ]
+}

@@ -1,0 +1,23 @@
+#!/bin/bash
+# the directory bytes on the discs, read without the program
+python3 -I - <<'PY'
+import sys
+bad = []
+def cat(name):
+    d = open(name, 'rb').read(); n = d[256 + 5] // 8; out = {}
+    for i in range(1, n + 1):
+        at = d[256 + i*8 + 7] | (d[256 + i*8 + 6] & 15) << 8; size = d[256 + i*8 + 4] | d[256 + i*8 + 5] << 8
+        out[chr(d[i*8 + 7] & 0x7F) + '.' + d[i*8:i*8 + 7].decode().rstrip()] = d[at*256:at*256 + size]
+    if len(out) != n: bad.append(name + ': a name twice')
+    return out
+def want(name, files):
+    got = cat(name)
+    if got != files: bad.append('%s: %r' % (name, {k: (v[:4], len(v)) for k, v in got.items()}))
+want('img.ssd', {' .ONLINE': b'd' * 300, ' .BASIC2': b'b' * 50, 'A.PROG': b'p' * 60, ' .GAME': b'new', ' .WITHINF': b'inf'})
+want('img2.ssd', {' .FIRST': b'f' * 10, ' .ONLINE': b'd' * 300, '$.ONLINE': b'r' * 40, ' .BASIC': b'b' * 50, ' .ELITE': b'e' * 20})
+want('img_bbc.ssd', {'$.ELITE': b'e' * 20, '$.FIRST': b'f' * 10})
+for f in ('ONLINE', 'ONLINE_2', 'BASIC'):
+    if not open('out/' + f + '.inf').read().startswith('$.' + f.split('_')[0] + ' '): bad.append(f + '.inf')
+print('\n'.join(bad) or 'ok')
+sys.exit(1 if bad else 0)
+PY

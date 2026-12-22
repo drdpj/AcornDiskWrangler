@@ -1,0 +1,33 @@
+{
+    "changes": [
+        {
+            "from": null,
+            "note": null,
+            "op": "remove",
+            "path": "$.ONLINE",
+            "vol": "drive 0"
+        },
+        {
+            "from": null,
+            "note": null,
+            "op": "remove",
+            "path": "ONLINE",
+            "vol": "drive 0"
+        }
+    ],
+    "command": "rm",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img2.ssd",
+    "ok": true,
+    "result": {
+        "removed": 2
+    },
+    "saved": true,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "drive 0",
+    "warnings": [
+    ]
+}

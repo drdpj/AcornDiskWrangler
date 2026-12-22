@@ -221,6 +221,11 @@ private:
     bool dfsEditable(int side) const;
     void dfsImportPaths(int side, const QStringList &paths);
     bool dfsProperties(const QVector<Item> &items, PropertiesEdit *edit);
+    // How a side's file, and a directory letter in a sentence, are shown: D.NAME and D; on an Atom disc a file of the
+    // default directory by its name alone, and "the default directory"
+    QString dfsShown(int side, QChar dir, const QString &name) const { return m_doc.dfs(side).shownName(dir, name); }
+    QString dfsDirText(int side, QChar dir) const;
+    QString pathShown(int mount, const dw::fs::Path &p) const;      // a file as messages name it, in any pane
     QVector<int> planDfsMove(const QVector<FSel> &sel, QChar letter, QStringList *clashes) const;
     void dfsRename();
     int dropPane(const DropTree *t, QTreeWidgetItem *it) const;   // the pane a drop onto that row lands in
@@ -260,6 +265,8 @@ private:
     // A DFS file letter.NAME added under an ADFS directory: p's directory or name, by the "DFS directories become ADFS
     // directories" setting (a letter ADFS can't have: X_NAME, its warning among the summary's problems).
     void placeDfsLetter(QChar letter, dw::fs::Placement *p);
+    QString incomingDfsName(int mount, const dw::TransferItem &item) const;    // the name an item takes on a DFS side
+    bool askKeepLetter(int side, const QString &name, bool *keep);              // the single-letter directory question
     QString importErrorText(const dw::xfer::ImportError &e) const;
 
     QVector<Sel> selectedObjects() const;

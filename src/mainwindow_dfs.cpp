@@ -132,6 +132,16 @@ void MainWindow::dfsImportPaths(int side, const QStringList &paths) {
 
 // ------------------------------------------------- delete / props / rename / extract
 
+QString MainWindow::dfsDirText(int side, QChar dir) const {
+    return m_doc.dfs(side).atom() && dir == ' ' ? QString("the default directory") : QString(dir);
+}
+
+QString MainWindow::pathShown(int mount, const dw::fs::Path &p) const {
+    const int pane = paneOf(mount);
+    const dw::fs::Volume *v = m_doc.disc().volume(mount);
+    return v && (pane == PaneDfs0 || pane == PaneDfs1) ? v->displayPath(p) : p.name();
+}
+
 // The files of the selection a move into directory letter would rename (indexes into sel), the rest that would clash
 // listed in *clashes ("$.NAME: D.NAME is taken"): a name taken there by a file not being moved, or by another selected
 // file going to the same place. Files already in that directory stay.
@@ -154,7 +164,7 @@ QVector<int> MainWindow::planDfsMove(const QVector<FSel> &sel, QChar letter, QSt
         int i = d.indexOf(letter, s.name);
         bool occupied = i >= 0 && !mine.contains(key(s.side, d.files()[i].dir, d.files()[i].name));
         if (occupied || taken.contains(to)) {
-            *clashes << QString("%1.%2: %3.%2 is taken%4").arg(QString(s.dir), s.name, QString(letter))
+            *clashes << QString("%1: %2 is taken%3").arg(dfsShown(s.side, s.dir, s.name), dfsShown(s.side, letter, s.name))
                             .arg(m_doc.dfs(1).attached() ? QString(" (drive %1)").arg(s.side * 2) : QString());
             continue;
         }
@@ -162,6 +172,38 @@ QVector<int> MainWindow::planDfsMove(const QVector<FSel> &sel, QChar letter, QSt
         todo << k;
     }
     return todo;
+}
+
+// The Properties dialog's directory letter, called Qualifier on an Atom disc (the Atom's word). A space can't be seen in a
+// field, so the Atom's default directory is an empty one there with a grey "space". Several files: empty leaves each
+// where it is, and a space typed is the default directory.
+static QLineEdit *addLetterField(QFormLayout *form, bool atom, bool single, QChar dir) {
+    auto *ed = new QLineEdit(single && dir != ' ' ? QString(dir) : QString());
+    ed->setMaxLength(1);
+    if (!single) {
+        ed->setPlaceholderText("unchanged");
+        ed->setToolTip(atom ? "Puts every selected file under this qualifier, keeping its name"
+                            : "Puts every selected file into this DFS directory, keeping its name");
+    }
+    if (!atom) {
+        form->addRow("Directory letter:", ed);
+        return ed;
+    }
+    if (single) {
+        ed->setPlaceholderText("space");
+        ed->setToolTip("Empty or a space: the default directory. $ is a qualifier of its own");
+    }
+    auto *row = new QHBoxLayout;
+    row->addWidget(ed);
+    row->addWidget(new QLabel("space = default directory"));
+    form->addRow("Qualifier:", row);
+    return ed;
+}
+
+// The letter chosen there; null: leave each file where it is.
+static QChar letterChosen(const QLineEdit *ed, bool atom, bool single) {
+    if (!ed->text().isEmpty()) return ed->text()[0];
+    return atom && single ? QChar(' ') : QChar();
 }
 
 // A DFS drive's Properties (step 5l, on the kit's pattern: this dialog says what changes, the kit applies each file's
@@ -184,24 +226,15 @@ bool MainWindow::dfsProperties(const QVector<Item> &items, PropertiesEdit *edit)
     const bool atom = m_doc.dfs(sides.isEmpty() ? 0 : sides[0]).atom();     // an Atom disc: 16-bit addresses
     auto addr = [atom](quint32 v) { return atom ? QString("%1").arg(v, 4, 16, QChar('0')).toUpper() : dw::dfs::addrText(v); };
     QDialog dlg(this);
-    dlg.setWindowTitle(single ? "Properties - " + files[0].fullName() : QString("Properties - %1 files").arg(files.size()));
+    dlg.setWindowTitle(single ? "Properties - " + dfsShown(sides[0], files[0].dir, files[0].name) : QString("Properties - %1 files").arg(files.size()));
     auto *form = new QFormLayout(&dlg);
     QLineEdit *nameEd = nullptr, *dirEd = nullptr, *loadEd = nullptr, *execEd = nullptr;
     if (single) {
         nameEd = new QLineEdit(files[0].name);
         nameEd->setMaxLength(dw::dfs::MaxName);
-        dirEd = new QLineEdit(QString(files[0].dir));
-        dirEd->setMaxLength(1);
-        if (atom) dirEd->setToolTip("$ is the Atom's default directory (a space on the disc)");
         form->addRow("Name (max 7 characters):", nameEd);
-        form->addRow("Directory letter:", dirEd);
-    } else {                                    // several files: move them all into one directory (a rename)
-        dirEd = new QLineEdit;
-        dirEd->setMaxLength(1);
-        dirEd->setPlaceholderText("unchanged");
-        dirEd->setToolTip("Puts every selected file into this DFS directory, keeping its name");
-        form->addRow("Directory letter:", dirEd);
     }
+    dirEd = addLetterField(form, atom, single, files[0].dir);     // several files: move them all into one (a rename)
     auto *cbL = new QCheckBox("L  - locked");
     int on = 0;
     for (const dw::dfs::File &f : files) on += f.locked ? 1 : 0;
@@ -250,9 +283,10 @@ bool MainWindow::dfsProperties(const QVector<Item> &items, PropertiesEdit *edit)
             return false;
         }
     }
-    QChar letter = dirEd && !dirEd->text().isEmpty() ? dirEd->text()[0] : QChar();
-    if (!letter.isNull() && !dw::dfs::validDir(letter)) {
-        QMessageBox::warning(this, "Properties", QString("'%1' is not a valid DFS directory character.").arg(letter));
+    const QChar letter = letterChosen(dirEd, atom, single);
+    if (!letter.isNull() && !m_doc.dfs(sides[0]).dirAllowed(letter)) {
+        QMessageBox::warning(this, "Properties", QString(atom ? "'%1' is not a valid Atom qualifier."
+                                                              : "'%1' is not a valid DFS directory character.").arg(letter));
         return false;
     }
     edit->eachOnItsOwn = true;
@@ -281,12 +315,12 @@ bool MainWindow::dfsProperties(const QVector<Item> &items, PropertiesEdit *edit)
         if (!clashes.isEmpty()) {
             int n = sel.size();
             if (clashes.size() >= n) {
-                QMessageBox::warning(this, "Properties", QString("No file was moved into %1: the names are taken.\n\n").arg(letter) +
+                QMessageBox::warning(this, "Properties", QString("No file was moved into %1: the names are taken.\n\n").arg(dfsDirText(sides[0], letter)) +
                                                              clashes.join("\n"));
             } else {
                 QMessageBox box(QMessageBox::Question, "Properties",
                                 QString("%1 of the %2 files can't go into %3, as the name is taken there:\n\n%4\n\nMove the others?")
-                                    .arg(clashes.size()).arg(n).arg(letter).arg(clashes.join("\n")),
+                                    .arg(clashes.size()).arg(n).arg(dfsDirText(sides[0], letter)).arg(clashes.join("\n")),
                                 QMessageBox::Yes | QMessageBox::Cancel, this);
                 box.button(QMessageBox::Yes)->setText("Move the others");
                 move = box.exec() == QMessageBox::Yes;
@@ -303,11 +337,12 @@ bool MainWindow::dfsProperties(const QVector<Item> &items, PropertiesEdit *edit)
 QString MainWindow::propertiesItemError(const PropertyChange &c, const QString &err) const {
     const int pane = paneOf(c.item.mount);
     if (pane == PaneDfs0 || pane == PaneDfs1) {
-        if (err.startsWith("read-only: ")) return c.item.path.name() + ": this side is read-only";
+        const QString shown = pathShown(c.item.mount, c.item.path);
+        if (err.startsWith("read-only: ")) return shown + ": this side is read-only";
         if (c.moves() && c.to.name().size() == 2 && c.to.name()[1] == '.') {
             QString why;
             dw::dfs::validName(QString(), &why);
-            return c.item.path.name() + ": '': " + why;
+            return shown + ": '': " + why;
         }
     }
     return DiscWindow::propertiesItemError(c, err);
@@ -334,9 +369,17 @@ int MainWindow::dfsMoveSelected(QChar letter, bool moveOthers, QStringList *clas
             c.to = dw::fs::Path({QString(letter) + "." + s.name});
             if (applyProperties({c}, &err)) { ++moved; continue; }
         }
-        *errors << QString("%1.%2: %3").arg(QString(s.dir), s.name, err);
+        *errors << QString("%1: %2").arg(dfsShown(s.side, s.dir, s.name), err);
     }
     return moved;
+}
+
+// What a new name typed for a file means: NAME or D.NAME. A NAME alone keeps a DFS file's letter; on an Atom disc it is in
+// the default directory, as wherever a name is typed there.
+static void readNewName(const QString &typed, const dw::dfs::Disc &disc, QChar *dir, QString *name) {
+    QString n = typed.trimmed();
+    if (disc.atom() && n.startsWith('.') && typed.startsWith(' ')) n.prepend(' ');       // " .NAME", spelled out
+    dw::dfs::splitName(n, dir, name, disc.atom() ? QChar(' ') : *dir);
 }
 
 void MainWindow::dfsRename() {
@@ -345,13 +388,16 @@ void MainWindow::dfsRename() {
     QVector<FSel> sel = dfsSelected();
     if (sel.size() != 1) { statusBar()->showMessage("Select a single file to rename.", 4000); return; }
     int side = sel[0].side;
+    const dw::dfs::Disc &disc = m_doc.dfs(side);
     bool ok = false;
-    QString n = QInputDialog::getText(this, "Rename", "New name (NAME, or D.NAME to change the directory letter too):",
-                                      QLineEdit::Normal, sel[0].name, &ok).trimmed();
-    if (!ok || n.isEmpty()) return;
+    const QString n = QInputDialog::getText(this, "Rename",
+                                            disc.atom() ? "New name (NAME for the default directory, or Q.NAME for qualifier Q):"
+                                                        : "New name (NAME, or D.NAME to change the directory letter too):",
+                                            QLineEdit::Normal, disc.atom() ? disc.shownName(sel[0].dir, sel[0].name) : sel[0].name, &ok);
+    if (!ok || n.trimmed().isEmpty()) return;
     QChar nd = sel[0].dir;
-    QString nn = n;
-    if (n.size() >= 3 && n[1] == '.') { nd = n[0]; nn = n.mid(2); }
+    QString nn;
+    readNewName(n, disc, &nd, &nn);
     if (m_doc.dfs(side).indexOf(sel[0].dir, sel[0].name) < 0) return;
     renameRow(dw::ui::VolumePane::rowOf(sel[0].item), dw::fs::Path({QString(nd) + "." + nn}));
     updateUi();
@@ -499,7 +545,7 @@ void MainWindow::mapImportItem(const QString &from, const dw::TransferItem &t) {
     if (t.hostPath.isEmpty() && !t.isDir) {               // placeDfsLetter named a DFS file "D.NAME"
         QString name;
         const QChar letter = dfsLetter(t, m_run.internal, &name);
-        if (fromDfs(t)) m_run.letterSrc[from] = QString("%1.%2").arg(QString(letter), name);
+        if (fromDfs(t)) m_run.letterSrc[from] = !t.listed.isEmpty() ? t.listed : QString("%1.%2").arg(QString(letter), name);
     }
     for (const dw::TransferItem &k : t.kids) mapImportItem(from + "/" + k.name, k);
 }
@@ -662,6 +708,42 @@ QString MainWindow::importErrorText(const dw::xfer::ImportError &e) const {
     }
 }
 
+// A disc's file keeps its letter ($ for one from a disc without letters, or the one the single-letter question gave), a
+// host file its .inf's. Which directory $ is on this disc is the volume's to say (an Atom disc: the space).
+QString MainWindow::incomingDfsName(int mount, const dw::TransferItem &item) const {
+    dw::TransferItem it = item;
+    const QChar into = takeLetter(&it);
+    QChar dir = '$';
+    QString n;
+    if (!it.hostPath.isEmpty()) {
+        n = it.name;
+        if (it.sourceFs == "dfs") { dir = n[0]; n = n.mid(2); }
+    } else {
+        const QChar letter = dfsLetter(it, m_run.internal, &n);
+        dir = fromDfs(it) ? letter : into.isNull() ? QChar('$') : into;
+    }
+    return static_cast<const dw::dfs::Volume *>(m_doc.disc().volume(mount))->incomingName(it, dir, n);
+}
+
+// "Put its files in DFS directory F?" for an ADFS directory called F. False: Cancel.
+bool MainWindow::askKeepLetter(int side, const QString &name, bool *keep) {
+    const bool atom = m_doc.dfs(side).atom();
+    QMessageBox mb(QMessageBox::Question, atom ? "Atom qualifier" : "DFS directory letter",
+                   QString(atom ? "'%1' is a single-letter directory.\n\n"
+                                  "Put its files under qualifier %1 (%1.NAME)? If not, they go into the default directory."
+                                : "'%1' is a single-letter directory.\n\n"
+                                  "Put its files in DFS directory %1 (%1.NAME)? If not, they go into $.")
+                       .arg(name),
+                   QMessageBox::Yes | QMessageBox::YesToAll | QMessageBox::No | QMessageBox::NoToAll | QMessageBox::Cancel, this);
+    mb.setDefaultButton(QMessageBox::Yes);
+    const int b = mb.exec();
+    if (b == QMessageBox::Cancel) return false;
+    *keep = b == QMessageBox::Yes || b == QMessageBox::YesToAll;
+    if (b == QMessageBox::YesToAll) m_run.letterPolicy = 1;
+    if (b == QMessageBox::NoToAll) m_run.letterPolicy = 2;
+    return true;
+}
+
 dw::ui::ImportHooks MainWindow::importHooks(int mount) {
     dw::ui::ImportHooks h;
     h.options.unlockBeforeReplace = false;           // ADFS, DFS and FAT replace a locked / read-only file themselves
@@ -735,20 +817,9 @@ dw::ui::ImportHooks MainWindow::importHooks(int mount) {
             return dw::fs::AttrValues{{"readonly", ro}, {"hidden", false}, {"system", false}, {"archive", true}};
         };
     } else {
-        h.place = [this](const dw::TransferItem &in, const dw::fs::Path &) {
-            dw::TransferItem it = in;
-            const QChar into = takeLetter(&it);
-            QChar dir = '$';
-            QString n;
-            if (!it.hostPath.isEmpty()) {
-                n = it.name;
-                if (it.sourceFs == "dfs") { dir = n[0]; n = n.mid(2); }
-            } else {
-                const QChar letter = dfsLetter(it, m_run.internal, &n);
-                dir = fromDfs(it) ? letter : into.isNull() ? QChar('$') : into;
-            }
+        h.place = [this, mount](const dw::TransferItem &in, const dw::fs::Path &) {
             dw::fs::Placement p;
-            p.name = QString(dir) + "." + dw::dfs::sanitizeName(n);
+            p.name = incomingDfsName(mount, in);
             return p;
         };
         h.attrs = [this](const dw::TransferItem &in, const dw::fs::Entry *replacing) {
@@ -779,25 +850,15 @@ dw::ui::ImportHooks MainWindow::importHooks(int mount) {
         };
         // An ADFS directory with a one-character name (e.g. $.F) may stand for a DFS directory letter: ask whether its
         // files should go into DFS directory F (F.NAME) rather than $. Other folders: their files go where theirs would.
-        h.dirHook = [this](const dw::TransferItem &d, const dw::fs::Path &) {
+        h.dirHook = [this, pane](const dw::TransferItem &d, const dw::fs::Path &) {
             dw::xfer::DirChoice ch;
             if (!d.hostPath.isEmpty()) return ch;
             const QString name = d.name;
             if (!(fromAdfs(d) && name.size() == 1 && name[0] != '$' && dw::dfs::validDir(name[0]))) return ch;
             bool keep = m_run.letterPolicy == 1;
-            if (m_run.letterPolicy == 0) {
-                QMessageBox mb(QMessageBox::Question, "DFS directory letter",
-                               QString("'%1' is a single-letter directory.\n\n"
-                                       "Put its files in DFS directory %1 (%1.NAME)? If not, they go into $.")
-                                   .arg(name),
-                               QMessageBox::Yes | QMessageBox::YesToAll | QMessageBox::No | QMessageBox::NoToAll |
-                                   QMessageBox::Cancel, this);
-                mb.setDefaultButton(QMessageBox::Yes);
-                int b = mb.exec();
-                if (b == QMessageBox::Cancel) { ch.action = dw::xfer::DirChoice::Cancel; return ch; }
-                keep = b == QMessageBox::Yes || b == QMessageBox::YesToAll;
-                if (b == QMessageBox::YesToAll) m_run.letterPolicy = 1;
-                if (b == QMessageBox::NoToAll) m_run.letterPolicy = 2;
+            if (m_run.letterPolicy == 0 && !askKeepLetter(pane == PaneDfs1 ? 1 : 0, name, &keep)) {
+                ch.action = dw::xfer::DirChoice::Cancel;
+                return ch;
             }
             ch.action = dw::xfer::DirChoice::Into;
             ch.prefix = QString(LetterMark) + (keep ? name[0] : QChar('$'));
@@ -814,11 +875,8 @@ dw::xfer::Conflict MainWindow::askReplace(int mount, const dw::fs::Path &target,
     const QString src = importSrc(incoming);
     QString text;
     if (pane == PaneDfs0 || pane == PaneDfs1) {
-        QChar d;
-        QString n;
-        dw::dfs::splitName(target.name(), &d, &n);
-        text = QString("'%1.%2' already exists on this disc%3.\nReplace it with\n%4 ?")
-                   .arg(QString(d), n, existing.attrs.value("locked").toBool() ? " and is LOCKED" : "", src);
+        text = QString("'%1' already exists on this disc%2.\nReplace it with\n%3 ?")
+                   .arg(pathShown(mount, target), existing.attrs.value("locked").toBool() ? " and is LOCKED" : "", src);
     } else if (pane == PaneDos) {
         text = QString("'%1' already exists in the target directory%2.\nReplace it with\n%3 ?")
                    .arg(target.name(), existing.attrs.value("readonly").toBool() ? " and is READ-ONLY" : "", src);

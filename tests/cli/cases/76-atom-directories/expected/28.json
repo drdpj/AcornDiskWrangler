@@ -1,0 +1,32 @@
+{
+    "changes": [
+        {
+            "from": "FIRST",
+            "note": null,
+            "op": "add",
+            "path": "$.FIRST",
+            "vol": "drive 0"
+        }
+    ],
+    "command": "copy",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img_bbc.ssd",
+    "ok": true,
+    "result": {
+        "added": 1,
+        "dirs": 0,
+        "renamed": [
+        ],
+        "replaced": 0,
+        "skipped": 0
+    },
+    "saved": true,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "drive 0",
+    "warnings": [
+        "$.FIRST is not on this disc: using FIRST, in the default directory"
+    ]
+}
