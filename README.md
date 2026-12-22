@@ -122,7 +122,8 @@ it at an existing Master 512 disc image or a DOSBOOT file.
   and **Undelete** (Edit menu, the context menu, or the map's button on a deleted file's sector) puts one back while
   every cluster it needs is still free: DOS lost the name's first letter, so you give it. A file any of whose space
   has been used again is refused, naming the clusters; nothing is half-restored. Like every change, it is made when
-  you save, and Revert undoes it. ADFS, DFS and tapes keep nothing to undelete a file from.
+  you save, and Revert undoes it. ADFS, DFS and tapes keep nothing to undelete a file from. To look at a deleted file
+  first, choose it by itself and use **Extract**: it is copied out, and the disc isn't changed.
 * **Side order** (Tools menu): a double-sided image stores its sides in one of two orders. The order is detected
   when the image opens; if files look scrambled, *Read as* the other order. *Convert* rewrites the image in the
   other order, for emulators that expect it.
