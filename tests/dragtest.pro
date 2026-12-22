@@ -6,6 +6,7 @@ TARGET = dragtest
 INCLUDEPATH += ../src
 SOURCES += dragtest.cpp ../src/mainwindow.cpp ../src/mainwindow_dos.cpp ../src/mainwindow_dfs.cpp ../src/viewer.cpp ../src/viewtext.cpp \
            ../src/mainwindow_open.cpp ../src/mainwindow_tree.cpp \
+           ../src/mainwindow_files.cpp \
            ../src/diskformat.cpp ../src/adfs.cpp ../src/arcfs.cpp ../src/arcvolume.cpp ../src/adfsvolume.cpp ../src/cfs.cpp ../src/cfsvolume.cpp ../src/newdisc.cpp ../src/dragout.cpp ../src/hostpolicy.cpp \
            ../src/cli/backend.cpp                    # acorndw's own backend: its put, run in-process (step 5l's check)
 HEADERS += ../src/mainwindow.h ../src/mainwindow_p.h ../src/viewer.h ../src/viewtext.h ../src/diskformat.h ../src/adfs.h ../src/arcfs.h ../src/arcvolume.h ../src/newdisc.h ../src/dragout.h ../src/hostpolicy.h ../src/cli/backend.h
