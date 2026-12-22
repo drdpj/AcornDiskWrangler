@@ -69,8 +69,11 @@ GUI test.
   and the copy opened. A hard disc (or a disc nothing recognised) gets only a copy of its own kind. `guitest2` and
   `saveastest` check them.
 - **Acorn Atom DOS** (series atom): a DFS disc whose catalogue the core reads as the Atom's DOS does (`Disc::atom()`;
-  detection's reading `"atom"`, the volume's `fsId` still `"dfs"`). The Atom's default directory (a space) is `$`
-  everywhere but the DFS pane's Name column, which shows such a file by name alone (`decorateRow`); load and exec are
+  detection's reading `"atom"`, the volume's `fsId` still `"dfs"`). The pane's tab is "Atom DOS" (`paneTitle`). The Atom's
+  default directory is a space: a row's `RoleName` is `" .NAME"`, and everything shown goes through `dfsShown`,
+  `pathShown` or `dfsDirText` (`NAME`, `Q.NAME`, "the default directory"); Properties has a Qualifier field
+  (`addLetterField`, `letterChosen`: for one file an empty field is the default directory, for several "unchanged");
+  an incoming file's place is `incomingDfsName`, which asks the core's volume. Load and exec are
   4 hex digits and 16 bits (DFS Properties); no boot option (`m_actBootOpt` greyed); the status bar says "Atom DOS".
   Tools > *Read as Acorn Atom DOS* (`readAsAtom`, checkable) opens the file again with that reading first
   (`detectImage` puts `m_readAs` first; `openNextAs(path, fsId)` asks for the next open of a file, as New image does

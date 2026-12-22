@@ -37,8 +37,8 @@ the two sides of a double-sided disc being two separate discs;
 Acorn Atom DOS discs
 .RI ( .ssd ,
 .IR .dsd ,
-40 or 80 track, one or two sides): DFS's catalogue with a space for the default directory (shown as
-.BR $ ),
+40 or 80 track, one or two sides): DFS's catalogue with a space for the default directory (see
+.BR Paths ),
 16-bit load and exec addresses and no boot option.
 A disc with a file in that directory is read as Atom DOS by itself; a blank one can't be told from a DFS disc, so
 give
@@ -103,6 +103,40 @@ DFS:
 or
 .BR A.PROG ,
 the letter before the dot being the file's directory.
+.IP
+On an Acorn Atom disc the default directory is a space:
+.B ELITE
+or
+.B \(aq .ELITE\(aq
+is a file in it,
+.B \(aq$.ELITE\(aq
+one with a real
+.B $
+qualifier and
+.B Q.ELITE
+one with qualifier Q;
+.B *
+matches the default directory's files and
+.B *.*
+all of them.
+The same name in the default directory and in
+.B $
+is two files.
+.BR ls ,
+.BR get ,
+.B attr
+without
+.B \-\-set
+and the source of
+.B copy
+read
+.B ELITE
+for
+.B $.ELITE
+when no real
+.B $
+file has that name, with a warning; commands that change the disc never do.
+.PP
 DOS and FAT:
 .B /GAMES/ELITE.COM
 (either slash).
@@ -144,6 +178,14 @@ come from it and the header is not put on the disc (a DOS disc takes the file as
 With
 .BR \-\-atominpc ,
 every host file named is read as an AtomInPC file.
+.PP
+A file in an Atom disc's default directory is
+.B $.NAME
+in its
+.IR .inf ,
+as other tools expect; so is one with a real
+.B $
+qualifier, which therefore goes in the default directory when it is put back.
 .SH GLOBAL OPTIONS
 .TP
 .B \-\-json

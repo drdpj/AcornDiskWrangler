@@ -165,9 +165,8 @@ writes, validation, atomic edits) are in [AGENTS.md](../AGENTS.md); the tests na
   with MAME's `unidasm`, and a real 80-track disc from an Acorn System; neither in the repo, both in the owner's
   `testdata/ATOM`). The catalogue is DFS's (sectors 0-1 of each side; a double-sided disc has one on each side, as a
   BBC .dsd), with these differences, all handled by the core's `dw::dfs::Disc` with `Layout::atom`:
-  the default directory (the Atom's "qualifier", set by `*SET`) is a **space**, shown as `$` everywhere in the
-  program (paths, drags, `.inf` files, the DFS letter rules), and listed in the window by name alone as the Atom's
-  `*CAT` does (a file stored with a real `$` keeps it: `File::atomDollar`); the lock flag is bit 7 of that byte, as on
+  the default directory (the Atom's "qualifier", set by `*SET`) is a **space** (`File::dir` is `' '`, core
+  v1.13.0; rules in "Behaviour that follows from the formats"), and `$` is a qualifier like any other; the lock flag is bit 7 of that byte, as on
   DFS; sector 1 byte 4 is the **13th title character**, not a cycle number (the Atom's `*TITLE`, &E578, fills 13
   bytes with spaces and copies up to 12 characters; `*CAT` prints 13), so it is never counted on and only Rename disc
   sets it, to a space; sector 1 byte 6's low nibble holds the sector count's high bits (`AND #&0F`) and there is
@@ -289,7 +288,15 @@ User-visible behaviour the README doesn't spell out:
 
 * **Atom DOS**: Tools > Read as Acorn Atom DOS re-reads a DFS disc as the Atom's DOS keeps it, or back (nothing is
   written). It holds for that file in that window (a re-read, Revert, Save As) until another file is opened there; a
-  disc with a file in the Atom's default directory is always Atom DOS.
+  disc with a file in the Atom's default directory is always Atom DOS. One whose last such file is moved to `$` or
+  another qualifier opens as BBC DFS next time, as nothing then marks it as the Atom's.
+* **An Atom disc's directories** (series `atom-2`), in the window and `acorndw` alike: a name alone (or `' .NAME'`) is in
+  the default directory, `$.NAME` has a real `$` qualifier, `Q.NAME` qualifier Q; the same name in the default
+  directory and in `$` is two files. Only when reading, `acorndw` takes `$.NAME` for the default directory's file if
+  no real `$` file has the name, and says so. Files leave the disc as `$.NAME` from both (drags, `.inf` files), as other
+  tools and other discs' letter rules expect, so **a real `$` file's `.inf` can't be told from a default-directory
+  file's: put back, it goes in the default directory**. Between Atom discs, and in a retro-files list, a real `$` is
+  kept (family `atom`). From a BBC DFS or ADFS disc, `$` is the default directory.
 * **Side order** that can't be told (a blank ADFS L or DOS Plus 800K disc, or one with only a few files in the
   root) falls back to the format's usual order - interleaved for every Acorn format - and the status bar says
   "Sides: interleaved (assumed)". *Read as* applies to this window only; the next open detects again.

@@ -34,7 +34,7 @@ Help > About shows the version; Help > Licences shows the licences of the progra
 | ADFS hard disc (old map) | BeebSCSI `scsi0.dat` and similar | Unzip a zipped image first. A DOS Plus partition (`$.DOS.DRIVE_C`) opens in a second tab. |
 | ADFS S / M / L floppy (160K, 320K, 640K) | `.ads` `.adm` `.adl` | |
 | DFS, single- or double-sided, 40 or 80 track | `.ssd` `.dsd` | The two sides of a `.dsd` are separate discs, shown in one tree as **Drive 0** and **Drive 2**. |
-| Acorn Atom DOS, single- or double-sided, 40 or 80 track | `.ssd` `.dsd` | Read as the Atom's DOS keeps it: files in its default directory are listed by name, 16-bit load and exec addresses, no boot option. A disc with such a file is recognised by itself; a blank one looks like a blank DFS disc, so use Tools > *Read as Acorn Atom DOS* (new Atom discs open that way). |
+| Acorn Atom DOS, single- or double-sided, 40 or 80 track | `.ssd` `.dsd` | Read as the Atom's DOS keeps it: files in its default directory (a space) are listed by name alone, others as `Q.NAME`, 16-bit load and exec addresses, no boot option. A disc with such a file is recognised by itself; a blank one looks like a blank DFS disc, so use Tools > *Read as Acorn Atom DOS* (new Atom discs open that way). |
 | Archimedes / Risc PC floppy: ADFS D and E (800K), F (1.6M) | `.adf` | RISC OS's discs, read and changed as RISC OS 3.11 changes them: file types and date stamps, load and exec addresses, the access letters L W R and the public w r, the disc name and boot option. Discs written here pass RISC OS's own `*CheckMap` and `*Verify` (checked in Arculator and RPCEmu). |
 | Acorn DOS Plus 800K | `.img` | |
 | Acorn 640K ADFS/DOS Plus hybrid (Master 512 boot disc) | `.adl` | The ADFS side is read-only; the DOS side can be edited. |
@@ -173,6 +173,10 @@ with no window, so it works in scripts. It has the form
 Global options can come before or after the command. An image and a path are always separate arguments (`games.ssd`,
 then `$.ELITE`), never `games.ssd:$.ELITE`.
 
+On an Acorn Atom disc the default directory is a space, not `$`: `ELITE` (or `' .ELITE'`) is a file in it, `'$.ELITE'` one
+with a real `$` qualifier, `Q.ELITE` one with qualifier Q. Commands that only read take `$.ELITE` for `ELITE` when there is
+no real `$` file of that name, and say so; commands that change the disc don't.
+
 **Where it's installed**
 * **Windows:** `acorndw.exe` sits beside `acorndiskwrangler.exe`, in the zip or in the installer's folder. Run it from
   there, or add that folder to your PATH.
@@ -277,6 +281,8 @@ for it, and a typed file's date is only in the host file's time, so copy such fi
   file needs a contiguous run of free space (an Archimedes disc takes 77 entries, and its files may be in pieces). It can't compact a fragmented disc (`*COMPACT` on the machine can).
 * DFS: at most 31 files per side (62 on a Watford 62-file disc), names of 7 characters plus a directory letter.
   Watford's double-density DDFS isn't supported.
+* Atom discs: an `.inf` file names a file in the default directory `$.NAME`, as other tools expect, and one with a real
+  `$` qualifier the same way, so a real `$` file extracted and added back goes in the default directory.
 * DOS: names are made upper-case 8.3. Only `$.DOS.DRIVE_C` is looked for as a hard disc's DOS partition.
 * DFS images saved with their blank end trimmed off open normally and are saved full length.
 * Discs with non-standard or copy-protected tracks aren't handled.
