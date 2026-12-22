@@ -32,7 +32,7 @@ if(APPLE)                      # the .app's icon (Finder, Dock before it starts)
 endif()
 add_executable(acorndiskwrangler MACOSX_BUNDLE ${ACORNDISKWRANGLER_RC} ${ACORNDISKWRANGLER_ICNS} src/main.cpp src/licences.qrc src/mainwindow.cpp src/mainwindow_dos.cpp src/mainwindow_dfs.cpp src/diskformat.cpp src/viewer.cpp src/viewtext.cpp src/adfs.cpp src/arcfs.cpp src/arcvolume.cpp src/adfsvolume.cpp src/cfs.cpp src/cfsvolume.cpp src/icon.cpp src/newdisc.cpp src/dragout.cpp src/hostpolicy.cpp
     src/mainwindow_open.cpp src/mainwindow_tree.cpp
-    src/mainwindow_files.cpp
+    src/mainwindow_files.cpp src/mainwindow_props.cpp
     src/icon.h src/mainwindow.h src/mainwindow_p.h src/viewer.h src/viewtext.h src/diskformat.h src/adfs.h src/arcfs.h src/arcvolume.h src/adfsflags.h src/adfsvolume.h src/cfs.h src/cfsvolume.h src/newdisc.h src/dragout.h src/hostpolicy.h)
 if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/licences-bundled.qrc)   # a release build's library licences (ci/)
     target_sources(acorndiskwrangler PRIVATE licences-bundled.qrc)
