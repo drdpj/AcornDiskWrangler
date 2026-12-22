@@ -277,7 +277,7 @@ dw::ui::PaneLayout MainWindow::paneLayout(const QString &group) const {
 
 QString MainWindow::paneTitle(const QString &group) const {
     if (group == "ADFS") return m_img.adfsLocked() ? "ADFS (read-only)" : "ADFS";
-    if (group == "DFS") return "DFS";
+    if (group == "DFS") return atomDisc() ? "Atom DOS" : "DFS";
     if (group == "Tape") return "Tape";
     if (group == "Arc") {
         const QString n = Arc::formatName(m_doc.arc().format());

@@ -541,6 +541,7 @@ int main(int argc,char**argv){
         M->tabWidget()->setCurrentWidget(wt::dfsTree(M)); pump();
         QTreeWidgetItem* b=find(wt::dfsTree(M)," .BASIC");
         CHECK(b && b->text(0)=="BASIC" && b->text(2).trimmed()=="C000" && b->text(3).trimmed()=="C2B2");   // as the Atom's *CAT
+        CHECK(tabTexts(*M)==QStringList({"Atom DOS"}));
         CHECK(statusOf(M).contains("Atom DOS - 1 file") && !statusOf(M).contains("boot"));
         QAction* readAtom=toolsAction(M,"Read as Acorn Atom DOS (DFS discs)");
         QAction* inPc=toolsAction(M,"Read AtomInPC headers when adding to an Atom disc");
@@ -567,13 +568,15 @@ int main(int argc,char**argv){
         MainWindow* N=openWin(d+"/blank.ssd");
         N->tabWidget()->setCurrentWidget(wt::dfsTree(N)); pump();
         readAtom=toolsAction(N,"Read as Acorn Atom DOS (DFS discs)");
+        CHECK(tabTexts(*N)==QStringList({"DFS"}));
         CHECK(statusOf(N).contains("DFS - 0 files") && readAtom && readAtom->isEnabled() && !readAtom->isChecked());
         readAtom->trigger(); pump();
         CHECK(N->atomDisc() && readAtom->isChecked() && readAtom->isEnabled() && statusOf(N).contains("Atom DOS - 0 files"));
+        CHECK(tabTexts(*N)==QStringList({"Atom DOS"}));
         CHECK(N->openFile(d+"/blank.ssd")); pump();
         CHECK(N->atomDisc());                                                 // still Atom DOS when the file is read again
         readAtom->trigger(); pump();
-        CHECK(!N->atomDisc() && !readAtom->isChecked());
+        CHECK(!N->atomDisc() && !readAtom->isChecked() && tabTexts(*N)==QStringList({"DFS"}));
         { QFile f(d+"/blank.ssd"); f.open(QIODevice::ReadOnly); CHECK(f.readAll()==blank); }
         N->close(); pump();
         // a new Atom disc opens as Atom DOS (MainWindow::openNextAs, as File > New image does)
