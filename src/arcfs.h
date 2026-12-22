@@ -62,7 +62,6 @@ const quint32 OldMapRootAt = 0x400;        // D: the root directory, after the o
 
 enum class Format { None, D, E, F, EPlus, FPlus };
 QString formatName(Format f);              // "ADFS E", "ADFS F+"
-bool isBig(Format f);                      // E+ / F+: big directories (RISC OS 4), not opened yet
 
 // The disc record (PRM, "Disc record"; RISC OS 3.6 adds share_size and big_flag; RISC OS 4 the format version and
 // the root directory's size, the bytes that mark E+ and F+).

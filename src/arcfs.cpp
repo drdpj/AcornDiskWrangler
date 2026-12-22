@@ -43,8 +43,6 @@ QString formatName(Format f) {
     }
 }
 
-bool isBig(Format f) { return f == Format::EPlus || f == Format::FPlus; }
-
 // ------------------------------------------------------------------------------------------------- disc record
 
 bool DiscRecord::parse(const QByteArray &b, DiscRecord *out) {
@@ -428,7 +426,7 @@ QSet<quint32> NewMap::ids() const {
 static void putBits(char *block, quint32 p, int n, quint32 v) {
     for (int i = 0; i < n; ++i) {
         const quint32 q = p + i;
-        if ((v >> i) & 1) block[q >> 3] = char(quint8(block[q >> 3]) | (1u << (q & 7)));
+        if (i < 32 && ((v >> i) & 1)) block[q >> 3] = char(quint8(block[q >> 3]) | (1u << (q & 7)));
         else block[q >> 3] = char(quint8(block[q >> 3]) & ~(1u << (q & 7)));
     }
 }

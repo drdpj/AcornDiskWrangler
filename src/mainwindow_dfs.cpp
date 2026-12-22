@@ -109,9 +109,6 @@ quint32 MainWindow::arcTargetDir(QTreeWidgetItem *it) const {
 
 // ----------------------------------------------------------------- DFS tree
 
-// The DFS pane's rows again (the window kit's pane: the selection, the current row and closed sides are kept)
-void MainWindow::refreshDfs() { refreshPane(m_dfsTree); }
-
 QVector<MainWindow::FSel> MainWindow::dfsSelected() const {
     QVector<FSel> v;
     for (QTreeWidgetItem *it : m_dfsTree->selectedItems()) {

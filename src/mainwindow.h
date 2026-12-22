@@ -185,7 +185,6 @@ private slots:
 private:
     friend class DropTree;
     bool exportRefs(int pane, const QVector<DragRef> &refs, QVector<dw::TransferItem> *out, QString *err);   // a drag's items, for the kit
-    void refreshDfs();
     void importPaths(const QStringList &paths, quint32 dirSector);
     struct Sel {
         quint32 parent;
