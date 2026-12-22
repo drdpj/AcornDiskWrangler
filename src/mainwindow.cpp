@@ -175,12 +175,6 @@ void DropTree::dragMoveEvent(QDragMoveEvent *e) {
 }
 
 
-// ===================================================================== helpers
-
-
-
-static QString hex8(quint32 v) { return QString("%1").arg(v, 8, 16, QChar('0')).toUpper(); }
-
 // ================================================================== MainWindow
 
 // Every main window, oldest first (the kit's list of its windows, the ones that are this program's).

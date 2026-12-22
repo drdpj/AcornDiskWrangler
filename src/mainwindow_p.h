@@ -15,7 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-// mainwindow_p.h - helpers shared by mainwindow.cpp and mainwindow_dos.cpp
+// mainwindow_p.h - helpers shared by the mainwindow*.cpp files
 #pragma once
 #include <QSet>
 #include <QString>
@@ -42,6 +42,8 @@
 #include "hostpolicy.h"
 
 enum Roles { RoleParent = Qt::UserRole, RoleName, RoleIsDir, RoleSector, RoleIsRoot, RoleSide };   // RoleSide: DFS rows
+
+inline QString hex8(quint32 v) { return QString("%1").arg(v, 8, 16, QChar('0')).toUpper(); }
 
 inline QString fmtSectors(quint32 s) {
     double b = double(s) * Adfs::SectorSize;
