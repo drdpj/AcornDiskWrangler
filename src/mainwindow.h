@@ -227,6 +227,7 @@ private:
     };
     // DOS partition (implemented in mainwindow_dos.cpp)
     QVector<DSel> dosSelected() const;
+    int bootMount() const;                                   // the volume whose boot option the pane in use shows
     quint32 dosTargetDir(QTreeWidgetItem *it) const;
     void dosImportPaths(const QStringList &paths, quint32 dirCluster);
     bool dosProperties(const QVector<Item> &items, PropertiesEdit *edit);

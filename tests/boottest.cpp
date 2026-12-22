@@ -153,6 +153,15 @@ int main(int argc, char **argv) {
         QString l = out + "/boot_adfs2.adl";
         { MainWindow w; CHECK(w.openFile(l)); CHECK(w.bootOption() == 0); CHECK(w.setBootOption(2)); CHECK(w.save()); }
         { MainWindow w; CHECK(w.openFile(l)); CHECK(w.bootOption() == 2); }
+        dw::ui::DiscWindow::autoAnswer = true;               // a refusal is said in the status line, not in a box
+        for (const NewDisc::Type k : {NewDisc::ArcD, NewDisc::ArcE, NewDisc::ArcF}) {      // the Archimedes' floppies
+            const QString arc = out + QString("/boot_arc%1.adf").arg(int(k));
+            CHECK(NewDisc::create(arc, k, "", false, &e));
+            { MainWindow w; CHECK(w.openFile(arc)); CHECK(w.bootOption() == 0); CHECK(w.setBootOption(2));
+              CHECK(w.bootOption() == 2); CHECK(w.save()); }
+            { MainWindow w; CHECK(w.openFile(arc)); CHECK(w.bootOption() == 2); }
+        }
+        dw::ui::DiscWindow::autoAnswer = false;
         QString pc = out + "/boot_pc.img"; CHECK(NewDisc::create(pc, NewDisc::Pc720, "", false, &e));
         { MainWindow w; CHECK(w.openFile(pc)); CHECK(w.bootOption() == -1); }
     }

@@ -43,6 +43,12 @@ int MainWindow::bootOption() const {
     return m_img.isAdfs() ? m_img.bootOption() : -1;
 }
 
+// The volume whose boot option the pane in use shows.
+int MainWindow::bootMount() const {
+    const int ds = dfsSide();
+    return ds >= 0 ? m_doc.dfsMount(ds) : arcActive() ? m_doc.arcMount() : m_doc.adfsMount();
+}
+
 // The disc's boot option on the kit's pattern for a disc's own attributes (5f): the program's dialog says the value
 // (volumeEditor), the kit checks the mount is writable, changes it in one transaction and refreshes.
 bool MainWindow::setBootOption(int opt) {
@@ -50,7 +56,7 @@ bool MainWindow::setBootOption(int opt) {
     const int ds = dfsSide();
     if (dosActive() || !m_img.isOpen()) err = "DOS discs have no boot option";
     else if (ds >= 0 && !dfsEditable(ds)) err = QString("this %1 drive is read-only").arg(atomDisc() ? "Atom" : "DFS");
-    const int mount = ds >= 0 ? m_doc.dfsMount(ds) : m_doc.adfsMount();
+    const int mount = bootMount();
     bool ok = err.isEmpty() && applyVolumeAttrs(mount, {{"boot", opt}}, &err);
     if (!ok) message("Boot option", err);
     refreshChanged({mount});
@@ -59,8 +65,7 @@ bool MainWindow::setBootOption(int opt) {
 
 void MainWindow::bootOptionDialog() {
     if (bootOption() < 0) return;
-    const int ds = dfsSide();
-    editVolume(ds >= 0 ? m_doc.dfsMount(ds) : arcActive() ? m_doc.arcMount() : m_doc.adfsMount(), "boot");
+    editVolume(bootMount(), "boot");
 }
 
 // The dialogs of the disc's own attributes: Rename disc / volume (title, label) and the boot option. They give only
