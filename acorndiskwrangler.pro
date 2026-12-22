@@ -31,6 +31,7 @@ QMAKE_TARGET_PRODUCT = Acorn Disk Wrangler
 QMAKE_TARGET_DESCRIPTION = Acorn Disk Wrangler
 QMAKE_TARGET_COPYRIGHT = Copyright (C) 2026 Daniel Jameson. Licensed under the GNU GPL v3 or later.
 SOURCES += src/main.cpp src/mainwindow.cpp src/mainwindow_dos.cpp src/mainwindow_dfs.cpp src/viewer.cpp src/viewtext.cpp \
+           src/mainwindow_open.cpp \
            src/diskformat.cpp src/adfs.cpp src/arcfs.cpp src/arcvolume.cpp src/adfsvolume.cpp src/cfs.cpp src/cfsvolume.cpp src/icon.cpp src/newdisc.cpp src/dragout.cpp src/hostpolicy.cpp
 HEADERS += src/icon.h src/mainwindow.h src/mainwindow_p.h src/viewer.h src/viewtext.h src/diskformat.h src/adfs.h src/arcfs.h src/arcvolume.h src/adfsflags.h src/adfsvolume.h src/cfs.h src/cfsvolume.h src/newdisc.h src/dragout.h src/hostpolicy.h
 RESOURCES += src/licences.qrc                      # Help > Licences: LICENSE, notices, the LGPL for Qt
