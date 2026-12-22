@@ -264,6 +264,20 @@ MainWindow::MainWindow(QWidget *parent) : DiscWindow(parent) {
     setWindowTitle("Acorn Disk Wrangler");
     m_doc.setWindowRules(true);
     setupKit();                                 // the panes (ADFS, DOS, DFS as tabs) and the standard actions
+    takePanes();
+    m_status = new QLabel(this);                 // as CP/M Disk Wrangler: the disc's state, left-aligned, all the width
+    statusBar()->addWidget(m_status, 1);
+    makeActions();
+    makeMenus();
+    // Open / Save live in the File menu only; the button bar is for working on the disc contents.
+    ButtonBar::makeButtonBar(addToolBar("Main"), {m_actView, m_actExtract, m_actAddFiles, m_actAddFolder, m_actNewDir,
+                                                  m_actRename, m_actProps, m_actDelete});
+    connectActions();
+    for (DropTree *t : {m_tree, m_dosTree, m_dfsTree, m_tapeTree, m_arcTree}) connectPane(t);
+    updateUi();
+}
+
+void MainWindow::takePanes() {
     m_tree = static_cast<DropTree *>(pane("ADFS"));
     m_dosTree = static_cast<DropTree *>(pane("DOS"));
     m_dfsTree = static_cast<DropTree *>(pane("DFS"));
@@ -271,17 +285,35 @@ MainWindow::MainWindow(QWidget *parent) : DiscWindow(parent) {
     m_arcTree = static_cast<DropTree *>(pane("Arc"));
     m_tabs = tabWidget();
     m_tabs->tabBar()->hide();                   // no tab until a disc is open (the ADFS pane stays, to take drops)
+}
 
-    m_status = new QLabel(this);                 // as CP/M Disk Wrangler: the disc's state, left-aligned, all the width
-    statusBar()->addWidget(m_status, 1);
+// ---------------------------------------------------------------- the actions
+// The menus, the context menu and the button bar keep the same order as CP/M Disk Wrangler's, with this program's
+// extra items (Add folder, New directory, Boot option, Side order) in the same places.
 
-    // Actions. The menus, the context menu and the button bar keep the same order as CP/M Disk Wrangler's, with this
-    // program's extra items (Add folder, New directory, Boot option, Side order) in the same places.
-    auto mk = [this](const QString &text, const QKeySequence &key = QKeySequence()) {
-        QAction *a = new QAction(text, this);
-        if (!key.isEmpty()) a->setShortcut(key);
-        return a;
-    };
+QAction *MainWindow::newAction(const QString &text, const QKeySequence &key) {
+    auto *a = new QAction(text, this);
+    if (!key.isEmpty()) a->setShortcut(key);
+    return a;
+}
+
+QAction *MainWindow::newCheckable(const QString &text) {
+    QAction *a = newAction(text);
+    a->setCheckable(true);
+    return a;
+}
+
+void MainWindow::makeActions() {
+    takeStandardActions();
+    m_actRenameVol = newAction("Rename disc / &volume...");
+    m_actBootOpt = newAction("&Boot option...");
+    m_actCheck = newAction("&Check disc", QKeySequence("Ctrl+K"));
+    makeReadingActions();
+    makeOptions();
+    loadOptions();
+}
+
+void MainWindow::takeStandardActions() {
     m_actNewWin = action(Act::NewWindow);
     m_actNewImage = action(Act::NewImage);
     m_actOpen = action(Act::Open);
@@ -301,38 +333,47 @@ MainWindow::MainWindow(QWidget *parent) : DiscWindow(parent) {
     m_actProps = action(Act::Properties);
     m_actDelete = action(Act::Delete);
     m_actNewDir->setStatusTip(m_actNewDir->toolTip());
-    m_actRenameVol = mk("Rename disc / &volume...");
-    m_actBootOpt = mk("&Boot option...");
-    m_actCheck = mk("&Check disc", QKeySequence("Ctrl+K"));
-    m_actReadIl = mk("Read as &interleaved (sides alternate track by track)");
-    m_actReadSeq = mk("Read as &sequential (all of side 0, then side 1)");
-    m_actConvertSides = mk("&Convert to sequential...");
-    for (QAction *a : {m_actReadIl, m_actReadSeq}) a->setCheckable(true);
+}
+
+// Tools > Side order and Read as Acorn Atom DOS: how the image is read
+void MainWindow::makeReadingActions() {
+    m_actReadIl = newCheckable("Read as &interleaved (sides alternate track by track)");
+    m_actReadSeq = newCheckable("Read as &sequential (all of side 0, then side 1)");
+    m_actConvertSides = newAction("&Convert to sequential...");
     auto *sideGroup = new QActionGroup(this);
     sideGroup->addAction(m_actReadIl);
     sideGroup->addAction(m_actReadSeq);
-    m_optReadInf = mk("Read .inf sidecar files when adding");
-    m_optWriteInf = mk("Write .inf sidecar files when extracting");
-    m_optWriteHostFs = mk("Write RISC OS HostFS names when extracting");
-    m_optWriteHostFs->setStatusTip("On: files copied out are named as RPCEmu's and Arculator's HostFS keeps them (Name,ttt "
-                                   "or Name,load-exec), with no .inf files");
-    m_optWriteHostFs->setToolTip(m_optWriteHostFs->statusTip());
-    m_optBackup = mk("Keep a .bak copy when saving");
-    m_actReadAtom = mk("Read as Acorn &Atom DOS (DFS discs)");
-    m_actReadAtom->setCheckable(true);
+    m_actReadAtom = newCheckable("Read as Acorn &Atom DOS (DFS discs)");
     m_actReadAtom->setStatusTip("Read this DFS disc as the Acorn Atom's DOS keeps it (default directory a space, 16-bit "
                                 "addresses, no boot option); nothing is written");
     m_actReadAtom->setToolTip(m_actReadAtom->statusTip());
-    m_optAtomInPc = mk("Read AtomInPC headers when adding to an Atom disc");
+}
+
+// The Tools menu's options, which are kept in the settings (loadOptions, saveOptions)
+void MainWindow::makeOptions() {
+    m_optReadInf = newCheckable("Read .inf sidecar files when adding");
+    m_optWriteInf = newCheckable("Write .inf sidecar files when extracting");
+    m_optWriteHostFs = newCheckable("Write RISC OS HostFS names when extracting");
+    m_optWriteHostFs->setStatusTip("On: files copied out are named as RPCEmu's and Arculator's HostFS keeps them "
+                                   "(Name,ttt or Name,load-exec), with no .inf files");
+    m_optWriteHostFs->setToolTip(m_optWriteHostFs->statusTip());
+    m_optBackup = newCheckable("Keep a .bak copy when saving");
+    m_optAtomInPc = newCheckable("Read AtomInPC headers when adding to an Atom disc");
     m_optAtomInPc->setStatusTip("On: a file added to an Atom disc starts with AtomInPC's 16-byte header (load, exec, "
                                 "length), which is taken off; .atm files are always read by their header");
-    m_optLetterDirs = mk("DFS directories become ADFS directories");
+    m_optLetterDirs = newCheckable("DFS directories become ADFS directories");
     m_optLetterDirs->setStatusTip("On: a DFS file A.NAME copied to ADFS goes into subdirectory A; off: flattened to NAME");
-    for (QAction *a : {m_optReadInf, m_optAtomInPc, m_optWriteInf, m_optWriteHostFs, m_optBackup, m_optLetterDirs}) a->setCheckable(true);
     auto *namesGroup = new QActionGroup(this);          // .inf files or HostFS names, or neither
     namesGroup->setExclusionPolicy(QActionGroup::ExclusionPolicy::ExclusiveOptional);
     namesGroup->addAction(m_optWriteInf);
     namesGroup->addAction(m_optWriteHostFs);
+}
+
+QList<QAction *> MainWindow::options() const {          // in the menu's order
+    return {m_optReadInf, m_optAtomInPc, m_optWriteInf, m_optWriteHostFs, m_optBackup, m_optLetterDirs};
+}
+
+void MainWindow::loadOptions() {
     AppSettings st;
     m_optReadInf->setChecked(st.value("readInf", true).toBool());
     m_optAtomInPc->setChecked(st.value("atomInPc", false).toBool());
@@ -340,115 +381,145 @@ MainWindow::MainWindow(QWidget *parent) : DiscWindow(parent) {
     if (!m_optWriteHostFs->isChecked()) m_optWriteInf->setChecked(st.value("writeInf", true).toBool());
     m_optBackup->setChecked(st.value("backup", true).toBool());
     m_optLetterDirs->setChecked(st.value("dfsLetterDirs", true).toBool());
+}
 
-    QMenu *mf = menuBar()->addMenu("&File");
-    mf->addActions({m_actNewWin, m_actNewImage, m_actOpen});
-    mf->addSeparator();
-    mf->addActions({m_actSave, m_actSaveAs, m_actRevert});
-    mf->addSeparator();
-    AppSettings::addMenuItem(mf, this);           // where portable settings exist (not a Linux install)
-    if (AppSettings::offered()) mf->addSeparator();
-    mf->addActions({m_actClose, m_actQuit});
-    QMenu *me = menuBar()->addMenu("&Edit");
-    me->addActions({m_actView, m_actExtract});
-    me->addSeparator();
-    me->addActions({m_actAddFiles, m_actAddFolder, m_actNewDir});
-    me->addSeparator();
-    me->addActions({m_actCopy, m_actPaste});
-    me->addSeparator();
-    me->addActions({m_actRename, m_actProps, m_actDelete, action(Act::Undelete)});
-    me->addSeparator();
-    me->addActions({m_actRenameVol, m_actBootOpt});
-    QMenu *mv = menuBar()->addMenu("&View");          // (core v1.8.0: the three programs' View menus are the same)
-    mv->addAction(action(Act::ShowDeleted));
-    QMenu *mt = menuBar()->addMenu("&Tools");
-    mt->addAction(m_actCheck);
-    mt->addActions({action(Act::DiscMap), action(Act::ClearUnused)});
-    QMenu *ms = mt->addMenu("&Side order (double-sided images)");
-    ms->addActions({m_actReadIl, m_actReadSeq});
-    ms->addSeparator();
-    ms->addAction(m_actConvertSides);
-    mt->addAction(m_actReadAtom);
-    mt->addSeparator();
-    mt->addActions({m_optReadInf, m_optAtomInPc, m_optWriteInf, m_optWriteHostFs, m_optBackup, m_optLetterDirs});
-    QMenu *mh = menuBar()->addMenu("&Help");
-    mh->addAction("&About Acorn Disk Wrangler...", this, &MainWindow::about);
-    mh->addAction("About &Qt...", qApp, &QApplication::aboutQt);
-    mh->addAction("&Licences...", this, [this] { showLicences(this); });
+void MainWindow::saveOptions() const {
+    AppSettings s;
+    s.setValue("readInf", m_optReadInf->isChecked());
+    s.setValue("atomInPc", m_optAtomInPc->isChecked());
+    s.setValue("writeInf", m_optWriteInf->isChecked());
+    s.setValue("writeHostFs", m_optWriteHostFs->isChecked());
+    s.setValue("backup", m_optBackup->isChecked());
+    s.setValue("dfsLetterDirs", m_optLetterDirs->isChecked());
+}
 
-    // Open / Save live in the File menu only; the button bar is for working on the disc contents.
-    ButtonBar::makeButtonBar(addToolBar("Main"), {m_actView, m_actExtract, m_actAddFiles, m_actAddFolder, m_actNewDir,
-                                                  m_actRename, m_actProps, m_actDelete});
+// ---------------------------------------------------------------- the menus
 
+void MainWindow::makeMenus() {
+    fillFileMenu(menuBar()->addMenu("&File"));
+    fillEditMenu(menuBar()->addMenu("&Edit"));
+    menuBar()->addMenu("&View")->addAction(action(Act::ShowDeleted));   // (the three programs' View menus are the same)
+    fillToolsMenu(menuBar()->addMenu("&Tools"));
+    fillHelpMenu(menuBar()->addMenu("&Help"));
+}
+
+void MainWindow::fillFileMenu(QMenu *m) {
+    m->addActions({m_actNewWin, m_actNewImage, m_actOpen});
+    m->addSeparator();
+    m->addActions({m_actSave, m_actSaveAs, m_actRevert});
+    m->addSeparator();
+    AppSettings::addMenuItem(m, this);           // where portable settings exist (not a Linux install)
+    if (AppSettings::offered()) m->addSeparator();
+    m->addActions({m_actClose, m_actQuit});
+}
+
+void MainWindow::fillEditMenu(QMenu *m) {
+    m->addActions({m_actView, m_actExtract});
+    m->addSeparator();
+    m->addActions({m_actAddFiles, m_actAddFolder, m_actNewDir});
+    m->addSeparator();
+    m->addActions({m_actCopy, m_actPaste});
+    m->addSeparator();
+    m->addActions({m_actRename, m_actProps, m_actDelete, action(Act::Undelete)});
+    m->addSeparator();
+    m->addActions({m_actRenameVol, m_actBootOpt});
+}
+
+void MainWindow::fillToolsMenu(QMenu *m) {
+    m->addAction(m_actCheck);
+    m->addActions({action(Act::DiscMap), action(Act::ClearUnused)});
+    QMenu *sides = m->addMenu("&Side order (double-sided images)");
+    sides->addActions({m_actReadIl, m_actReadSeq});
+    sides->addSeparator();
+    sides->addAction(m_actConvertSides);
+    m->addAction(m_actReadAtom);
+    m->addSeparator();
+    m->addActions(options());
+}
+
+void MainWindow::fillHelpMenu(QMenu *m) {
+    m->addAction("&About Acorn Disk Wrangler...", this, &MainWindow::about);
+    m->addAction("About &Qt...", qApp, &QApplication::aboutQt);
+    m->addAction("&Licences...", this, [this] { showLicences(this); });
+}
+
+// ---------------------------------------------------------------- what the actions and the panes do
+
+void MainWindow::connectActions() {                      // (the standard actions are connected by the kit)
     connect(m_actCheck, &QAction::triggered, this, &MainWindow::checkImage);
     connect(m_actBootOpt, &QAction::triggered, this, &MainWindow::bootOptionDialog);
+    connect(m_actRenameVol, &QAction::triggered, this, &MainWindow::renameVolume);
     connect(m_actReadIl, &QAction::triggered, this, [this] { readWithSideOrder(false); });
     connect(m_actReadSeq, &QAction::triggered, this, [this] { readWithSideOrder(true); });
     connect(m_actReadAtom, &QAction::triggered, this, [this](bool on) { readAsAtom(on); });
-    connect(m_actConvertSides, &QAction::triggered, this, [this] {
-        if (m_doc.convertPending()) {                     // the action reads "Cancel ..." while one is staged
-            QString e;
-            m_doc.setConvertSides(m_img.sideLayout().sequential, &e);
-            updateUi();
-        } else {
-            convertSideOrder(!m_img.sideLayout().sequential);
-        }
-    });
-    connect(m_actRenameVol, &QAction::triggered, this, &MainWindow::renameVolume);
-    for (DropTree *t : {m_tree, m_dosTree, m_dfsTree, m_tapeTree, m_arcTree}) {
-        connect(t, &QTreeWidget::currentItemChanged, this, &MainWindow::updateUi);   // which DFS side is in use
-        // items dragged in from another disc/window (resolved now, handled after the drop returns)
-        connect(t, &DropTree::internalDrop, this, [this, t](const QByteArray &payload, QTreeWidgetItem *it) {
-            if (t == m_tapeTree && tapeRowsFromHere(payload)) {     // rows moved within the tape: before the row dropped on
-                QStringList names;
-                QDataStream ds(payload);
-                quint64 win = 0;
-                qint32 srcPane = 0, n = 0;
-                ds >> win >> srcPane >> n;
-                for (int i = 0; i < n && ds.status() == QDataStream::Ok; ++i) {
-                    quint32 par = 0;
-                    QString nm;
-                    bool isDir = false;
-                    ds >> par >> nm >> isDir;
-                    names << nm;
-                }
-                const QString before = it && !it->data(0, RoleIsRoot).toBool() ? it->data(0, RoleName).toString() : QString();
-                QTimer::singleShot(0, this, [this, names, before] { moveTapeRows(names, before); });
-                return;
-            }
-            int pane = dropPane(t, it);
-            quint32 dir = dropTarget(pane, it);
-            QTimer::singleShot(0, this, [this, pane, dir, payload] { onInternalDrop(pane, dir, payload); });
-        });
-        connect(t, &DropTree::retroFilesDropped, this, [this, t](const QByteArray &json, QTreeWidgetItem *it) {
-            int pane = dropPane(t, it);
-            quint32 dir = dropTarget(pane, it);
-            QTimer::singleShot(0, this, [this, pane, dir, json] { onRetroFilesDrop(pane, dir, json); });
-        });
-        connect(t, &DropTree::dragOutFinished, this, [this](int files, int dirs, const QStringList &errors) {
-            if (!errors.isEmpty())
-                QMessageBox::warning(this, "Drag", "Some items could not be written for the drag:\n\n" + errors.join("\n"));
-            else
-                statusBar()->showMessage(QString("Dragged out %1 file(s)%2.").arg(files)
-                                             .arg(dirs ? QString(" in %1 folder(s)").arg(dirs) : QString()), 6000);
-        });
-        connect(t, &DropTree::dragOutNothing, this, [this] {
-            statusBar()->showMessage("Nothing was dragged out: the drop wasn't taken, or no file was asked for.", 6000);
-        });
-    }
-    for (QAction *a : {m_optReadInf, m_optAtomInPc, m_optWriteInf, m_optWriteHostFs, m_optBackup, m_optLetterDirs})
-        connect(a, &QAction::toggled, this, [this] {
-            AppSettings s;
-            s.setValue("readInf", m_optReadInf->isChecked());
-            s.setValue("atomInPc", m_optAtomInPc->isChecked());
-            s.setValue("writeInf", m_optWriteInf->isChecked());
-            s.setValue("writeHostFs", m_optWriteHostFs->isChecked());
-            s.setValue("backup", m_optBackup->isChecked());
-            s.setValue("dfsLetterDirs", m_optLetterDirs->isChecked());
-        });
+    connect(m_actConvertSides, &QAction::triggered, this, &MainWindow::convertSidesOrCancel);
+    const auto all = options();
+    for (QAction *a : all) connect(a, &QAction::toggled, this, &MainWindow::saveOptions);
+}
+
+// The action reads "Cancel ..." while a change of side order is staged
+void MainWindow::convertSidesOrCancel() {
+    if (!m_doc.convertPending()) { convertSideOrder(!m_img.sideLayout().sequential); return; }
+    QString e;
+    m_doc.setConvertSides(m_img.sideLayout().sequential, &e);
     updateUi();
 }
 
+void MainWindow::connectPane(DropTree *t) {
+    connect(t, &QTreeWidget::currentItemChanged, this, &MainWindow::updateUi);   // which DFS side is in use
+    connect(t, &DropTree::internalDrop, this,
+            [this, t](const QByteArray &payload, QTreeWidgetItem *it) { itemsDropped(t, payload, it); });
+    connect(t, &DropTree::retroFilesDropped, this, [this, t](const QByteArray &json, QTreeWidgetItem *it) {
+        const int pane = dropPane(t, it);
+        const quint32 dir = dropTarget(pane, it);
+        QTimer::singleShot(0, this, [this, pane, dir, json] { onRetroFilesDrop(pane, dir, json); });
+    });
+    connect(t, &DropTree::dragOutFinished, this, &MainWindow::reportDragOut);
+    connect(t, &DropTree::dragOutNothing, this, [this] {
+        statusBar()->showMessage("Nothing was dragged out: the drop wasn't taken, or no file was asked for.", 6000);
+    });
+}
+
+// The names of the rows a drag from one of this program's panes carries (DropTree::makeMime wrote them)
+static QStringList draggedNames(const QByteArray &payload) {
+    QStringList names;
+    QDataStream ds(payload);
+    quint64 win = 0;
+    qint32 srcPane = 0, n = 0;
+    ds >> win >> srcPane >> n;
+    for (int i = 0; i < n && ds.status() == QDataStream::Ok; ++i) {
+        quint32 par = 0;
+        QString nm;
+        bool isDir = false;
+        ds >> par >> nm >> isDir;
+        names << nm;
+    }
+    return names;
+}
+
+// Items dragged in from another disc or window (resolved now, handled after the drop returns), or rows moved within
+// the tape: before the row dropped on
+void MainWindow::itemsDropped(DropTree *t, const QByteArray &payload, QTreeWidgetItem *it) {
+    if (t == m_tapeTree && tapeRowsFromHere(payload)) {
+        const QStringList names = draggedNames(payload);
+        const bool onFile = it && !it->data(0, RoleIsRoot).toBool();
+        const QString before = onFile ? it->data(0, RoleName).toString() : QString();
+        QTimer::singleShot(0, this, [this, names, before] { moveTapeRows(names, before); });
+        return;
+    }
+    const int pane = dropPane(t, it);
+    const quint32 dir = dropTarget(pane, it);
+    QTimer::singleShot(0, this, [this, pane, dir, payload] { onInternalDrop(pane, dir, payload); });
+}
+
+void MainWindow::reportDragOut(int files, int dirs, const QStringList &errors) {
+    if (!errors.isEmpty()) {
+        QMessageBox::warning(this, "Drag", "Some items could not be written for the drag:\n\n" + errors.join("\n"));
+        return;
+    }
+    const QString folders = dirs ? QString(" in %1 folder(s)").arg(dirs) : QString();
+    statusBar()->showMessage(QString("Dragged out %1 file(s)%2.").arg(files).arg(folders), 6000);
+}
 
 RetroFiles::HostNames MainWindow::extractNames() const {
     using RetroFiles::HostNames;

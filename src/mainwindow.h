@@ -33,6 +33,7 @@
 
 class QAction;
 class QLabel;
+class QMenu;
 class QTabWidget;
 class QMimeData;
 
@@ -184,6 +185,29 @@ private slots:
 
 private:
     friend class DropTree;
+    // The constructor's parts
+    void takePanes();
+    QAction *newAction(const QString &text, const QKeySequence &key = QKeySequence());
+    QAction *newCheckable(const QString &text);
+    void makeActions();
+    void takeStandardActions();
+    void makeReadingActions();
+    void makeOptions();
+    QList<QAction *> options() const;            // Tools: the checkable options
+    void loadOptions();
+    void saveOptions() const;
+    void makeMenus();
+    void fillFileMenu(QMenu *m);
+    void fillEditMenu(QMenu *m);
+    void fillToolsMenu(QMenu *m);
+    void fillHelpMenu(QMenu *m);
+    void connectActions();
+    void connectPane(DropTree *t);
+    // What they connect
+    void convertSidesOrCancel();                 // Tools > Side order > Convert, or Cancel while one is staged
+    void itemsDropped(DropTree *t, const QByteArray &payload, QTreeWidgetItem *it);
+    void reportDragOut(int files, int dirs, const QStringList &errors);
+
     bool exportRefs(int pane, const QVector<DragRef> &refs, QVector<dw::TransferItem> *out, QString *err);   // a drag's items, for the kit
     void importPaths(const QStringList &paths, quint32 dirSector);
     struct Sel {
