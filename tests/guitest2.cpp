@@ -127,6 +127,12 @@ static void atomDirectories(MainWindow* M,const QString& path){
     CHECK(has('$',"BASIC") && has('$',"PROG"));
     properties({"$.BASIC","$.PROG"}," ");                                       // several, a space: the default directory
     CHECK(has(' ',"BASIC") && has(' ',"PROG") && !has('$',"BASIC"));
+    // Delete asks about the Atom drive (No: nothing goes)
+    QString question;
+    select({" .BASIC"});
+    whenModal<QMessageBox>([&](QMessageBox* mb){ question=mb->text(); mb->button(QMessageBox::No)->click(); },"no delete question");
+    M->action(dw::ui::DiscWindow::Act::Delete)->trigger(); pump();
+    CHECK(question=="Delete 1 file(s) from Atom drive 0?" && has(' ',"BASIC"));
     // Rename: NAME, Q.NAME, $.NAME and ' .NAME'
     rename(" .PROG","Q.PROG2"); CHECK(offered=="PROG" && has('Q',"PROG2"));
     rename("Q.PROG2","$.BASIC"); CHECK(offered=="Q.PROG2" && has('$',"BASIC") && has(' ',"BASIC"));       // two files

@@ -367,7 +367,7 @@ OpenedDisc::OpenedDisc() : m_dos(std::make_shared<dw::fat::Volume>()), m_arc(std
         for (int i = 0; i < m_disc.mounts().size() && i < per.size(); ++i) {
             const QString g = m_disc.mounts()[i].group;
             const QString p = g == "DOS" ? QString("DOS partition: ")
-                            : g == "DFS" ? QString("DFS drive %1: ").arg(i == dfsMount(1) ? 2 : 0)
+                            : g == "DFS" ? dfsDriveName(i == dfsMount(1) ? 1 : 0) + ": "
                             : g == "Arc" ? Arc::formatName(m_arc->format()) + ": " : QString();
             if (!p.isEmpty()) for (const QString &e : per[i].errors) out << p + e;
         }
@@ -397,8 +397,8 @@ OpenedDisc::OpenedDisc() : m_dos(std::make_shared<dw::fat::Volume>()), m_arc(std
             const int m = dfsMount(s);
             if (m < 0 || !m_disc.mounts()[m].touched()) continue;
             dw::dfs::Disc d;
-            if (!d.attach(&saved, s, m_info.dfs, &err)) out << QString("DFS drive %1: %2").arg(s * 2).arg(err);
-            else for (const QString &e : d.check().errors) out << QString("DFS drive %1: %2").arg(s * 2).arg(e);
+            if (!d.attach(&saved, s, m_info.dfs, &err)) out << dfsDriveName(s) + ": " + err;
+            else for (const QString &e : d.check().errors) out << dfsDriveName(s) + ": " + e;
         }
         const int am = arcMount();
         if (am >= 0 && m_disc.mounts()[am].touched()) {   // ADFS D, E, F: the copy attached and checked whole
@@ -444,6 +444,10 @@ int OpenedDisc::adfsMount() const {
 int OpenedDisc::dosMount() const {
     for (int i = 0; i < m_disc.mounts().size(); ++i) if (m_disc.mounts()[i].group == "DOS") return i;
     return -1;
+}
+
+QString OpenedDisc::dfsDriveName(int side) const {
+    return QString(m_info.dfs.atom ? "Atom drive %1" : "DFS drive %1").arg(side * 2);
 }
 
 int OpenedDisc::dfsMount(int side) const {

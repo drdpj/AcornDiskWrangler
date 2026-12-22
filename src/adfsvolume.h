@@ -136,6 +136,7 @@ public:
     int adfsMount() const;
     int dosMount() const;
     int dfsMount(int side) const;
+    QString dfsDriveName(int side) const;            // "DFS drive 0" or 2, on an Atom disc "Atom drive 0": for messages
     int tapeMount() const;
     int arcMount() const;
     // An Archimedes floppy (DiskInfo::Arc): its disc (detached when the disc isn't one).

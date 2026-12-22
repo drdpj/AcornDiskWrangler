@@ -604,8 +604,8 @@ bool MainWindow::openDocument(const QString &path, const dw::fs::Verdict &, cons
             Report dr = m_doc.dfs(s).check();
             m_doc.setDfsOk(s, dr.ok());
             if (!dr.ok())
-                showReport(QString("DFS drive %1 has errors").arg(s * 2),
-                           "This DFS catalogue has errors, so the drive can be browsed but not changed.", dr, true);
+                showReport(m_doc.dfsDriveName(s) + " has errors",
+                           QString("This %1 catalogue has errors, so the drive can be browsed but not changed.").arg(atomDisc() ? "Atom" : "DFS"), dr, true);
         }
     m_tabs->setCurrentIndex(0);
     updateUi();
@@ -718,7 +718,7 @@ bool MainWindow::setBootOption(int opt) {
     QString err;
     const int ds = dfsSide();
     if (dosActive() || !m_img.isOpen()) err = "DOS discs have no boot option";
-    else if (ds >= 0 && !dfsEditable(ds)) err = "this DFS drive is read-only";
+    else if (ds >= 0 && !dfsEditable(ds)) err = QString("this %1 drive is read-only").arg(atomDisc() ? "Atom" : "DFS");
     const int mount = ds >= 0 ? m_doc.dfsMount(ds) : m_doc.adfsMount();
     bool ok = err.isEmpty() && applyVolumeAttrs(mount, {{"boot", opt}}, &err);
     if (!ok) message("Boot option", err);
@@ -747,7 +747,7 @@ bool MainWindow::volumeEditor(int mount, const QString &key, VolumeEdit *edit) {
         QStringList items;
         for (int i = 0; i < 4; ++i) items << Adfs::bootOptionName(i);
         if (cur > 3) items << Adfs::bootOptionName(cur);           // keep an odd value visible rather than hide it
-        QString which = dfs ? QString("DFS drive %1").arg(side * 2) : QString("this disc");
+        QString which = dfs ? m_doc.dfsDriveName(side) : QString("this disc");
         QString pick = QInputDialog::getItem(this, "Boot option",
                                              "What SHIFT+BREAK does with " + which + " (*OPT 4):",
                                              items, cur > 3 ? 4 : cur, false, &ok);
@@ -1072,8 +1072,8 @@ void MainWindow::showCheck(const dw::fs::Report &, const QVector<dw::fs::Report>
     for (int s = 0; s < 2; ++s)
         if (m_doc.dfs(s).attached()) {
             const Report dr = of(s ? PaneDfs1 : PaneDfs0);
-            for (const QString &e : dr.errors) r.errors << QString("DFS drive %1: %2").arg(s * 2).arg(e);
-            for (const QString &e : dr.warnings) r.warnings << QString("DFS drive %1: %2").arg(s * 2).arg(e);
+            for (const QString &e : dr.errors) r.errors << m_doc.dfsDriveName(s) + ": " + e;
+            for (const QString &e : dr.warnings) r.warnings << m_doc.dfsDriveName(s) + ": " + e;
             r.info += dr.info;
         }
     if (m_img.needsPadding())
@@ -1733,7 +1733,7 @@ static dw::fs::Path targetPath(QTreeWidgetItem *it) {
 
 // New directory, on the window kit's pattern for a change: Volume::mkdir inside one Disc::transact, then refresh
 void MainWindow::newDirectory() {
-    if (dfsSide() >= 0) { statusBar()->showMessage("DFS discs have no directories.", 4000); return; }
+    if (dfsSide() >= 0) { statusBar()->showMessage(atomDisc() ? "Atom discs have no directories." : "DFS discs have no directories.", 4000); return; }
     bool ok = false;
     QString n = QInputDialog::getText(this, "New directory", "Name (max 10 characters):", QLineEdit::Normal, "", &ok);
     if (!ok || n.isEmpty()) return;
@@ -1827,7 +1827,7 @@ bool MainWindow::confirmDelete(const QVector<Item> &items) {
             if (x >= 0 && m_doc.dfs(side).files()[x].locked) ++locked;
         }
         const int first = items.isEmpty() || paneOf(items[0].mount) != PaneDfs1 ? 0 : 1;
-        QString from = sides.size() > 1 ? QString("both sides") : QString("DFS drive %1").arg(first * 2);
+        QString from = sides.size() > 1 ? QString("both sides") : m_doc.dfsDriveName(first);
         msg = QString("Delete %1 file(s) from %2?").arg(items.size()).arg(from);
         if (locked) msg += QString("\n\n%1 of these are LOCKED.").arg(locked);
     } else if (arcActive()) {                    // ADFS D, E, F: counted through the volume
@@ -2144,7 +2144,7 @@ void MainWindow::extractSelected() {
     const bool dos = ds < 0 && dosActive();
     const bool tape = tapeActive();
     AppSettings s;
-    QString dest = QFileDialog::getExistingDirectory(this, ds >= 0 ? "Extract DFS files to folder"
+    QString dest = QFileDialog::getExistingDirectory(this, ds >= 0 ? atomDisc() ? "Extract Atom files to folder" : "Extract DFS files to folder"
                                                            : dos ? "Extract DOS files to folder" : "Extract to folder",
                                                      s.value("extractDir").toString());
     if (dest.isEmpty()) return;

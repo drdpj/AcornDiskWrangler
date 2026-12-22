@@ -124,7 +124,7 @@ QVector<MainWindow::FSel> MainWindow::dfsSelected() const {
 
 void MainWindow::dfsImportPaths(int side, const QStringList &paths) {
     if (!dfsEditable(side)) {
-        QMessageBox::warning(this, "Read-only", "This DFS drive is read-only (image read-only, or its catalogue has errors).");
+        QMessageBox::warning(this, "Read-only", QString("This %1 drive is read-only (image read-only, or its catalogue has errors).").arg(atomDisc() ? "Atom" : "DFS"));
         return;
     }
     hostImport(side ? PaneDfs1 : PaneDfs0, 0, paths, m_optReadInf->isChecked());
