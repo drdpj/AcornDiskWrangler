@@ -17,6 +17,7 @@
  */
 // mainwindow_files.cpp - adding and dropping files, New directory, Delete and Extract.
 #include "mainwindow.h"
+#include <diskwrangler/xfer/hostname.h>
 #include <diskwrangler/app/appsettings.h>
 #include "mainwindow_p.h"
 #include "dragout.h"
@@ -437,7 +438,7 @@ void MainWindow::extractSelected() {
             }
         }
         for (const Item &i : std::as_const(items))
-            if (QFileInfo::exists(dest + "/" + dw::hostSafeName(i.path.name()))) {
+            if (dw::hostNameTaken(dest + "/" + dw::hostSafeName(i.path.name()))) {
                 if (QMessageBox::question(this, "Extract", "Some files already exist in that folder. Overwrite them?") !=
                     QMessageBox::Yes)
                     return;

@@ -17,6 +17,7 @@
  */
 #include "mainwindow.h"
 #include "windowhelp.h"
+#include "hostpolicy.h"
 #include "viewer.h"
 #include <diskwrangler/app/fileopen.h>
 #include <diskwrangler/ui/discmap.h>
@@ -38,9 +39,12 @@
 #include <QTimer>
 #include <QClipboard>
 #include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonObject>
 #include <QLabel>
 #include <QMenuBar>
 #include <QStatusBar>
+#include <QTemporaryDir>
 #include <QTest>
 #include <QToolBar>
 #include <QUrl>
@@ -88,6 +92,20 @@ template<class T> static void whenModal(std::function<void(T*)> act,const char* 
     t->start(); }
 static void autoYes(){ whenModal<QMessageBox>([](QMessageBox* mb){ auto*b=mb->button(QMessageBox::Yes); if(b) b->click(); else printf("  (no Yes button)\n"); },"expected a prompt"); }
 static MainWindow* openWin(const QString& path){ auto* w=new MainWindow; w->resize(900,600); w->show(); if(!w->openFile(path)){ printf("open failed %s\n",qPrintable(path)); ++fails; } pump(); return w; }
+// A file and its .inf written where broken symbolic links have their names: the links are replaced (deliberate
+// change 24)
+static void overBrokenLinks(){
+#ifdef Q_OS_UNIX
+    QTemporaryDir td; const QString in=td.path()+"/in"; QDir().mkpath(in);
+    for(const char* n : {"PROG","PROG.inf"}) CHECK(QFile::link(td.path()+"/nowhere-"+n,in+"/"+n));
+    dw::TransferItem t; t.name="PROG"; t.data="data"; t.sourceFs="adfs";
+    t.attrs["acorn"]=QJsonObject{{"load","1900"},{"exec","8023"}};
+    QJsonArray j; QStringList errors;
+    dw::xfer::writeHost({t},in,RetroFiles::AcornPolicy(RetroFiles::HostNames::Inf),nullptr,&j,&errors);
+    CHECK(errors.isEmpty() && QDir(td.path()).entryList(QDir::Files)==QStringList());
+    for(const char* n : {"PROG","PROG.inf"}) CHECK(QFileInfo(in+"/"+n).isFile() && !QFileInfo(in+"/"+n).isSymLink());
+#endif
+}
 static QStringList tabTexts(MainWindow& w){ QStringList l; for(int i=0;i<w.tabWidget()->count();++i) l<<w.tabWidget()->tabText(i); return l; }
 
 // An Atom disc's default directory (a space) and a real $ in the window (series atom-2). M: a saved disc with BASIC and
@@ -705,6 +723,7 @@ int main(int argc,char**argv){
             CHECK(und->isEnabled() && !U->action(Act::Delete)->isEnabled() && !U->action(Act::Copy)->isEnabled() && !U->action(Act::Properties)->isEnabled()
                   && !U->action(Act::Rename)->isEnabled());
             CHECK(wt::dosTree(U)->makeMime({rows[0]})==nullptr);           // nothing to drag
+            overBrokenLinks();
             und->trigger(); pump();
             QByteArray got; v=U->document()->disc().volume(um);
             CHECK(v && v->read(dw::fs::Path({"XONE.BIN"}),&got,&err) && got==gone && U->document()->dirty() && v->check().ok());

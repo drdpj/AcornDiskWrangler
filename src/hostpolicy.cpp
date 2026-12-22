@@ -355,6 +355,7 @@ void AcornPolicy::afterFile(const dw::TransferItem &it, const QString &absDir, c
             line = QString::asprintf("\"%s\" %08X %08X %08X %02X\n", qPrintable(it.name), load, exec, unsigned(it.data.size()), unsigned(attr));
     }
     QString infName = used.unique(host + ".inf", false);
+    dw::clearBrokenLink(absDir + "/" + infName);
     QFile inf(absDir + "/" + infName);
     if (!inf.open(QIODevice::WriteOnly | QIODevice::Truncate) || inf.write(line.toLatin1()) < 0)
         errors->append(QString("%1: %2").arg(infName, inf.errorString()));
