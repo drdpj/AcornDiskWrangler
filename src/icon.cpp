@@ -30,23 +30,23 @@ QImage floppyIconImage(int size) {
 
     // Proportions measured from a photo of a real 5.25" disc: the sleeve is square, the hub opening is small
     // (about 15% of the width), and the head slot is a long narrow slot below it.
-    const QColor liner("#55565c"), dark("#17181c");
+    const QColor liner(0x55565c), dark(0x17181c);
     // sleeve: dark card with a small write-protect notch cut into the right edge
     QPainterPath sleeve;
     sleeve.addRoundedRect(QRectF(6, 6, 88, 88), 3, 3);
     QPainterPath notch;
     notch.addRect(QRectF(91.2, 23.5, 3, 7));
-    p.setBrush(QColor("#2f3138"));
+    p.setBrush(QColor(0x2f3138));
     p.drawPath(sleeve.subtracted(notch));
-    p.setBrush(QColor("#3d4049"));                        // a lighter bevel along the top edge
+    p.setBrush(QColor(0x3d4049));                        // a lighter bevel along the top edge
     p.drawRoundedRect(QRectF(8, 7.3, 84, 2.4), 1.2, 1.2);
 
     // label (cream, with a red band and two ruled lines)
-    p.setBrush(QColor("#f1e7c9"));
+    p.setBrush(QColor(0xf1e7c9));
     p.drawRoundedRect(QRectF(15, 12, 56, 19), 2, 2);
-    p.setBrush(QColor("#d6402f"));
+    p.setBrush(QColor(0xd6402f));
     p.drawRect(QRectF(15, 12, 56, 5.5));
-    p.setBrush(QColor("#8a8470"));
+    p.setBrush(QColor(0x8a8470));
     p.drawRect(QRectF(19, 21, 40, 1.5));
     p.drawRect(QRectF(19, 25.5, 31, 1.5));
 
@@ -54,7 +54,7 @@ QImage floppyIconImage(int size) {
     const QPointF c(50, 49);
     p.setBrush(liner);
     p.drawEllipse(c, 13.2, 13.2);
-    p.setBrush(QColor("#ecece8"));
+    p.setBrush(QColor(0xecece8));
     p.drawEllipse(c, 10.2, 10.2);
     p.setBrush(dark);
     p.drawEllipse(c, 6.2, 6.2);                           // white ring is now as wide as the index hole (4)
