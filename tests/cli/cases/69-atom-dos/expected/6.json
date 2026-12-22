@@ -4,7 +4,7 @@
             "from": "host/IOP",
             "note": null,
             "op": "add",
-            "path": "$.IOP",
+            "path": "IOP",
             "vol": "drive 0"
         }
     ],

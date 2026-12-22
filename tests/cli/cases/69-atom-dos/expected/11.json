@@ -1,7 +1,7 @@
 {
     "changes": [
         {
-            "from": "$.PROG",
+            "from": "PROG",
             "note": null,
             "op": "add",
             "path": "PROG",
@@ -25,7 +25,7 @@
         "manifest": null,
         "written": [
             {
-                "from": "$.PROG",
+                "from": "PROG",
                 "host": "PROG",
                 "sidecar": false,
                 "size": 510

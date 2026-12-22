@@ -4,7 +4,7 @@
             "from": "host/PROG",
             "note": null,
             "op": "add",
-            "path": "$.PROG",
+            "path": "PROG",
             "vol": "drive 0"
         }
     ],

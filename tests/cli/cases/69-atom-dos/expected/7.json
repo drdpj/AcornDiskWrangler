@@ -17,12 +17,12 @@
                     "locked": false
                 },
                 "created": null,
-                "display": "$.PROG",
+                "display": "PROG",
                 "kind": "file",
                 "modified": null,
-                "name": "$.PROG",
+                "name": "PROG",
                 "path": [
-                    "$.PROG"
+                    " .PROG"
                 ],
                 "problem": null,
                 "size": 510,
@@ -36,12 +36,12 @@
                     "locked": false
                 },
                 "created": null,
-                "display": "$.DATA",
+                "display": "DATA",
                 "kind": "file",
                 "modified": null,
-                "name": "$.DATA",
+                "name": "DATA",
                 "path": [
-                    "$.DATA"
+                    " .DATA"
                 ],
                 "problem": null,
                 "size": 100,
@@ -55,12 +55,12 @@
                     "locked": false
                 },
                 "created": null,
-                "display": "$.GALAXIA",
+                "display": "GALAXIA",
                 "kind": "file",
                 "modified": null,
-                "name": "$.GALAXIA",
+                "name": "GALAXIA",
                 "path": [
-                    "$.GALAXIA"
+                    " .GALAXIA"
                 ],
                 "problem": null,
                 "size": 510,
@@ -74,12 +74,12 @@
                     "locked": false
                 },
                 "created": null,
-                "display": "$.IOP",
+                "display": "IOP",
                 "kind": "file",
                 "modified": null,
-                "name": "$.IOP",
+                "name": "IOP",
                 "path": [
-                    "$.IOP"
+                    " .IOP"
                 ],
                 "problem": null,
                 "size": 40,

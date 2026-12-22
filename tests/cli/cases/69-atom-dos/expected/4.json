@@ -4,7 +4,7 @@
             "from": "host/GAME.ATM",
             "note": null,
             "op": "add",
-            "path": "$.GALAXIA",
+            "path": "GALAXIA",
             "vol": "drive 0"
         }
     ],

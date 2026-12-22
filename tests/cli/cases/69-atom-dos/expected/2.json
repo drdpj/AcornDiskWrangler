@@ -17,12 +17,12 @@
                     "locked": false
                 },
                 "created": null,
-                "display": "$.ONLINE",
+                "display": "ONLINE",
                 "kind": "file",
                 "modified": null,
-                "name": "$.ONLINE",
+                "name": "ONLINE",
                 "path": [
-                    "$.ONLINE"
+                    " .ONLINE"
                 ],
                 "problem": null,
                 "size": 1716,
@@ -36,12 +36,12 @@
                     "locked": false
                 },
                 "created": null,
-                "display": "$.FP",
+                "display": "FP",
                 "kind": "file",
                 "modified": null,
-                "name": "$.FP",
+                "name": "FP",
                 "path": [
-                    "$.FP"
+                    " .FP"
                 ],
                 "problem": null,
                 "size": 4096,
@@ -55,12 +55,12 @@
                     "locked": false
                 },
                 "created": null,
-                "display": "$.BASIC",
+                "display": "BASIC",
                 "kind": "file",
                 "modified": null,
-                "name": "$.BASIC",
+                "name": "BASIC",
                 "path": [
-                    "$.BASIC"
+                    " .BASIC"
                 ],
                 "problem": null,
                 "size": 4096,

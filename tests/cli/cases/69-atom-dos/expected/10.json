@@ -4,7 +4,7 @@
             "from": "$.ELITE",
             "note": null,
             "op": "add",
-            "path": "$.ELITE",
+            "path": "ELITE",
             "vol": "drive 0"
         }
     ],

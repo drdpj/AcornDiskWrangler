@@ -4,14 +4,14 @@
             "from": "host/PROG",
             "note": null,
             "op": "add",
-            "path": "$.PROG",
+            "path": "PROG",
             "vol": "drive 0"
         },
         {
             "from": "host/DATA",
             "note": null,
             "op": "add",
-            "path": "$.DATA",
+            "path": "DATA",
             "vol": "drive 0"
         }
     ],
