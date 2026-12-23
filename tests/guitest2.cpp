@@ -674,6 +674,22 @@ int main(int argc,char**argv){
           const Acorn::Cfs::Tape r=Acorn::Cfs::read(dw::tape::pieces(f)); QStringList n;
           for(const auto& i:r.items) n<<QString::fromLatin1(i.file.name);
           CHECK(n==QStringList({"EMPTY","HELLO","LOADER","K.prog2","LOADER"}) && r.items.value(1).file.isProtected() && r.items.value(1).file.data.size()>0); }
+        // copied, and pasted as from another copy of the program (only its files and their list on the clipboard): the
+        // list says it is a tape, so load and exec are kept (deliberate change 36)
+        tt->clearSelection(); if(auto* it=find(tt,"LOADER")) it->setSelected(true); pump();
+        QMetaObject::invokeMethod(T,"copySelected",Qt::DirectConnection);
+        QClipboard* cb=QApplication::clipboard();
+        const QByteArray list=cb->mimeData()?cb->mimeData()->data(RetroFiles::MimeType):QByteArray();
+        CHECK(QJsonDocument::fromJson(list).object().value("source").toObject().value("filesystem").toString()=="cfs");
+        dw::fs::Entry onTape, onDisc; QString err;
+        CHECK(T->document()->cfs()->stat(dw::fs::Path({"LOADER"}),&onTape,&err) && onTape.attrs.value("load").toUInt()!=0);
+        CHECK(NewDisc::create(d+"/fromtape.adl",NewDisc::AdfsL,"TAPE",false,&err));
+        MainWindow* P=openWin(d+"/fromtape.adl");
+        auto* other=new QMimeData; other->setData(RetroFiles::MimeType,list); cb->setMimeData(other); pump();
+        QMetaObject::invokeMethod(P,"paste",Qt::DirectConnection); pump();
+        CHECK(P->document()->disc().volume(0)->stat(dw::fs::Path({"LOADER"}),&onDisc,&err));
+        CHECK(onDisc.attrs.value("load")==onTape.attrs.value("load") && onDisc.attrs.value("exec")==onTape.attrs.value("exec"));
+        P->document()->revert();
     }
 
     // ---------------------------------------------------------------- Acorn Atom DOS discs (series atom)

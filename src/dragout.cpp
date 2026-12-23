@@ -32,6 +32,7 @@ static const char *const Generator = "Acorn Disk Wrangler";
 QString filesystemName(int srcPane) {
     if (srcPane == PaneAdfs || srcPane == PaneArc) return "adfs";
     if (srcPane == PaneDfs0 || srcPane == PaneDfs1) return "dfs";
+    if (srcPane == PaneTape) return "cfs";
     return "fat";
 }
 
