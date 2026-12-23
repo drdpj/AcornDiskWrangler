@@ -251,6 +251,7 @@ private:
     QString dfsShown(int side, QChar dir, const QString &name) const { return m_doc.dfs(side).shownName(dir, name); }
     QString dfsDirText(int side, QChar dir) const;
     QString pathShown(int mount, const dw::fs::Path &p) const;      // a file as messages name it, in any pane
+    void moveIntoLetter(const QVector<FSel> &files, QChar letter, PropertiesEdit *edit);
     QVector<int> planDfsMove(const QVector<FSel> &sel, QChar letter, QStringList *clashes) const;
     void dfsRename();
     int dropPane(const DropTree *t, QTreeWidgetItem *it) const;   // the pane a drop onto that row lands in

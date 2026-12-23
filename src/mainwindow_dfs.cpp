@@ -207,12 +207,120 @@ static QChar letterChosen(const QLineEdit *ed, bool atom, bool single) {
     return atom && single ? QChar(' ') : QChar();
 }
 
+namespace {
+// A DFS drive's Properties dialog. One file: its name, letter, lock and addresses. Several: the lock and a letter.
+struct DfsPropertiesDialog : QDialog {
+    DfsPropertiesDialog(QWidget *parent, const QVector<dw::dfs::File> &files, bool atomDisc);
+    void addAddresses(const dw::dfs::File &f);
+    bool addresses(quint32 *newLoad, quint32 *newExec);
+    bool letterGiven(const dw::dfs::Disc &disc, QChar *letter);
+
+    const bool single, atom;                     // atom: an Atom disc, 16-bit addresses
+    QFormLayout *form;
+    QLineEdit *name = nullptr, *letter = nullptr, *loadAddr = nullptr, *execAddr = nullptr;    // null: not asked for
+    QCheckBox *locked;
+};
+
+DfsPropertiesDialog::DfsPropertiesDialog(QWidget *parent, const QVector<dw::dfs::File> &files, bool atomDisc)
+    : QDialog(parent), single(files.size() == 1), atom(atomDisc), form(new QFormLayout(this)) {
+    if (single) {
+        name = new QLineEdit(files[0].name);
+        name->setMaxLength(dw::dfs::MaxName);
+        form->addRow("Name (max 7 characters):", name);
+    }
+    letter = addLetterField(form, atom, single, files[0].dir);     // several files: move them all into one (a rename)
+    locked = new QCheckBox("L  - locked");
+    int on = 0;
+    for (const dw::dfs::File &f : files) on += f.locked ? 1 : 0;
+    if (on == 0) {
+        locked->setCheckState(Qt::Unchecked);
+    } else if (on == files.size()) {
+        locked->setCheckState(Qt::Checked);
+    } else {
+        locked->setTristate(true);
+        locked->setCheckState(Qt::PartiallyChecked);
+    }
+    form->addRow("Attributes:", locked);
+}
+
+void DfsPropertiesDialog::addAddresses(const dw::dfs::File &f) {
+    const auto shown = [this](quint32 v) {
+        return atom ? QString("%1").arg(v, 4, 16, QChar('0')).toUpper() : dw::dfs::addrText(v);
+    };
+    auto *v = new QRegularExpressionValidator(QRegularExpression("[0-9A-Fa-f]{1,8}"), this);
+    loadAddr = new QLineEdit(shown(f.load));
+    execAddr = new QLineEdit(shown(f.exec));
+    loadAddr->setValidator(v);
+    execAddr->setValidator(v);
+    loadAddr->setToolTip(atom ? "16-bit Atom address: up to FFFF"
+                              : "18-bit DFS address: up to 3FFFF; FFxxxx (or FFFFxxxx) is the I/O processor, "
+                                "the same as 3xxxx");
+    execAddr->setToolTip(loadAddr->toolTip());
+    form->addRow("Load address (hex):", loadAddr);
+    form->addRow("Exec address (hex):", execAddr);
+    form->addRow("Length:", new QLabel(QString("%1 bytes").arg(f.length)));
+    form->addRow("Start sector:", new QLabel(QString::number(f.start)));
+}
+
+// The addresses typed. DFS keeps 18 bits: up to 3FFFF, or FFxxxx / FFFFxxxx for 3xxxx; the Atom 16: up to FFFF. Nothing
+// else: said, and false.
+bool DfsPropertiesDialog::addresses(quint32 *newLoad, quint32 *newExec) {
+    for (QLineEdit *ed : {loadAddr, execAddr}) {
+        if (!ed) continue;
+        quint32 *to = ed == loadAddr ? newLoad : newExec;
+        QString why;
+        if (atom) {
+            bool ok = false;
+            *to = ed->text().toUInt(&ok, 16);
+            if (!ok || *to > 0xFFFF) why = "%1 is not an Atom address: use up to FFFF.";
+        } else if (!dw::dfs::parseAddr(ed->text(), to)) {
+            why = "%1 is not a DFS address: use up to 3FFFF, or FFxxxx (the same as 3xxxx).";
+        }
+        if (why.isEmpty()) continue;
+        QMessageBox::warning(parentWidget(), "Properties", why.arg(ed->text().toUpper()));
+        return false;
+    }
+    return true;
+}
+
+// The letter chosen (null: none). False: the disc can't have it, which has been said.
+bool DfsPropertiesDialog::letterGiven(const dw::dfs::Disc &disc, QChar *chosen) {
+    *chosen = letterChosen(letter, atom, single);
+    if (chosen->isNull() || disc.dirAllowed(*chosen)) return true;
+    const QString why = atom ? "'%1' is not a valid Atom qualifier." : "'%1' is not a valid DFS directory character.";
+    QMessageBox::warning(parentWidget(), "Properties", why.arg(*chosen));
+    return false;
+}
+}
+
+// Several files moved into one letter: those whose name is free there, asking first when some are taken.
+void MainWindow::moveIntoLetter(const QVector<FSel> &files, QChar letter, PropertiesEdit *edit) {
+    QStringList clashes;
+    const QVector<int> todo = planDfsMove(files, letter, &clashes);
+    const QString into = dfsDirText(files[0].side, letter);
+    if (clashes.size() >= files.size()) {
+        const QString why = QString("No file was moved into %1: the names are taken.\n\n").arg(into);
+        QMessageBox::warning(this, "Properties", why + clashes.join("\n"));
+        return;
+    }
+    if (!clashes.isEmpty()) {
+        QMessageBox box(QMessageBox::Question, "Properties",
+                        QString("%1 of the %2 files can't go into %3, as the name is taken there:\n\n%4\n\n"
+                                "Move the others?")
+                            .arg(clashes.size()).arg(files.size()).arg(into, clashes.join("\n")),
+                        QMessageBox::Yes | QMessageBox::Cancel, this);
+        box.button(QMessageBox::Yes)->setText("Move the others");
+        if (box.exec() != QMessageBox::Yes) return;
+    }
+    for (int k : todo) edit->changes[k].to = dw::fs::Path({QString(letter) + "." + files[k].name});
+}
+
 // A DFS drive's Properties (step 5l, on the kit's pattern: this dialog says what changes, the kit applies each file's
 // change on its own and lists what failed). One file: its name, letter, lock and addresses. Several: the lock, and a
 // letter to move them all into (asking first when some names are taken there).
 bool MainWindow::dfsProperties(const QVector<Item> &items, PropertiesEdit *edit) {
     QVector<dw::dfs::File> files;
-    QVector<int> sides;
+    QVector<FSel> sel;
     for (const Item &it : items) {
         const int side = paneOf(it.mount) == PaneDfs1 ? 1 : 0;
         QChar dir;
@@ -220,116 +328,47 @@ bool MainWindow::dfsProperties(const QVector<Item> &items, PropertiesEdit *edit)
         dw::dfs::splitName(it.path.name(), &dir, &name);
         int i = m_doc.dfs(side).indexOf(dir, name);
         if (i < 0) { QMessageBox::warning(this, "Properties", "Entry not found"); return false; }
-        files.append(m_doc.dfs(side).files()[i]);
-        sides.append(side);
+        const dw::dfs::File &f = m_doc.dfs(side).files()[i];
+        files.append(f);
+        sel.append({side, f.dir, f.name, nullptr});
     }
-    bool single = files.size() == 1;
-    const bool atom = m_doc.dfs(sides.isEmpty() ? 0 : sides[0]).atom();     // an Atom disc: 16-bit addresses
-    auto addr = [atom](quint32 v) { return atom ? QString("%1").arg(v, 4, 16, QChar('0')).toUpper() : dw::dfs::addrText(v); };
-    QDialog dlg(this);
-    dlg.setWindowTitle(single ? "Properties - " + dfsShown(sides[0], files[0].dir, files[0].name) : QString("Properties - %1 files").arg(files.size()));
-    auto *form = new QFormLayout(&dlg);
-    QLineEdit *nameEd = nullptr, *dirEd = nullptr, *loadEd = nullptr, *execEd = nullptr;
-    if (single) {
-        nameEd = new QLineEdit(files[0].name);
-        nameEd->setMaxLength(dw::dfs::MaxName);
-        form->addRow("Name (max 7 characters):", nameEd);
-    }
-    dirEd = addLetterField(form, atom, single, files[0].dir);     // several files: move them all into one (a rename)
-    auto *cbL = new QCheckBox("L  - locked");
-    int on = 0;
-    for (const dw::dfs::File &f : std::as_const(files)) on += f.locked ? 1 : 0;
-    if (on == 0) cbL->setCheckState(Qt::Unchecked);
-    else if (on == files.size()) cbL->setCheckState(Qt::Checked);
-    else { cbL->setTristate(true); cbL->setCheckState(Qt::PartiallyChecked); }
-    form->addRow("Attributes:", cbL);
-    if (single) {
-        auto *v = new QRegularExpressionValidator(QRegularExpression("[0-9A-Fa-f]{1,8}"), &dlg);
-        loadEd = new QLineEdit(addr(files[0].load));
-        execEd = new QLineEdit(addr(files[0].exec));
-        loadEd->setValidator(v);
-        execEd->setValidator(v);
-        loadEd->setToolTip(atom ? "16-bit Atom address: up to FFFF"
-                                : "18-bit DFS address: up to 3FFFF; FFxxxx (or FFFFxxxx) is the I/O processor, the same as 3xxxx");
-        execEd->setToolTip(loadEd->toolTip());
-        form->addRow("Load address (hex):", loadEd);
-        form->addRow("Exec address (hex):", execEd);
-        form->addRow("Length:", new QLabel(QString("%1 bytes").arg(files[0].length)));
-        form->addRow("Start sector:", new QLabel(QString::number(files[0].start)));
-        if (m_doc.dfs(1).attached()) form->addRow("Drive:", new QLabel(QString::number(sides[0] * 2)));
+    if (files.isEmpty()) return false;
+    const int side = sel[0].side;
+    DfsPropertiesDialog dlg(this, files, m_doc.dfs(side).atom());
+    dlg.setWindowTitle(dlg.single ? "Properties - " + dfsShown(side, files[0].dir, files[0].name)
+                                  : QString("Properties - %1 files").arg(files.size()));
+    if (dlg.single) {
+        dlg.addAddresses(files[0]);
+        if (m_doc.dfs(1).attached()) dlg.form->addRow("Drive:", new QLabel(QString::number(side * 2)));
     }
     auto *bb = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
-    form->addRow(bb);
+    dlg.form->addRow(bb);
     connect(bb, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
     connect(bb, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
     if (dlg.exec() != QDialog::Accepted) return false;
 
-
-    // DFS keeps 18 bits: accept up to 3FFFF, or FFxxxx / FFFFxxxx for 3xxxx; nothing else
     quint32 newLoad = 0, newExec = 0;
-    for (QLineEdit *ed : {loadEd, execEd}) {
-        if (ed && atom) {                                // the Atom keeps 16 bits: up to FFFF
-            bool ok = false;
-            const quint32 a = ed->text().toUInt(&ok, 16);
-            if (!ok || a > 0xFFFF) {
-                QMessageBox::warning(this, "Properties", QString("%1 is not an Atom address: use up to FFFF.").arg(ed->text().toUpper()));
-                return false;
-            }
-            (ed == loadEd ? newLoad : newExec) = a;
-            continue;
-        }
-        if (ed && !dw::dfs::parseAddr(ed->text(), ed == loadEd ? &newLoad : &newExec)) {
-            QMessageBox::warning(this, "Properties", QString("%1 is not a DFS address: use up to 3FFFF, or FFxxxx "
-                                                         "(the same as 3xxxx).").arg(ed->text().toUpper()));
-            return false;
-        }
-    }
-    const QChar letter = letterChosen(dirEd, atom, single);
-    if (!letter.isNull() && !m_doc.dfs(sides[0]).dirAllowed(letter)) {
-        QMessageBox::warning(this, "Properties", QString(atom ? "'%1' is not a valid Atom qualifier."
-                                                              : "'%1' is not a valid DFS directory character.").arg(letter));
-        return false;
-    }
+    QChar letter;
+    if (!dlg.addresses(&newLoad, &newExec) || !dlg.letterGiven(m_doc.dfs(side), &letter)) return false;
+    const Qt::CheckState lock = dlg.locked->checkState();
     edit->eachOnItsOwn = true;
     for (int i = 0; i < files.size(); ++i) {
         const dw::dfs::File &f = files[i];
-        QString nn = nameEd ? nameEd->text().trimmed() : f.name;
-        QChar nd = single && !letter.isNull() ? letter : f.dir;     // several files: moved below, all checked first
-        bool locked = cbL->checkState() == Qt::PartiallyChecked ? f.locked : cbL->checkState() == Qt::Checked;
-        quint32 load = (loadEd ? newLoad : f.load) & 0x3FFFF;
-        quint32 exec = (execEd ? newExec : f.exec) & 0x3FFFF;
+        const QString name = dlg.single ? dlg.name->text().trimmed() : f.name;
+        const QChar dir = dlg.single && !letter.isNull() ? letter : f.dir;     // several files: moved below
+        const bool locked = lock == Qt::PartiallyChecked ? f.locked : lock == Qt::Checked;
+        const quint32 load = (dlg.single ? newLoad : f.load) & 0x3FFFF;
+        const quint32 exec = (dlg.single ? newExec : f.exec) & 0x3FFFF;
         PropertyChange c;
         c.item = items[i];
-        const bool moves = nd != f.dir || nn != f.name;
+        const bool moves = dir != f.dir || name != f.name;
         // every file is written, as the dialog always did; a rename alone is one write (the attributes go with it)
         if (!moves || locked != f.locked || load != f.load || exec != f.exec)
             c.attrs = {{"locked", locked}, {"load", load}, {"exec", exec}};
-        if (moves) c.to = dw::fs::Path({QString(nd) + "." + nn});
+        if (moves) c.to = dw::fs::Path({QString(dir) + "." + name});
         edit->changes << c;
     }
-    if (!single && !letter.isNull()) {
-        QVector<FSel> sel;
-        for (int i = 0; i < files.size(); ++i) sel.append({sides[i], files[i].dir, files[i].name, nullptr});
-        QStringList clashes;
-        const QVector<int> todo = planDfsMove(sel, letter, &clashes);
-        bool move = clashes.isEmpty();
-        if (!clashes.isEmpty()) {
-            int n = sel.size();
-            if (clashes.size() >= n) {
-                QMessageBox::warning(this, "Properties", QString("No file was moved into %1: the names are taken.\n\n").arg(dfsDirText(sides[0], letter)) +
-                                                             clashes.join("\n"));
-            } else {
-                QMessageBox box(QMessageBox::Question, "Properties",
-                                QString("%1 of the %2 files can't go into %3, as the name is taken there:\n\n%4\n\nMove the others?")
-                                    .arg(clashes.size()).arg(n).arg(dfsDirText(sides[0], letter), clashes.join("\n")),
-                                QMessageBox::Yes | QMessageBox::Cancel, this);
-                box.button(QMessageBox::Yes)->setText("Move the others");
-                move = box.exec() == QMessageBox::Yes;
-            }
-        }
-        if (move)
-            for (int k : todo) edit->changes[k].to = dw::fs::Path({QString(letter) + "." + files[k].name});
-    }
+    if (!dlg.single && !letter.isNull()) moveIntoLetter(sel, letter, edit);
     return true;
 }
 
