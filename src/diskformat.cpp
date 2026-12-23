@@ -85,6 +85,108 @@ static void describeSides(DiskInfo &info) {
 
 // ---------------------------------------------------------------- the probes
 
+// What sectors 0-6 say of an old-map ADFS disc: whether it is one (its root directory is there), its size, and whether
+// its free space map is sound.
+struct OldMapDisc { bool found, mapOk; quint32 sectors; };
+
+static OldMapDisc readOldMap(const ProbeContext &ctx) {
+    const QByteArray s01 = ctx.stored(0, 512);
+    FsMap m;
+    QStringList e, w;
+    const bool mapOk = FsMap::parse(s01, &m, &e, &w) && m.total >= 8;
+    Dir d;
+    QString perr;
+    if (!Dir::parse(RootSector, ctx.stored(RootSector * SectorSize, DirBytes), &d, &perr)) return {false, mapOk, 0};
+    quint32 total = m.total;
+    if (!mapOk) {
+        // A damaged free space map (it opens read-only) on a disc whose root directory is fine: still ADFS, so
+        // that it is read with the right geometry. Take the size the map claims, or failing that the file's.
+        const quint64 size = quint64(ctx.size());
+        total = quint8(s01[0xFC]) | (quint8(s01[0xFD]) << 8) | (quint8(s01[0xFE]) << 16);
+        if (total < 8 || quint64(total) * SectorSize > size + 655360) total = quint32(size / SectorSize);
+    }
+    return {total >= 8, mapOk, total};
+}
+
+// A hybrid? ADFS catalogue + DOS Plus FAT sharing one 640K disc. (A real one reports 2720 sectors in its ADFS map, so
+// don't test that.) The FAT must start with its media signature: an all-zero area would otherwise "validate" as an
+// empty DOS volume and turn every blank ADFS L floppy into a hybrid. DOS Plus puts its FAT at logical sector 16 = side
+// 0, cylinder 1: file track 2 if interleaved, 1 if sequential.
+static bool holdsDosPlus(const ProbeContext &ctx, bool sequential) {
+    if (ctx.size() != 655360 || (ctx.forceSequential >= 0 && (ctx.forceSequential == 1) != sequential)) return false;
+    const QByteArray fat = ctx.stored(sequential ? 4096 : 8192, 3);
+    const quint8 media = dw::fat::Volume::standard(dw::fat::FmtAcorn640).media;
+    return quint8(fat[0]) == media && quint8(fat[1]) == 0xFF && quint8(fat[2]) == 0xFF &&
+           dw::fat::sideScore(*ctx.container, 655360, geometry(4096, 80, sequential, true), dw::fat::FmtAcorn640) >= 0;
+}
+
+// A 640K disc (ADFS L, or the hybrid whose map claims 2720 sectors) is double-sided: 80 cylinders of 16 x 256 bytes.
+// ADFS (and DOS Plus on the hybrid) number its sectors side 0 first - all of side 0, then side 1 - while the file is
+// normally interleaved, so sector numbers are always mapped. (Checked against real .adl discs: Master Welcome, Acorn
+// User Tau85, ARM Evaluation disc 4.) Returns the disc's name: ADFS, or a hybrid's.
+static QString settle640K(const ProbeContext &ctx, DiskInfo *info) {
+    info->sides = geometry(4096, 80, false, true);
+    bool il = holdsDosPlus(ctx, false), seq = holdsDosPlus(ctx, true);
+    const bool hybrid = il || seq;
+    if (hybrid) {
+        info->kind = DiskInfo::AdfsDosHybrid;
+        info->description = "Acorn 640K hybrid (ADFS catalogue + DOS Plus FAT)";
+        info->dosFormat = dw::fat::FmtAcorn640;
+        info->fullSize = 655360;
+    }
+    if (ctx.forceSequential >= 0) {
+        info->sides.sequential = ctx.forceSequential == 1;
+    } else {
+        if (!hybrid) {
+            il = adfsConsistent(ctx.path, 0, geometry(4096, 80, false, true));
+            seq = adfsConsistent(ctx.path, 0, geometry(4096, 80, true, true));
+        }
+        decide(*info, il, seq);
+    }
+    return hybrid ? "ADFS + DOS Plus" : "ADFS";
+}
+
+static Candidate asOldMap(const ProbeContext &ctx, const OldMapDisc &disc) {
+    const quint64 size = quint64(ctx.size()), want = quint64(disc.sectors) * SectorSize;
+    DiskInfo info = baseInfo(ctx);
+    // pad a short file only up to a standard floppy size; never trust an odd map size to grow a real image
+    info.fullSize = (want == 163840 || want == 327680 || want == 655360) ? qMax(size, want) : size;
+    info.kind = DiskInfo::Adfs;
+    if (disc.sectors == 640) info.description = "ADFS S (160K floppy)";
+    else if (disc.sectors == 1280) info.description = "ADFS M (320K floppy)";
+    else if (disc.sectors == 2560) info.description = "ADFS L (640K floppy)";
+    else info.description = QString("ADFS hard disc image (%1)").arg(dw::dfs::sizeText(want));
+    QString name = "ADFS";
+    if ((disc.sectors == 2560 && size <= 655360) || size == 655360) name = settle640K(ctx, &info);
+    describeSides(info);
+    if (size < info.fullSize)
+        info.notes << QString("the image file is %1 bytes shorter than the disc; "
+                              "it will be padded with zeros when saved").arg(info.fullSize - size);
+    Candidate c = candidate("adfs", name, Tier::Certain, info);
+    c.evidence << "the root directory is where ADFS keeps it"
+               << (disc.mapOk ? "a valid free space map" : "a damaged free space map");
+    return c;
+}
+
+static Candidate asArchimedes(const ProbeContext &ctx, const Arc::Found &found) {
+    const bool high = found.format == Arc::Format::F || found.format == Arc::Format::FPlus;
+    const bool hardDisc = found.why.contains("hard disc"), opened = found.why.isEmpty();
+    DiskInfo info = baseInfo(ctx);
+    info.arcFormat = found.format;
+    info.sides = geometry(high ? 10240 : 5120, 80, false, false);
+    info.sidesConfirmed = true;
+    info.kind = opened ? DiskInfo::Arc : DiskInfo::AdfsNewMap;
+    info.description = hardDisc ? found.why
+                                : QString("%1 (%2 Archimedes floppy)")
+                                      .arg(Arc::formatName(found.format), high ? "1.6M" : "800K");
+    if (!opened && !hardDisc) info.notes << found.why;
+    Candidate c = candidate(opened ? "adfs" : "adfs-newmap", Arc::formatName(found.format), Tier::Certain, info);
+    c.evidence << (found.format == Arc::Format::D ? "an old map and a new directory where ADFS D keeps them"
+                                                  : "a new map whose check bytes are right");
+    c.supported = opened;
+    return c;
+}
+
 // Old-map ADFS (S/M/L floppies, hard discs and the Acorn 640K hybrid): Certain when the root directory is where ADFS
 // keeps it (even if the free space map is damaged: it then opens read-only). ADFS D/E (new map) is recognised, Likely,
 // and not supported.
@@ -92,98 +194,15 @@ class AdfsProbe : public dw::fs::Probe {
 public:
     QString id() const override { return "adfs"; }
     QVector<Candidate> probe(const ProbeContext &ctx) const override {
-        const quint64 size = quint64(ctx.size());
-        const int force = ctx.forceSequential;
-        DiskInfo info = baseInfo(ctx);
-        QByteArray s01 = ctx.stored(0, 512);
-        FsMap m;
-        QStringList e, w;
-        bool mapOk = FsMap::parse(s01, &m, &e, &w) && m.total >= 8;
-        Dir d;
-        QString perr;
-        bool rootOk = Dir::parse(RootSector, ctx.stored(RootSector * SectorSize, DirBytes), &d, &perr);
-        if (!mapOk && rootOk) {
-            // A damaged free space map (it opens read-only) on a disc whose root directory is fine: still ADFS, so
-            // that it is read with the right geometry. Take the size the map claims, or failing that the file's.
-            m.total = quint8(s01[0xFC]) | (quint8(s01[0xFD]) << 8) | (quint8(s01[0xFE]) << 16);
-            if (m.total < 8 || quint64(m.total) * SectorSize > size + 655360) m.total = quint32(size / SectorSize);
-        }
-        if (rootOk && m.total >= 8) {
-            quint64 want = quint64(m.total) * SectorSize;
-            // pad a short file only up to a standard floppy size; never trust an odd map size to grow a real image
-            info.fullSize = (want == 163840 || want == 327680 || want == 655360) ? qMax(size, want) : size;
-            info.kind = DiskInfo::Adfs;
-            if (m.total == 640) info.description = "ADFS S (160K floppy)";
-            else if (m.total == 1280) info.description = "ADFS M (320K floppy)";
-            else if (m.total == 2560) info.description = "ADFS L (640K floppy)";
-            else info.description = QString("ADFS hard disc image (%1)").arg(dw::dfs::sizeText(want));
-
-            // A 640K disc (ADFS L, or the hybrid whose map claims 2720 sectors) is double-sided: 80 cylinders of
-            // 16 x 256 bytes. ADFS (and DOS Plus on the hybrid) number its sectors side 0 first - all of side 0,
-            // then side 1 - while the file is normally interleaved, so sector numbers are always mapped. (Checked
-            // against real .adl discs: Master Welcome, Acorn User Tau85, ARM Evaluation disc 4.)
-            bool l640 = (m.total == 2560 && size <= 655360) || size == 655360;
-            if (l640) info.sides = geometry(4096, 80, false, true);
-
-            // hybrid?  ADFS catalogue + DOS Plus FAT sharing one 640K disc. (A real one reports 2720 sectors in its
-            // ADFS map, so don't test that.) The FAT must start with its media signature: an all-zero area would
-            // otherwise "validate" as an empty DOS volume and turn every blank ADFS L floppy into a hybrid. DOS Plus
-            // puts its FAT at logical sector 16 = side 0, cylinder 1: file track 2 if interleaved, 1 if sequential.
-            dw::fat::Params hp = dw::fat::Volume::standard(dw::fat::FmtAcorn640);
-            auto fatSig = [&](quint64 off) {
-                QByteArray s = ctx.stored(qint64(off), 3);
-                return quint8(s[0]) == hp.media && quint8(s[1]) == 0xFF && quint8(s[2]) == 0xFF;
-            };
-            bool hyb[2] = {false, false};
-            if (size == 655360)
-                for (int sq = 0; sq < 2; ++sq)
-                    if ((force < 0 || force == sq) && fatSig(sq ? 4096 : 8192))
-                        hyb[sq] = dw::fat::sideScore(*ctx.container, 655360, geometry(4096, 80, sq, true), dw::fat::FmtAcorn640) >= 0;
-            QString name = "ADFS";
-            if (hyb[0] || hyb[1]) {
-                info.kind = DiskInfo::AdfsDosHybrid;
-                info.description = "Acorn 640K hybrid (ADFS catalogue + DOS Plus FAT)";
-                info.dosFormat = dw::fat::FmtAcorn640;
-                info.fullSize = 655360;
-                name = "ADFS + DOS Plus";
-                if (force >= 0) info.sides.sequential = force == 1;
-                else decide(info, hyb[0], hyb[1]);
-            } else if (l640) {
-                if (force >= 0) {
-                    info.sides.sequential = force == 1;
-                } else {
-                    decide(info, adfsConsistent(ctx.path, 0, geometry(4096, 80, false, true)),
-                           adfsConsistent(ctx.path, 0, geometry(4096, 80, true, true)));
-                }
-            }
-            describeSides(info);
-            if (size < info.fullSize) info.notes << QString("the image file is %1 bytes shorter than the disc; it will be padded with zeros when saved").arg(info.fullSize - size);
-            Candidate c = candidate("adfs", name, Tier::Certain, info);
-            c.evidence << "the root directory is where ADFS keeps it" << (mapOk ? "a valid free space map" : "a damaged free space map");
-            return {c};
-        }
+        const OldMapDisc disc = readOldMap(ctx);
+        if (disc.found) return {asOldMap(ctx, disc)};
         // The Archimedes' floppies (RISC OS's FileCore): D, E and F are opened; E+ and F+ (RISC OS 4's big
         // directories) and hard discs of these formats are recognised and not opened.
-        const Arc::Found af = Arc::identify([&](quint64 off, int len) { return ctx.stored(qint64(off), len); }, size);
+        const Arc::Found af = Arc::identify([&](quint64 off, int len) { return ctx.stored(qint64(off), len); },
+                                            quint64(ctx.size()));
         // An image is in disc-address order, which is the sides interleaved (FileCore numbers a disc's sectors a
         // track of side 0, then that track of side 1): there is no sequential image of these discs to look for.
-        if (af.format != Arc::Format::None && force != 1) {
-            const bool high = af.format == Arc::Format::F || af.format == Arc::Format::FPlus;
-            info.arcFormat = af.format;
-            info.fullSize = size;
-            info.sides = geometry(high ? 10240 : 5120, 80, false, false);
-            info.sidesConfirmed = true;
-            info.kind = af.why.isEmpty() ? DiskInfo::Arc : DiskInfo::AdfsNewMap;
-            info.description = af.why.contains("hard disc") ? af.why
-                             : QString("%1 (%2 Archimedes floppy)").arg(Arc::formatName(af.format), high ? "1.6M" : "800K");
-            if (!af.why.isEmpty() && !af.why.contains("hard disc")) info.notes << af.why;
-            Candidate c = candidate(info.kind == DiskInfo::Arc ? "adfs" : "adfs-newmap", Arc::formatName(af.format),
-                                    Tier::Certain, info);
-            c.evidence << (af.format == Arc::Format::D ? "an old map and a new directory where ADFS D keeps them"
-                                                       : "a new map whose check bytes are right");
-            c.supported = info.kind == DiskInfo::Arc;
-            return {c};
-        }
+        if (af.format != Arc::Format::None && ctx.forceSequential != 1) return {asArchimedes(ctx, af)};
         return {};
     }
 };
