@@ -640,6 +640,50 @@ static void names(const QString &dir) {
     printf("  ro311-names-E: names found and ordered as RISC OS 3.11 takes them\n");
 }
 
+// A small file in its directory's own disc object, as a disc from elsewhere might have it: the directory's sectors are
+// never room for another file, and the object isn't freed with the file (deliberate change 34).
+static void sharedWithDirectory() {
+    const QString tag = "shared with its directory";
+    QTemporaryDir tmp;
+    const QString path = tmp.filePath("e.adf");
+    QString err;
+    QFile f(path);
+    const QByteArray blank = Arc::Disc::blank(Arc::Format::E, "Shared", 1, &err);
+    CHECK(f.open(QIODevice::WriteOnly) && f.write(blank) == blank.size(), tag + ": " + err);
+    f.close();
+    Opened o;
+    open(o, path);
+    CHECK(o.ok, tag + ": " + o.err);
+    if (!o.ok) return;
+    Arc::ArcVolume v(&o.disc);
+    // a hole of 3K, the rest of the disc full: the directory gets all of the hole, a sector more than it needs
+    CHECK(v.write(P({}), "Hole", QByteArray(3072, 'h'), {}, QDateTime(), false, &err), tag + ": " + err);
+    CHECK(v.write(P({}), "Rest", QByteArray(int(o.disc.freeBytes()), 'r'), {}, QDateTime(), false, &err), tag + ": " + err);
+    CHECK(v.remove(P({"Hole"}), &err) && v.mkdir(P({}), "Sub", &err), tag + ": " + err);
+    Arc::Dir root, sub;
+    CHECK(o.disc.readDir(o.disc.rootInd(), &root, &err) && root.indexOf("Sub") >= 0, tag + ": " + err);
+    const quint32 at = root.entries[root.indexOf("Sub")].ind;
+    CHECK(o.disc.readDir(at, &sub, &err), tag + ": " + err);
+    Arc::Entry one;
+    one.setName("One");
+    one.length = 900;
+    one.atts = Arc::Entry::R | Arc::Entry::W;
+    one.ind = at | 3;                             // the object's third sector: the directory has the first two
+    sub.entries << one;
+    CHECK(o.disc.writeObject(one.ind, QByteArray(900, '1'), &err) && o.disc.writeDir(&sub, &err), tag + ": " + err);
+    CHECK(v.remove(P({"Rest"}), &err) && o.disc.check().ok(), tag + ": the disc is sound: " + err);
+    QByteArray got;
+    CHECK(v.write(P({"Sub"}), "Two", QByteArray(900, '2'), {}, QDateTime(), false, &err), tag + ": add: " + err);
+    CHECK(v.read(P({"Sub", "Two"}), &got, &err) && got == QByteArray(900, '2'), tag + ": the file added reads back");
+    CHECK(v.read(P({"Sub", "One"}), &got, &err) && got == QByteArray(900, '1'), tag + ": the other is as it was");
+    CHECK(v.remove(P({"Sub", "One"}), &err), tag + ": remove: " + err);
+    CHECK(v.read(P({"Sub", "Two"}), &got, &err) && o.disc.check().ok(), tag + ": sound after that: " + o.disc.check().errors.join("; "));
+    const quint64 before = o.disc.freeBytes();
+    CHECK(v.remove(P({"Sub"}), &err) && o.disc.freeBytes() > before && o.disc.check().ok(),
+          tag + ": the directory's object freed with it: " + err);
+    printf("  %s: kept\n", qPrintable(tag));
+}
+
 int main(int argc, char **argv) {
     QCoreApplication app(argc, argv);
     if (argc < 2) { printf("usage: arctest <32-bit ADFS dir> [<out dir>]\n"); return 2; }
@@ -657,6 +701,7 @@ int main(int argc, char **argv) {
     printf("writing:\n");
     for (const char *b : {"blank-D", "blank-E", "blank-F", "ro311-D", "ro311-E", "ro311-F"})
         roundTrip(dir + "/made/" + b + ".adf", QString("round-") + b);
+    sharedWithDirectory();
     quint32 seed = 1;
     for (const char *b : {"blank-D", "blank-E", "blank-F", "ro311-D", "ro311-E", "ro311-F"})
         exercise(dir + "/made/" + b + ".adf", QString("w-") + b, out, seed++);

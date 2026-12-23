@@ -236,11 +236,12 @@ public:
     // holds them; on E and F, as RISC OS 3.11 places them: a file smaller than the smallest fragment (2K on E) shares
     // a disc object with other such files of its directory, in whole sectors (offset from 1), the first object of
     // that directory with room or else a new one; anything bigger has an object of its own. A directory's own object
-    // is never shared (on these floppies it is exactly one smallest fragment, with no room). An empty file gets no
+    // is not used for a first one (on these floppies it is exactly one smallest fragment, with no room); where a disc
+    // has small files in it, the directory's bytes are never taken for room. An empty file gets no
     // space (address 1 on E and F, 0 on D, as RISC OS gives one).
     bool allocFile(const Dir &parent, quint64 length, quint32 *ind, QString *err);
     bool allocDir(quint32 *ind, QString *err);       // 2048 bytes of its own
-    // Frees what e has, e being already out of parentAfter (a shared object is freed with its last file).
+    // Frees what e has, e being already out of parentAfter (a shared object is freed with the last file or directory in it).
     bool release(const Dir &parentAfter, const Entry &e, QString *err);
     bool writeObject(quint32 ind, const QByteArray &data, QString *err);
     bool writeDir(Dir *d, QString *err);              // bumps its sequence number, writes it with its check byte

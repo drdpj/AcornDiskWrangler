@@ -69,6 +69,15 @@ bool Disc::allocFile(const Dir &parent, quint64 length, quint32 *ind, QString *e
             const int from = int(e.ind & 0xFF) - 1, n = int((e.length + unit - 1) / unit);
             for (int k = from; k < from + n && k < u.size(); ++k) u[k] = true;
         }
+        // the directory itself, or one in it, may lie in such an object: its bytes are not room either
+        const auto keepDir = [&](quint32 dirInd) {
+            const auto it = objs.find((dirInd >> 8) & 0x7FFF);
+            if (it == objs.end()) return;
+            const int from = qMax(0, int(dirInd & 0xFF) - 1), n = int((DirBytes + unit - 1) / unit);
+            for (int k = from; k < from + n && k < it->size(); ++k) (*it)[k] = true;
+        };
+        keepDir(parent.ind);
+        for (const Entry &e : parent.entries) if (e.isDir()) keepDir(e.ind);
         const int want = int(rounded / unit);
         for (auto it = objs.begin(); it != objs.end(); ++it) {
             const QVector<bool> &u = it.value();
@@ -109,9 +118,10 @@ bool Disc::release(const Dir &parentAfter, const Entry &e, QString *err) {
         if (!m_oldMap.release(e.ind, n, err)) return false;
         return flushMap(err);
     }
-    if (!e.isDir() && e.shared())
-        for (const Entry &o : parentAfter.entries)
-            if (!o.isDir() && o.length && o.objectId() == e.objectId()) return true;   // others still have it
+    // others still have it: a file, or a directory (its own, or one in it)
+    if (((parentAfter.ind >> 8) & 0x7FFF) == e.objectId() && e.shared()) return true;
+    for (const Entry &o : parentAfter.entries)
+        if ((o.isDir() || o.length) && o.objectId() == e.objectId()) return true;
     if (e.objectId() <= 2) { *err = QString("object %1 belongs to the map").arg(hex(e.ind)); return false; }
     m_map.release(e.objectId());
     return flushMap(err);
