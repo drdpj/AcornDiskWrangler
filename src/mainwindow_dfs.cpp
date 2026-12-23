@@ -784,6 +784,110 @@ bool MainWindow::askKeepLetter(int side, const QString &name, bool *keep) {
     return true;
 }
 
+dw::fs::Placement MainWindow::placeInAdfs(const dw::TransferItem &it, const dw::fs::Path &target) {
+    dw::fs::Placement p;
+    p.dir = target;
+    if (!it.hostPath.isEmpty()) {                 // a host file: its name, or its .inf's (which may name a letter)
+        QString n = it.name;
+        QChar letter;
+        if (it.sourceFs == "dfs") {
+            letter = n[0];
+            n = n.mid(2);
+        }
+        p.name = sanitizeName(n);
+        if (!letter.isNull() && !it.isDir) placeDfsLetter(letter, &p);
+        return p;
+    }
+    QString name;
+    const QChar letter = dfsLetter(it, m_run.internal, &name);
+    p.name = fromAdfs(it) ? name : sanitizeName(name);
+    if (!it.isDir && fromDfs(it)) placeDfsLetter(letter, &p);
+    return p;
+}
+
+// A file's attributes on ADFS. A host file: its .inf's numbers as they are (readInfs: they are read), else an Atom
+// file's header's (applyAtomHeaders) or a HostFS name's; else, over a file already there, that one's, L too.
+static dw::fs::AttrValues adfsAttrs(const dw::TransferItem &it, const dw::fs::Entry *replacing, bool readInfs) {
+    quint32 load = 0, exec = 0;
+    quint8 flags = FlagR | FlagW;
+    InfData inf;
+    if (it.hostPath.isEmpty()) {
+        quint32 l = 0, e = 0;
+        acornAddr(it, &l, &e);                    // (an address not given reads as 0, as it always did)
+        if (fromAdfs(it)) flags = adfsFlags(it);
+        else if (itemLocked(it)) flags |= FlagL;
+        if (fromAdfs(it) || fromCfs(it)) {
+            load = l;
+            exec = e;
+        } else if (fromDfs(it)) {
+            load = dw::dfs::extendAddr(l);
+            exec = dw::dfs::extendAddr(e);
+        }
+    } else if (readInfs && readInf(it.hostPath, &inf)) {
+        load = inf.load;
+        exec = inf.exec;
+        flags = inf.flags;
+    } else if (it.attrs.contains("acorn")) {
+        const QJsonObject a = it.attrs.value("acorn");
+        RetroFiles::parseHex(a["load"], &load);
+        RetroFiles::parseHex(a["exec"], &exec);
+    } else if (replacing) {
+        const dw::fs::AttrValues &a = replacing->attrs;
+        load = a.value("load").toUInt();
+        exec = a.value("exec").toUInt();
+        flags = quint8((a.value("read").toBool() ? FlagR : 0) | (a.value("write").toBool() ? FlagW : 0) |
+                       (a.value("locked").toBool() ? FlagL : 0) | (a.value("execute").toBool() ? FlagE : 0));
+    }
+    return {{"load", load}, {"exec", exec}, {"read", bool(flags & FlagR)}, {"write", bool(flags & FlagW)},
+            {"locked", bool(flags & FlagL)}, {"execute", bool(flags & FlagE)}};
+}
+
+// A file's attributes on DFS, which keeps 18 bits of an address. Narrowed the same way for every file: a RISC OS stamp
+// can't be told from an address for sure (docs/retro-files-format.md), so never zero one on a guess.
+static dw::fs::AttrValues dfsAttrs(const dw::TransferItem &in, const dw::fs::Entry *replacing) {
+    dw::TransferItem it = in;
+    takeLetter(&it);
+    quint32 load = 0, exec = 0;
+    bool locked = false;
+    if (it.hostPath.isEmpty()) {
+        quint32 l = 0, e = 0;
+        if (acornAddr(it, &l, &e)) {
+            load = l & 0x3FFFF;
+            exec = e & 0x3FFFF;
+        }
+        locked = itemLocked(it);
+    } else if (!it.sourceFs.isEmpty()) {          // a host file's .inf
+        const QJsonObject a = it.attrs.value("acorn");
+        RetroFiles::parseHex(a["load"], &load);
+        RetroFiles::parseHex(a["exec"], &exec);
+        load &= 0x3FFFF;
+        exec &= 0x3FFFF;
+        locked = a["access"].toString().contains('L');
+    } else if (replacing) {                       // a plain file over a file keeps its addresses and lock
+        load = replacing->attrs.value("load").toUInt();
+        exec = replacing->attrs.value("exec").toUInt();
+        locked = replacing->attrs.value("locked").toBool();
+    }
+    return {{"load", load}, {"exec", exec}, {"locked", locked}};
+}
+
+// An ADFS directory with a one-character name (e.g. $.F) may stand for a DFS directory letter: ask whether its files
+// should go into DFS directory F (F.NAME) rather than $. Other folders: their files go where theirs would.
+dw::xfer::DirChoice MainWindow::dirOntoDfs(int side, const dw::TransferItem &d) {
+    dw::xfer::DirChoice ch;
+    if (!d.hostPath.isEmpty()) return ch;
+    const QString name = d.name;
+    if (!(fromAdfs(d) && name.size() == 1 && name[0] != '$' && dw::dfs::validDir(name[0]))) return ch;
+    bool keep = m_run.letterPolicy == 1;
+    if (m_run.letterPolicy == 0 && !askKeepLetter(side, name, &keep)) {
+        ch.action = dw::xfer::DirChoice::Cancel;
+        return ch;
+    }
+    ch.action = dw::xfer::DirChoice::Into;
+    ch.prefix = QString(LetterMark) + (keep ? name[0] : QChar('$'));
+    return ch;
+}
+
 dw::ui::ImportHooks MainWindow::importHooks(int mount) {
     dw::ui::ImportHooks h;
     h.options.unlockBeforeReplace = false;           // ADFS, DFS and FAT replace a locked / read-only file themselves
@@ -794,56 +898,9 @@ dw::ui::ImportHooks MainWindow::importHooks(int mount) {
     const int pane = paneOf(mount);
     if (pane == PaneTape) return h;                  // the tape volume's own rules: placeIncoming, fromRetro (cfsvolume.h)
     if (pane == PaneAdfs) {
-        h.place = [this](const dw::TransferItem &it, const dw::fs::Path &target) {
-            dw::fs::Placement p;
-            p.dir = target;
-            if (!it.hostPath.isEmpty()) {             // a host file: its name, or its .inf's (which may name a letter)
-                QString n = it.name;
-                QChar letter;
-                if (it.sourceFs == "dfs") { letter = n[0]; n = n.mid(2); }
-                p.name = sanitizeName(n);
-                if (!letter.isNull() && !it.isDir) placeDfsLetter(letter, &p);
-                return p;
-            }
-            QString name;
-            const QChar letter = dfsLetter(it, m_run.internal, &name);
-            p.name = fromAdfs(it) ? name : sanitizeName(name);
-            if (!it.isDir && fromDfs(it)) placeDfsLetter(letter, &p);
-            return p;
-        };
+        h.place = [this](const dw::TransferItem &it, const dw::fs::Path &target) { return placeInAdfs(it, target); };
         h.attrs = [this](const dw::TransferItem &it, const dw::fs::Entry *replacing) {
-            quint32 load = 0, exec = 0;
-            quint8 flags = FlagR | FlagW;
-            bool given = true;
-            if (!it.hostPath.isEmpty()) {             // a host file: its .inf's numbers as they are, else none
-                InfData inf;
-                given = m_optReadInf->isChecked() && readInf(it.hostPath, &inf);
-                if (given) { load = inf.load; exec = inf.exec; flags = inf.flags; }
-                else if (it.attrs.contains("acorn")) {   // no .inf: an Atom file's header (applyAtomHeaders) or a HostFS name
-                    const QJsonObject a = it.attrs.value("acorn");
-                    RetroFiles::parseHex(a["load"], &load);
-                    RetroFiles::parseHex(a["exec"], &exec);
-                    given = true;
-                }
-            } else {
-                quint32 l = 0, e = 0;
-                acornAddr(it, &l, &e);                // (an address not given reads as 0, as it always did)
-                if (fromAdfs(it)) {
-                    load = l; exec = e; flags = adfsFlags(it);
-                } else {
-                    if (itemLocked(it)) flags |= FlagL;
-                    if (fromDfs(it)) { load = dw::dfs::extendAddr(l); exec = dw::dfs::extendAddr(e); }
-                    else if (fromCfs(it)) { load = l; exec = e; }
-                }
-            }
-            if (!given && replacing) {                // a plain file over a file keeps its attributes, L too
-                const dw::fs::AttrValues &a = replacing->attrs;
-                load = a.value("load").toUInt(); exec = a.value("exec").toUInt();
-                flags = quint8((a.value("read").toBool() ? FlagR : 0) | (a.value("write").toBool() ? FlagW : 0) |
-                               (a.value("locked").toBool() ? FlagL : 0) | (a.value("execute").toBool() ? FlagE : 0));
-            }
-            return dw::fs::AttrValues{{"load", load}, {"exec", exec}, {"read", bool(flags & FlagR)}, {"write", bool(flags & FlagW)},
-                                      {"locked", bool(flags & FlagL)}, {"execute", bool(flags & FlagE)}};
+            return adfsAttrs(it, replacing, m_optReadInf->isChecked());
         };
     } else if (pane == PaneDos) {
         h.place = [this](const dw::TransferItem &it, const dw::fs::Path &target) {
@@ -862,48 +919,9 @@ dw::ui::ImportHooks MainWindow::importHooks(int mount) {
             p.name = incomingDfsName(mount, in);
             return p;
         };
-        h.attrs = [](const dw::TransferItem &in, const dw::fs::Entry *replacing) {
-            dw::TransferItem it = in;
-            takeLetter(&it);
-            quint32 load = 0, exec = 0;
-            bool locked = false;
-            if (!it.hostPath.isEmpty()) {
-                if (!it.sourceFs.isEmpty()) {         // its .inf
-                    const QJsonObject a = it.attrs.value("acorn");
-                    RetroFiles::parseHex(a["load"], &load);
-                    RetroFiles::parseHex(a["exec"], &exec);
-                    load &= 0x3FFFF; exec &= 0x3FFFF;
-                    locked = a["access"].toString().contains('L');
-                } else if (replacing) {               // a plain file over a file keeps its addresses and lock
-                    load = replacing->attrs.value("load").toUInt();
-                    exec = replacing->attrs.value("exec").toUInt();
-                    locked = replacing->attrs.value("locked").toBool();
-                }
-            } else {
-                // DFS keeps 18 bits. Narrowed the same way for every file: a RISC OS stamp can't be told from an address
-                // for sure (docs/retro-files-format.md), so never zero one on a guess.
-                quint32 l = 0, e = 0;
-                if (acornAddr(it, &l, &e)) { load = l & 0x3FFFF; exec = e & 0x3FFFF; }
-                locked = itemLocked(it);
-            }
-            return dw::fs::AttrValues{{"load", load}, {"exec", exec}, {"locked", locked}};
-        };
-        // An ADFS directory with a one-character name (e.g. $.F) may stand for a DFS directory letter: ask whether its
-        // files should go into DFS directory F (F.NAME) rather than $. Other folders: their files go where theirs would.
-        h.dirHook = [this, pane](const dw::TransferItem &d, const dw::fs::Path &) {
-            dw::xfer::DirChoice ch;
-            if (!d.hostPath.isEmpty()) return ch;
-            const QString name = d.name;
-            if (!(fromAdfs(d) && name.size() == 1 && name[0] != '$' && dw::dfs::validDir(name[0]))) return ch;
-            bool keep = m_run.letterPolicy == 1;
-            if (m_run.letterPolicy == 0 && !askKeepLetter(pane == PaneDfs1 ? 1 : 0, name, &keep)) {
-                ch.action = dw::xfer::DirChoice::Cancel;
-                return ch;
-            }
-            ch.action = dw::xfer::DirChoice::Into;
-            ch.prefix = QString(LetterMark) + (keep ? name[0] : QChar('$'));
-            return ch;
-        };
+        h.attrs = dfsAttrs;
+        const int side = pane == PaneDfs1 ? 1 : 0;
+        h.dirHook = [this, side](const dw::TransferItem &d, const dw::fs::Path &) { return dirOntoDfs(side, d); };
     }
     return h;
 }

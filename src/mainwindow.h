@@ -290,6 +290,8 @@ private:
     dw::fs::Path dirPath(int pane, quint32 dir) const;
     // A DFS file letter.NAME added under an ADFS directory: p's directory or name, by the "DFS directories become ADFS
     // directories" setting (a letter ADFS can't have: X_NAME, its warning among the summary's problems).
+    dw::fs::Placement placeInAdfs(const dw::TransferItem &it, const dw::fs::Path &target);     // importHooks' parts
+    dw::xfer::DirChoice dirOntoDfs(int side, const dw::TransferItem &d);
     void placeDfsLetter(QChar letter, dw::fs::Placement *p);
     QString incomingDfsName(int mount, const dw::TransferItem &item) const;    // the name an item takes on a DFS side
     bool askKeepLetter(int side, const QString &name, bool *keep);              // the single-letter directory question
