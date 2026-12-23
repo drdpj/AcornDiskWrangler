@@ -7,7 +7,8 @@ INCLUDEPATH += ../src
 SOURCES += dragtest.cpp ../src/mainwindow.cpp ../src/mainwindow_dos.cpp ../src/mainwindow_dfs.cpp ../src/viewer.cpp ../src/viewtext.cpp \
            ../src/mainwindow_open.cpp ../src/mainwindow_tree.cpp \
            ../src/mainwindow_files.cpp ../src/mainwindow_props.cpp \
-           ../src/diskformat.cpp ../src/adfs.cpp ../src/arcfs.cpp ../src/arcfs_dir.cpp ../src/arcvolume.cpp \
+           ../src/diskformat.cpp ../src/adfs.cpp ../src/arcfs.cpp ../src/arcfs_dir.cpp ../src/arcfs_map.cpp \
+           ../src/arcvolume.cpp \
            ../src/adfsvolume.cpp ../src/cfs.cpp ../src/cfsvolume.cpp ../src/newdisc.cpp ../src/dragout.cpp \
            ../src/hostpolicy.cpp \
            ../src/cli/backend.cpp                    # acorndw's own backend: its put, run in-process (step 5l's check)

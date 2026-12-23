@@ -32,7 +32,8 @@ if(APPLE)                      # the .app's icon (Finder, Dock before it starts)
 endif()
 add_executable(acorndiskwrangler MACOSX_BUNDLE ${ACORNDISKWRANGLER_RC} ${ACORNDISKWRANGLER_ICNS} src/main.cpp
     src/licences.qrc src/mainwindow.cpp src/mainwindow_dos.cpp src/mainwindow_dfs.cpp src/diskformat.cpp
-    src/viewer.cpp src/viewtext.cpp src/adfs.cpp src/arcfs.cpp src/arcfs_dir.cpp src/arcvolume.cpp src/adfsvolume.cpp
+    src/viewer.cpp src/viewtext.cpp src/adfs.cpp src/arcfs.cpp src/arcfs_dir.cpp src/arcfs_map.cpp src/arcvolume.cpp
+    src/adfsvolume.cpp
     src/cfs.cpp src/cfsvolume.cpp src/icon.cpp src/newdisc.cpp src/dragout.cpp src/hostpolicy.cpp
     src/mainwindow_open.cpp src/mainwindow_tree.cpp
     src/mainwindow_files.cpp src/mainwindow_props.cpp
@@ -55,7 +56,8 @@ set_target_properties(acorndiskwrangler PROPERTIES
 install(TARGETS acorndiskwrangler RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} BUNDLE DESTINATION .)
 # acorndw: the command-line program (QtCore only; no window, no display). Built beside the GUI program.
 add_executable(acorndw src/cli/main.cpp src/cli/backend.cpp src/diskformat.cpp src/adfs.cpp src/arcfs.cpp
-    src/arcfs_dir.cpp src/arcvolume.cpp src/adfsvolume.cpp src/cfs.cpp src/cfsvolume.cpp src/newdisc.cpp
+    src/arcfs_dir.cpp src/arcfs_map.cpp src/arcvolume.cpp src/adfsvolume.cpp src/cfs.cpp src/cfsvolume.cpp
+    src/newdisc.cpp
     src/hostpolicy.cpp
     src/cli/backend.h src/diskformat.h src/adfs.h src/arcfs.h src/arcfs_p.h src/arcvolume.h src/adfsflags.h
     src/adfsvolume.h src/cfs.h src/cfsvolume.h src/newdisc.h src/hostpolicy.h)

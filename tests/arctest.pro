@@ -4,7 +4,7 @@ QT = core
 CONFIG += c++17 console
 TARGET = arctest
 INCLUDEPATH += ../src
-SOURCES += arctest.cpp ../src/adfs.cpp ../src/arcfs.cpp ../src/arcfs_dir.cpp ../src/arcvolume.cpp
+SOURCES += arctest.cpp ../src/adfs.cpp ../src/arcfs.cpp ../src/arcfs_dir.cpp ../src/arcfs_map.cpp ../src/arcvolume.cpp
 HEADERS += ../src/adfs.h ../src/arcfs.h ../src/arcfs_p.h ../src/arcvolume.h
 !include(../core/diskwrangler-dfs.pri): error("core/ is empty: run 'git submodule update --init'")   # DFS and FAT: DiskWranglerCore modules on its device layer
 include(../core/diskwrangler-fat.pri)
