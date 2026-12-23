@@ -197,6 +197,15 @@ public:
 private:
     dw::device::RawLayout mapLayout(DiskInfo::Kind kind);
     void reloadMounts();
+    QStringList touchedErrors();                         // the checks before and after a save is written
+    QStringList copyErrors(Image &saved) const;
+    bool attachDosCopy(Image &saved, dw::fat::Volume *v, QString *err) const;
+    bool openTape(const QString &path, QString *err);    // open()'s steps
+    bool mountVolumes(DiskInfo::Kind kind, QString *err);
+    void mountDos(bool attached, bool nested);
+    bool mountDfs(QString *err);
+    bool mountArc(quint32 length, QString *err);
+    void mountWhole(const QString &label, std::shared_ptr<dw::fs::Volume> volume, const QString &group);
     bool attachDriveC(QString *err);
     bool sameFiles(const dw::tape::TapeFile &written, QString *err) const;
     Image m_img;

@@ -360,64 +360,71 @@ OpenedDisc::OpenedDisc() : m_dos(std::make_shared<dw::fat::Volume>()), m_arc(std
     m_dfs[1] = std::make_shared<dw::dfs::Disc>();
     // The checks the main window ran before a save (step 5i: moved here, so the command line has them too). Image's
     // commit checks ADFS itself; a DOS Plus or DFS volume the changes touch vetoes the save with its own errors ...
-    m_img.setExtraValidator([this]() -> QStringList {
-        QStringList out;
-        QVector<dw::fs::Report> per;
-        m_disc.validateTouched(&per);
-        for (int i = 0; i < m_disc.mounts().size() && i < per.size(); ++i) {
-            const QString g = m_disc.mounts()[i].group;
-            const QString p = g == "DOS" ? QString("DOS partition: ")
-                            : g == "DFS" ? dfsDriveName(i == dfsMount(1) ? 1 : 0) + ": "
-                            : g == "Arc" ? Arc::formatName(m_arc->format()) + ": " : QString();
-            if (!p.isEmpty()) for (const QString &e : std::as_const(per[i].errors)) out << p + e;
-        }
-        return out;
-    });
+    m_img.setExtraValidator([this] { return touchedErrors(); });
     // ... and the copy about to replace the file is checked the same way, its volumes read from the copy itself
-    m_img.setReopenValidator([this](Image &saved) -> QStringList {
-        QStringList out;
-        QString err;
-        const int dm = dosMount();
-        if (dm >= 0 && m_disc.mounts()[dm].touched()) {
-            dw::fat::Volume v;
-            bool ok;
-            switch (m_info.kind) {
-            case DiskInfo::AdfsDosHybrid: ok = v.attachFormat(&saved, m_dos->sin(), m_dos->length(), dw::fat::FmtAcorn640, &err); break;
-            case DiskInfo::DosAcorn800: ok = v.attachFormat(&saved, m_dos->sin(), m_dos->length(), dw::fat::FmtAcorn800, &err); break;
-            case DiskInfo::DosPc:
-                ok = m_info.dosFromTable ? v.attachFormat(&saved, m_dos->sin(), m_dos->length(), m_info.dosFormat, &err)
-                                         : v.attach(&saved, m_dos->sin(), m_dos->length(), &err);
-                break;
-            default: ok = v.attach(&saved, m_dos->sin(), m_dos->length(), &err);
-            }
-            if (!ok) out << "DOS partition: " + err;
-            else {
-                const QStringList errors = v.check().errors;
-                for (const QString &e : errors) out << "DOS partition: " + e;
-            }
-        }
-        for (int s = 0; s < 2; ++s) {
-            const int m = dfsMount(s);
-            if (m < 0 || !m_disc.mounts()[m].touched()) continue;
-            dw::dfs::Disc d;
-            if (!d.attach(&saved, s, m_info.dfs, &err)) out << dfsDriveName(s) + ": " + err;
-            else {
-                const QStringList errors = d.check().errors;
-                for (const QString &e : errors) out << dfsDriveName(s) + ": " + e;
-            }
-        }
-        const int am = arcMount();
-        if (am >= 0 && m_disc.mounts()[am].touched()) {   // ADFS D, E, F: the copy attached and checked whole
-            Arc::Disc d;
-            const QString p = Arc::formatName(m_arc->format()) + ": ";
-            if (!d.attach(&saved.linear(), m_arc->size(), &err)) out << p + err;
-            else {
-                const QStringList errors = d.check().errors;
-                for (const QString &e : errors) out << p + e;
-            }
-        }
-        return out;
-    });
+    m_img.setReopenValidator([this](Image &saved) { return copyErrors(saved); });
+}
+
+QStringList OpenedDisc::touchedErrors() {
+    QStringList out;
+    QVector<dw::fs::Report> per;
+    m_disc.validateTouched(&per);
+    for (int i = 0; i < m_disc.mounts().size() && i < per.size(); ++i) {
+        const QString g = m_disc.mounts()[i].group;
+        const QString p = g == "DOS" ? QString("DOS partition: ")
+                        : g == "DFS" ? dfsDriveName(i == dfsMount(1) ? 1 : 0) + ": "
+                        : g == "Arc" ? Arc::formatName(m_arc->format()) + ": " : QString();
+        if (!p.isEmpty()) for (const QString &e : std::as_const(per[i].errors)) out << p + e;
+    }
+    return out;
+}
+
+// A volume of the saved copy: why it couldn't be read, or what its check found.
+template <class V>
+static QStringList volumeErrors(bool attached, const QString &err, V &volume, const QString &prefix) {
+    QStringList out;
+    const QStringList errors = attached ? volume.check().errors : QStringList{err};
+    for (const QString &e : errors) out << prefix + e;
+    return out;
+}
+
+// The volumes the changes touched, attached to the saved copy and checked.
+QStringList OpenedDisc::copyErrors(Image &saved) const {
+    QStringList out;
+    QString err;
+    const auto touched = [this](int mount) { return mount >= 0 && m_disc.mounts()[mount].touched(); };
+    if (touched(dosMount())) {
+        dw::fat::Volume v;
+        const bool ok = attachDosCopy(saved, &v, &err);
+        out << volumeErrors(ok, err, v, "DOS partition: ");
+    }
+    for (int s = 0; s < 2; ++s) {
+        if (!touched(dfsMount(s))) continue;
+        dw::dfs::Disc d;
+        const bool ok = d.attach(&saved, s, m_info.dfs, &err);
+        out << volumeErrors(ok, err, d, dfsDriveName(s) + ": ");
+    }
+    if (touched(arcMount())) {                        // ADFS D, E, F: the copy attached and checked whole
+        Arc::Disc d;
+        const bool ok = d.attach(&saved.linear(), m_arc->size(), &err);
+        out << volumeErrors(ok, err, d, Arc::formatName(m_arc->format()) + ": ");
+    }
+    return out;
+}
+
+// The saved copy's DOS volume, read as the disc's was.
+bool OpenedDisc::attachDosCopy(Image &saved, dw::fat::Volume *v, QString *err) const {
+    const auto sin = m_dos->sin();
+    const auto length = m_dos->length();
+    switch (m_info.kind) {
+    case DiskInfo::AdfsDosHybrid: return v->attachFormat(&saved, sin, length, dw::fat::FmtAcorn640, err);
+    case DiskInfo::DosAcorn800: return v->attachFormat(&saved, sin, length, dw::fat::FmtAcorn800, err);
+    case DiskInfo::DosPc:
+        if (m_info.dosFromTable) return v->attachFormat(&saved, sin, length, m_info.dosFormat, err);
+        break;
+    default: break;
+    }
+    return v->attach(&saved, sin, length, err);
 }
 
 void OpenedDisc::close() {
@@ -483,84 +490,114 @@ bool OpenedDisc::open(const QString &path, const DiskInfo &info, QString *err) {
     switch (kind) {
     case DiskInfo::Unknown: case DiskInfo::AdfsNewMap: case DiskInfo::AcornCpm: case DiskInfo::TorchCpn:
     case DiskInfo::ForeignTape:
-        *err = info.description.isEmpty() ? QString("not a disc this program opens") : info.description + ": not opened here";
+        *err = info.description.isEmpty() ? QString("not a disc this program opens")
+                                          : info.description + ": not opened here";
         m_info = DiskInfo();
         return false;
-    case DiskInfo::Tape:                          // the Disc's transactions stage on the tape file
-        if (!m_tape.open(path, err)) { close(); return false; }
-        m_disc.setStaged(&m_tape);
-        m_cfs = std::make_shared<Acorn::CfsVolume>(&m_tape);
-        if (!m_tape.readOnlyWhy().isEmpty()) m_tapeReadOnly = "the end of the file is damaged: " + m_tape.readOnlyWhy();
-        else if (m_cfs->tapeRead().files() == 0 && !m_cfs->tapeRead().items.isEmpty())
-            m_tapeReadOnly = "nothing on it is a BBC Micro file, so it may be another machine's tape";
-        else if (!QFileInfo(path).isWritable()) m_tapeReadOnly = "the tape file can't be written";
-        m_tape.setWritable(m_tapeReadOnly.isEmpty());
-        m_disc.addMount({"tape", m_cfs, !m_tapeReadOnly.isEmpty(), m_tapeReadOnly, "Tape"});
-        return true;
+    case DiskInfo::Tape: return openTape(path, err);
     default: break;
     }
-    const bool raw = kind == DiskInfo::Dfs || kind == DiskInfo::DosPc || kind == DiskInfo::DosAcorn800 || kind == DiskInfo::Arc;
+    const bool raw = kind == DiskInfo::Dfs || kind == DiskInfo::DosPc || kind == DiskInfo::DosAcorn800 ||
+                     kind == DiskInfo::Arc;
     if (!(raw ? m_img.openRaw(path, info.fullSize, err, info.sides)
               : m_img.open(path, err, kind == DiskInfo::AdfsDosHybrid ? info.fullSize : 0, info.sides))) {
         close();
         return false;
     }
     m_disc.setContainer(&m_img.container());
-    const quint32 len = quint32(m_img.fullSize());
-    auto mountDos = [&](bool ok) {
-        if (!ok) { m_dos->detach(); return; }
-        dw::fs::Disc::Mount m("DOS", std::make_shared<dw::fat::FsVolume>(m_dos), false, QString(), "DOS");
-        m.nested = kind == DiskInfo::Adfs;        // the partition lies in $.DOS.DRIVE_C: its map replaces the file's
-        m.touched = [this] { return m_img.pendingTouches(m_dos->sin(), sectorsFor(m_dos->length())); };
-        m_disc.addMount(m);
-    };
     QString e;
+    if (!mountVolumes(kind, &e)) { *err = e; close(); return false; }
+    if (m_disc.mounts().isEmpty() && !m_window) {
+        *err = "nothing on the disc could be read: " + e;
+        close();
+        return false;
+    }
+    m_disc.setMapLayout(mapLayout(kind));
+    return true;
+}
+
+// The Disc's transactions stage on the tape file.
+bool OpenedDisc::openTape(const QString &path, QString *err) {
+    if (!m_tape.open(path, err)) { close(); return false; }
+    m_disc.setStaged(&m_tape);
+    m_cfs = std::make_shared<Acorn::CfsVolume>(&m_tape);
+    if (!m_tape.readOnlyWhy().isEmpty()) m_tapeReadOnly = "the end of the file is damaged: " + m_tape.readOnlyWhy();
+    else if (m_cfs->tapeRead().files() == 0 && !m_cfs->tapeRead().items.isEmpty())
+        m_tapeReadOnly = "nothing on it is a BBC Micro file, so it may be another machine's tape";
+    else if (!QFileInfo(path).isWritable()) m_tapeReadOnly = "the tape file can't be written";
+    m_tape.setWritable(m_tapeReadOnly.isEmpty());
+    m_disc.addMount({"tape", m_cfs, !m_tapeReadOnly.isEmpty(), m_tapeReadOnly, "Tape"});
+    return true;
+}
+
+// The opened image's volumes. False: one that must be read can't be (err). A volume left out instead leaves its reason
+// in err too, for a disc on which there is nothing else.
+bool OpenedDisc::mountVolumes(DiskInfo::Kind kind, QString *err) {
+    const quint32 len = quint32(m_img.fullSize());
     switch (kind) {
     case DiskInfo::Adfs:
         m_disc.addMount({"ADFS", std::make_shared<AdfsVolume>(&m_img), !m_img.editable(),
                          m_img.editable() ? QString() : QString("read-only"), "ADFS"});
-        mountDos(attachDriveC(&e));     // the DOS Plus partition, $.DOS.DRIVE_C
-        break;
+        mountDos(attachDriveC(err), true);       // the DOS Plus partition, $.DOS.DRIVE_C: its map replaces the file's
+        return true;
     case DiskInfo::AdfsDosHybrid:
         m_img.setAdfsLocked(true);
-        m_disc.addMount({"ADFS", std::make_shared<AdfsVolume>(&m_img, true), true, "the ADFS side of a hybrid disc", "ADFS"});
-        mountDos(m_dos->attachFormat(&m_img, 0, len, dw::fat::FmtAcorn640, &e));
-        break;
+        m_disc.addMount({"ADFS", std::make_shared<AdfsVolume>(&m_img, true), true,
+                         "the ADFS side of a hybrid disc", "ADFS"});
+        mountDos(m_dos->attachFormat(&m_img, 0, len, dw::fat::FmtAcorn640, err), false);
+        return true;
     case DiskInfo::DosAcorn800:
-        mountDos(m_dos->attachFormat(&m_img, 0, len, dw::fat::FmtAcorn800, &e));
-        break;
+        mountDos(m_dos->attachFormat(&m_img, 0, len, dw::fat::FmtAcorn800, err), false);
+        return true;
     case DiskInfo::DosPc:
-        mountDos(info.dosFromTable ? m_dos->attachFormat(&m_img, 0, len, info.dosFormat, &e) : m_dos->attach(&m_img, 0, len, &e));
-        break;
-    case DiskInfo::Dfs:
-        for (int s = 0; s < (info.dfs.doubleSided ? 2 : 1); ++s) {
-            if (!m_dfs[s]->attach(&m_img, s, info.dfs, &e)) {
-                m_dfs[s]->detach();
-                if (m_window) continue;              // the window shows the side that can be read
-                *err = QString("drive %1: %2").arg(s * 2).arg(e);
-                close();
-                return false;
-            }
-            dw::fs::Disc::Mount m(QString("drive %1").arg(s * 2), std::make_shared<dw::dfs::Volume>(m_dfs[s]), false, QString(), "DFS");
-            m.touched = [this] { return m_img.pendingTouches(0, quint32(m_img.fullSize() / SectorSize)); };
-            m_disc.addMount(m);
-        }
-        break;
-    case DiskInfo::Arc: {                         // ADFS D, E, F (series arc-1, written since arc-2)
-        if (!m_arc->attach(&m_img.linear(), len, &e)) {
-            *err = Arc::formatName(info.arcFormat) + ": " + e;
-            close();
-            return false;
-        }
-        dw::fs::Disc::Mount m("ADFS", std::make_shared<Arc::ArcVolume>(m_arc.get()), false, QString(), "Arc");
-        m.touched = [this] { return m_img.pendingTouches(0, quint32(m_img.fullSize() / SectorSize)); };
-        m_disc.addMount(m);
-        break;
+        mountDos(m_info.dosFromTable ? m_dos->attachFormat(&m_img, 0, len, m_info.dosFormat, err)
+                                     : m_dos->attach(&m_img, 0, len, err), false);
+        return true;
+    case DiskInfo::Dfs: return mountDfs(err);
+    case DiskInfo::Arc: return mountArc(len, err);
+    default: return true;
     }
-    default: break;
+}
+
+// attached: whether the DOS volume could be read; if not, it is left out. nested: it lies in a file of the ADFS volume.
+void OpenedDisc::mountDos(bool attached, bool nested) {
+    if (!attached) { m_dos->detach(); return; }
+    dw::fs::Disc::Mount m("DOS", std::make_shared<dw::fat::FsVolume>(m_dos), false, QString(), "DOS");
+    m.nested = nested;
+    m.touched = [this] { return m_img.pendingTouches(m_dos->sin(), sectorsFor(m_dos->length())); };
+    m_disc.addMount(m);
+}
+
+// Any change to the image counts as one to this volume.
+void OpenedDisc::mountWhole(const QString &label, std::shared_ptr<dw::fs::Volume> volume, const QString &group) {
+    dw::fs::Disc::Mount m(label, volume, false, QString(), group);
+    m.touched = [this] { return m_img.pendingTouches(0, quint32(m_img.fullSize() / SectorSize)); };
+    m_disc.addMount(m);
+}
+
+bool OpenedDisc::mountDfs(QString *err) {
+    for (int s = 0; s < (m_info.dfs.doubleSided ? 2 : 1); ++s) {
+        const QString drive = QString("drive %1").arg(s * 2);
+        QString e;
+        if (m_dfs[s]->attach(&m_img, s, m_info.dfs, &e)) {
+            mountWhole(drive, std::make_shared<dw::dfs::Volume>(m_dfs[s]), "DFS");
+            continue;
+        }
+        m_dfs[s]->detach();
+        *err = m_window ? e : drive + ": " + e;
+        if (!m_window) return false;             // (the window shows the side that can be read)
     }
-    if (m_disc.mounts().isEmpty() && !m_window) { *err = "nothing on the disc could be read: " + e; close(); return false; }
-    m_disc.setMapLayout(mapLayout(kind));
+    return true;
+}
+
+// ADFS D, E, F (series arc-1, written since arc-2)
+bool OpenedDisc::mountArc(quint32 length, QString *err) {
+    QString e;
+    if (!m_arc->attach(&m_img.linear(), length, &e)) {
+        *err = Arc::formatName(m_info.arcFormat) + ": " + e;
+        return false;
+    }
+    mountWhole("ADFS", std::make_shared<Arc::ArcVolume>(m_arc.get()), "Arc");
     return true;
 }
 
