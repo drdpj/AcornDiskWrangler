@@ -38,84 +38,66 @@ using namespace Adfs;
 
 namespace NewDisc {
 
-// This program's own presets: ADFS, and the DOS Plus 640K disc (an ADFS disc too, made around Acorn's DOSBOOT).
-static void addOwnPresets(dw::fs::PresetRegistry &r) {
-    struct P { const char *id, *name, *suffix; int cyls, heads; };
+// What this program's own presets have in common.
+static dw::fs::Preset ownPreset(const QString &id, const QString &name, const QString &fsId, const QString &suffix) {
+    dw::fs::Preset p;
+    p.id = id;
+    p.name = name;
+    p.fsId = fsId;
+    p.source = "acorn";
+    p.suffix = suffix;
+    return p;
+}
+
+static void setShape(dw::fs::Preset *p, int cylinders, int heads, int sectors, int sectorSize) {
+    p->cylinders = cylinders;
+    p->heads = heads;
+    p->sectors = sectors;
+    p->sectorSize = sectorSize;
+    p->bytes = quint64(cylinders) * quint64(heads) * quint64(sectors) * quint64(sectorSize);
+    p->doubleSided = heads == 2;
+}
+
+static void addAdfsPresets(dw::fs::PresetRegistry &r) {
+    // cyls to sectorSize: the shape. The Archimedes' floppies (series arc-2) are as RISC OS 3.11's *Format makes them:
+    // always in disc-address order (the sides interleaved), so there is no side order to choose
+    struct P { const char *id, *name, *suffix; int cyls, heads, sectors, sectorSize; };
     static const P adfs[] = {
-        {"adfs-s", "ADFS S - 160K, 40 track, single-sided", "ads", 40, 1},
-        {"adfs-m", "ADFS M - 320K, 80 track, single-sided", "adm", 80, 1},
-        {"adfs-l", "ADFS L - 640K, 80 track, double-sided", "adl", 80, 2},
+        {"adfs-s", "ADFS S - 160K, 40 track, single-sided", "ads", 40, 1, 16, 256},
+        {"adfs-m", "ADFS M - 320K, 80 track, single-sided", "adm", 80, 1, 16, 256},
+        {"adfs-l", "ADFS L - 640K, 80 track, double-sided", "adl", 80, 2, 16, 256},
+        {"adfs-d", "ADFS D - 800K, RISC OS (old map, 77-entry directories)", "adf", 80, 2, 5, 1024},
+        {"adfs-e", "ADFS E - 800K, RISC OS (new map)", "adf", 80, 2, 5, 1024},
+        {"adfs-f", "ADFS F - 1.6M, RISC OS high density (new map)", "adf", 80, 2, 10, 1024},
     };
     for (const P &a : adfs) {
-        dw::fs::Preset p;
-        p.id = a.id;
-        p.name = a.name;
-        p.fsId = "adfs";
-        p.source = "acorn";
-        p.cylinders = a.cyls;
-        p.heads = a.heads;
-        p.sectors = 16;
-        p.sectorSize = 256;
-        p.bytes = quint64(a.cyls) * quint64(a.heads) * 16 * 256;
-        p.containers = QStringList{"raw", "imd", "edsk", "dsk"};
-        p.suffix = a.suffix;
-        p.doubleSided = p.sideOrder = a.heads == 2;
+        const bool eightBit = a.sectorSize == 256;
+        dw::fs::Preset p = ownPreset(a.id, a.name, "adfs", a.suffix);
+        setShape(&p, a.cyls, a.heads, a.sectors, a.sectorSize);
+        p.sideOrder = eightBit && a.heads == 2;
+        p.containers = eightBit ? QStringList{"raw", "imd", "edsk", "dsk"} : QStringList{"raw", "imd"};
         p.titleWhat = "Disc name";
         p.titleMax = 10;
         r.add(p);
     }
-    // The Archimedes' floppies (series arc-2), as RISC OS 3.11's *Format makes them: always in disc-address order
-    // (the sides interleaved), so there is no side order to choose
-    static const P arc[] = {
-        {"adfs-d", "ADFS D - 800K, RISC OS (old map, 77-entry directories)", "adf", 80, 2},
-        {"adfs-e", "ADFS E - 800K, RISC OS (new map)", "adf", 80, 2},
-        {"adfs-f", "ADFS F - 1.6M, RISC OS high density (new map)", "adf", 80, 2},
-    };
-    for (const P &a : arc) {
-        dw::fs::Preset p;
-        p.id = a.id;
-        p.name = a.name;
-        p.fsId = "adfs";
-        p.source = "acorn";
-        p.cylinders = a.cyls;
-        p.heads = a.heads;
-        p.sectors = QByteArray(a.id) == "adfs-f" ? 10 : 5;
-        p.sectorSize = 1024;
-        p.bytes = quint64(a.cyls) * quint64(a.heads) * quint64(p.sectors) * 1024;
-        p.containers = QStringList{"raw", "imd"};
-        p.suffix = a.suffix;
-        p.doubleSided = true;
-        p.sideOrder = false;
-        p.titleWhat = "Disc name";
-        p.titleMax = 10;
-        r.add(p);
-    }
-    dw::fs::Preset h;
-    h.id = "dos-640";
-    h.name = "Acorn DOS Plus 640K (ADFS-compatible, with DOSBOOT)";
-    h.fsId = "fat";
-    h.source = "acorn";
-    h.cylinders = 80;
-    h.heads = 2;
-    h.sectors = 16;
-    h.sectorSize = 256;
-    h.bytes = 655360;
+}
+
+// This program's own presets: ADFS, the DOS Plus 640K disc (an ADFS disc too, made around Acorn's DOSBOOT), a tape.
+static void addOwnPresets(dw::fs::PresetRegistry &r) {
+    addAdfsPresets(r);
+    dw::fs::Preset h = ownPreset("dos-640", "Acorn DOS Plus 640K (ADFS-compatible, with DOSBOOT)", "fat", "adl");
+    setShape(&h, 80, 2, 16, 256);
+    h.sideOrder = true;
     h.containers = QStringList{"raw", "imd", "edsk", "dsk"};
-    h.suffix = "adl";
-    h.doubleSided = h.sideOrder = true;
     h.titleWhat = "Volume label";
     h.titleMax = 11;
     h.notes = "An ADFS disc whose boot track holds DOSBOOT, with the DOS Plus filesystem after it; the boot code is "
               "copied from an existing DOS Plus 640K disc or a DOSBOOT file";
     h.extra["needsDosboot"] = true;
     r.add(h);
-    dw::fs::Preset t;                                   // a cassette tape: no size, no sides, no title
-    t.id = "uef";
-    t.name = "Tape (UEF) - BBC Micro and Electron cassette";
-    t.fsId = "cfs";
-    t.source = "acorn";
+    // a cassette tape: no size, no sides, no title
+    dw::fs::Preset t = ownPreset("uef", "Tape (UEF) - BBC Micro and Electron cassette", "cfs", "uef");
     t.containers = QStringList{"uef"};
-    t.suffix = "uef";
     t.notes = "A UEF tape image (gzip), to which files are saved as the BBC Micro's MOS saves them";
     r.add(t);
 }
