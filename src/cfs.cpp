@@ -19,6 +19,7 @@
 
 #include <QHash>
 #include <QSet>
+#include <algorithm>
 
 using dw::tape::Piece;
 
@@ -102,165 +103,159 @@ quint32 le(const QByteArray &b, int at, int n) {
     return v;
 }
 
+// A block's name: up to its &00, at most 11 bytes (MOS 1.20 &F742-&F756).
+bool takeName(const QVector<Event> &ev, int *at, QVector<int> *got) {
+    for (int n = 0; n < 11; ++n) {
+        if (!take(ev, at, 1, got)) return false;
+        if (ev[got->last()].value == 0) return true;
+    }
+    return true;
+}
+
+// The bytes at ev's places got[from] on, count at most.
+QByteArray bytesAt(const QVector<Event> &ev, const QVector<int> &got, int from, int count) {
+    QByteArray b;
+    for (int k = from; k < got.size() && k < from + count; ++k) b.append(char(ev[got[k]].value));
+    return b;
+}
+
+// The block after the &2A at ev[*at - 1]: its header, then its data. got: the places of its bytes, those read before it
+// was cut short too. False if the header is cut short (cut short in the data, it is still a block).
+bool readBlock(const QVector<Event> &ev, int *at, QVector<int> *got, Block *b) {
+    if (!takeName(ev, at, got)) return false;
+    const int nameLength = got->size();
+    if (!take(ev, at, 19, got)) return false;
+    const QByteArray hdr = bytesAt(ev, *got, 0, got->size()), f = hdr.mid(nameLength);
+    b->name = hdr.left(nameLength).left(10);
+    const int z = b->name.indexOf('\0');
+    if (z >= 0) b->name.truncate(z);
+    b->load = le(f, 0, 4);
+    b->exec = le(f, 4, 4);
+    b->number = quint16(le(f, 8, 2));
+    b->length = quint16(le(f, 10, 2));
+    b->flag = uchar(f[12]);
+    b->spare = f.mid(13, 4);
+    b->headerOk = crc(hdr) == 0;
+    if (b->length == 0) return true;
+    const int n = (b->length & 0xFF) ? (b->length & 0xFF) : 256, from = got->size();
+    b->cut = !take(ev, at, n + 2, got);
+    b->data = bytesAt(ev, *got, from, n);
+    b->dataOk = !b->cut && crc(bytesAt(ev, *got, from, n + 2)) == 0;
+    return true;
+}
+
 // Every block, and the events no block took.
 QVector<Block> readBlocks(const QVector<Event> &ev, QVector<int> *spare) {
     QVector<Block> out;
     bool armed = true;                                   // the start of the tape counts as after carrier
-    int i = 0;
-    while (i < ev.size()) {
-        const Event &e = ev[i];
-        if (e.type == Event::Tone) { armed = true; ++i; continue; }
-        if (e.type == Event::Gap) { armed = false; ++i; continue; }
-        if (!(armed && e.readable && e.value == 0x2A)) {
-            spare->append(i);
-            armed = false;                               // anything but &2A after carrier: the MOS waits for carrier again
-            ++i;
-            continue;
-        }
-        const int start = i;
-        int at = i + 1;
+    for (int i = 0; i < ev.size();) {
+        const int at = i++;
+        const Event &e = ev[at];
+        if (e.type != Event::Byte) { armed = e.type == Event::Tone; continue; }
+        const bool start = armed && e.readable && e.value == 0x2A;
+        armed = false;                                   // anything but &2A: the MOS waits for carrier again
         QVector<int> got;
-        // the name: up to its &00, at most 11 bytes (MOS 1.20 &F742-&F756)
-        QByteArray name;
-        bool ok = true;
-        while (name.size() < 11) {
-            if (!take(ev, &at, 1, &got)) { ok = false; break; }
-            const uchar v = ev[got.last()].value;
-            name.append(char(v));
-            if (v == 0) break;
-        }
-        if (ok && !take(ev, &at, 19, &got)) ok = false;
-        if (!ok) {                                       // cut short: the &2A and what followed are unrecognised
-            spare->append(start);
-            *spare += got;
-            armed = false;
-            i = at;
-            continue;
-        }
-        QByteArray hdr;
-        for (int k : std::as_const(got)) hdr.append(char(ev[k].value));
         Block b;
-        b.first = ev[start].chunk;
-        b.name = name.left(10);
-        const int z = b.name.indexOf('\0');
-        if (z >= 0) b.name.truncate(z);
-        const QByteArray f = hdr.mid(name.size());
-        b.load = le(f, 0, 4);
-        b.exec = le(f, 4, 4);
-        b.number = quint16(le(f, 8, 2));
-        b.length = quint16(le(f, 10, 2));
-        b.flag = uchar(f[12]);
-        b.spare = f.mid(13, 4);
-        b.headerOk = crc(hdr) == 0;
-        const int n = b.length == 0 ? 0 : ((b.length & 0xFF) ? (b.length & 0xFF) : 256);
-        if (n) {
-            const int k0 = got.size();
-            QByteArray d;
-            if (!take(ev, &at, n + 2, &got)) {
-                b.cut = true;
-                b.dataOk = false;
-                for (int k = k0; k < got.size() && k < k0 + n; ++k) d.append(char(ev[got[k]].value));
-                b.data = d;
-            } else {
-                for (int k = k0; k < got.size(); ++k) d.append(char(ev[got[k]].value));
-                b.data = d.left(n);
-                b.dataOk = crc(d) == 0;
-            }
+        if (start && readBlock(ev, &i, &got, &b)) {
+            b.first = e.chunk;
+            b.last = ev[got.last()].chunk;
+            out.append(b);
+        } else {                                         // cut short: the &2A and what followed are unrecognised
+            spare->append(at);
+            *spare += got;
         }
-        b.last = ev[got.last()].chunk;
-        out.append(b);
-        armed = false;
-        i = at;
     }
     return out;
 }
 
 } // namespace
 
-Tape read(const QVector<Piece> &pieces) {
-    Tape t;
-    const QVector<Event> ev = events(pieces);
-    QVector<int> spare;
-    t.blocks = readBlocks(ev, &spare);
+// What is wrong with a block by itself.
+static QStringList blockProblems(const Block &b) {
+    QStringList l;
+    if (!b.headerOk) l << QString("block %1 header CRC").arg(b.number);
+    if (b.cut) l << QString("block %1 cut short").arg(b.number);
+    else if (!b.dataOk) l << QString("block %1 data CRC").arg(b.number);
+    return l;
+}
 
-    // blocks into files: a run with the same name, numbered on from 0, ending at the last-block flag
+static Item newFile(const Block &b, int index) {
+    Item it;
+    it.type = Item::FileItem;
+    it.first = b.first;
+    it.file.name = b.name;
+    it.file.load = b.load;
+    it.file.exec = b.exec;
+    it.file.flag = b.flag;
+    it.file.first = b.first;
+    it.file.firstBlock = index;
+    if (b.number != 0) it.file.problems << QString("starts at block %1").arg(b.number);
+    return it;
+}
+
+// Blocks into files: a run with the same name, numbered on from 0, ending at the last-block flag.
+static QVector<Item> filesOf(const QVector<Block> &blocks) {
     QVector<Item> files;
-    int cur = -1;
     int next = 0;
-    bool done = true;
-    auto close = [&]() {
-        if (cur >= 0 && !done) files[cur].file.problems << "no last block";
-    };
-    for (int bi = 0; bi < t.blocks.size(); ++bi) {
-        const Block &b = t.blocks.at(bi);
-        QStringList problems;
-        if (!b.headerOk) problems << QString("block %1 header CRC").arg(b.number);
-        if (b.cut) problems << QString("block %1 cut short").arg(b.number);
-        else if (!b.dataOk) problems << QString("block %1 data CRC").arg(b.number);
-        if (!(cur >= 0 && !done && b.name == files[cur].file.name && b.number == next)) {
-            close();
-            Item it;
-            it.type = Item::FileItem;
-            it.first = b.first;
-            it.file.name = b.name;
-            it.file.load = b.load;
-            it.file.exec = b.exec;
-            it.file.flag = b.flag;
-            it.file.first = b.first;
-            it.file.firstBlock = bi;
-            if (b.number != 0) it.file.problems << QString("starts at block %1").arg(b.number);
-            files.append(it);
-            cur = files.size() - 1;
-            done = false;
+    bool done = true;                                    // the last file has had its last block (or there is none)
+    for (int i = 0; i < blocks.size(); ++i) {
+        const Block &b = blocks.at(i);
+        if (done || b.name != files.last().file.name || b.number != next) {
+            if (!done) files.last().file.problems << "no last block";
+            files.append(newFile(b, i));
         }
-        File &f = files[cur].file;
-        f.problems += problems;
+        File &f = files.last().file;
+        f.problems += blockProblems(b);
         if (!b.isLast() && b.data.size() != 256 && !b.cut)
             f.problems << QString("block %1 is %2 bytes").arg(b.number).arg(b.data.size());
         f.data += b.data;
         ++f.blocks;
         f.last = b.last;
-        files[cur].last = b.last;
+        files.last().last = b.last;
         next = b.number + 1;
-        if (b.isLast()) done = true;
+        done = b.isLast();
     }
-    close();
+    if (!done) files.last().file.problems << "no last block";
+    return files;
+}
 
-    // what no block took: bytes left in a block's own chunks (the MOS sends more after a block's CRC) and a chunk
-    // holding one byte and nothing else (the dummy byte, noise before a file) are normal; anything more is data the
-    // cassette filing system can't read. What lies between two files is one row.
+// What no block took: bytes left in a block's own chunks (the MOS sends more after a block's CRC) and a chunk
+// holding one byte and nothing else (the dummy byte, noise before a file) are normal; anything more is data the
+// cassette filing system can't read. What lies between two files is one row. spare: the places in ev of those bytes.
+static QVector<Item> unreadOf(const QVector<Event> &ev, const QVector<int> &spare, const QVector<Block> &blocks,
+                              const QVector<Item> &files) {
     QSet<int> blockChunks;
-    for (const Block &b : std::as_const(t.blocks))
+    for (const Block &b : blocks)
         for (int c = b.first; c <= b.last; ++c) blockChunks.insert(c);
     QHash<int, int> perChunk;                            // bytes in each chunk
     for (const Event &e : ev) if (e.type == Event::Byte) ++perChunk[e.chunk];
-    struct Run { int first, last, bytes; };
-    QVector<Run> runs;
-    for (int k : std::as_const(spare)) {
+    QVector<Item> out;
+    const auto fileBetween = [&](int from, int to) {
+        return std::any_of(files.begin(), files.end(), [=](const Item &f) { return from < f.first && f.first <= to; });
+    };
+    for (int k : spare) {
         const int c = ev[k].chunk;
         if (blockChunks.contains(c) || perChunk.value(c) == 1) continue;
-        bool fileBetween = false;
-        if (!runs.isEmpty())
-            for (const Item &f : std::as_const(files))
-                if (runs.last().last < f.first && f.first <= c) { fileBetween = true; break; }
-        if (!runs.isEmpty() && !fileBetween) {
-            runs.last().last = c;
-            ++runs.last().bytes;
-        } else {
-            runs.append({c, c, 1});
+        if (out.isEmpty() || fileBetween(out.last().last, c)) {
+            Item it;
+            it.type = Item::Unrecognised;
+            it.first = c;
+            out.append(it);
         }
+        out.last().last = c;
+        ++out.last().bytes;
     }
-    QVector<Item> all = files;
-    for (const Run &r : runs) {
-        Item it;
-        it.type = Item::Unrecognised;
-        it.first = r.first;
-        it.last = r.last;
-        it.bytes = r.bytes;
-        all.append(it);
-    }
-    std::stable_sort(all.begin(), all.end(), [](const Item &a, const Item &b) { return a.first < b.first; });
-    t.items = all;
+    return out;
+}
+
+Tape read(const QVector<Piece> &pieces) {
+    Tape t;
+    const QVector<Event> ev = events(pieces);
+    QVector<int> spare;
+    t.blocks = readBlocks(ev, &spare);
+    t.items = filesOf(t.blocks);
+    t.items += unreadOf(ev, spare, t.blocks, t.items);
+    std::stable_sort(t.items.begin(), t.items.end(), [](const Item &a, const Item &b) { return a.first < b.first; });
     return t;
 }
 
