@@ -130,7 +130,8 @@ bool MainWindow::openDocument(const QString &path, const dw::fs::Verdict &, cons
     QString sidesHow = force >= 0 ? "set by hand" : (info.sides.doubleSided() && !info.sidesConfirmed ? "assumed" : "");
     if (info.kind == DiskInfo::AdfsNewMap) {
         QMessageBox::information(this, "Not supported",
-                                 info.description + "\n\nADFS D/E (new map) discs are not supported yet.");
+                                 info.description + "\n\nAcorn Disk Wrangler opens the ADFS D, E and F floppies, but not "
+                                 "E+ and F+ ones or Archimedes hard discs.");
         return false;
     }
     if (info.kind == DiskInfo::ForeignTape) {
