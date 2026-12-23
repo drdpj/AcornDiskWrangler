@@ -2,7 +2,7 @@
 .\" Copyright (C) 2026 Daniel Jameson. GPL v3 or later.
 .\" Checked against the program by core/ci/check-manpage.sh (tests/run_all.sh): every command has a .SS of its own,
 .\" and every option the program takes, and only those, is named here.
-.TH ACORNDW 1 2026-11-24 "Acorn Disk Wrangler" "User Commands"
+.TH ACORNDW 1 2026-12-23 "Acorn Disk Wrangler" "User Commands"
 .\" left-aligned (no stretched spaces), one space after a full stop, no hyphenation
 .ds AD l
 .ad l
@@ -337,6 +337,8 @@ or, with
 as
 .IR hostdir ,
 write one file to standard output.
+If a file can't be written whole (the computer's disc is full, say), the run stops with exit status 1 and the files
+already there are left as they were.
 .RS
 .TP
 .BI \-\-sidecars= inf | hostfs | none
@@ -574,8 +576,12 @@ Write a floppy in another container
 or
 .BR edsk ),
 to
-.I out
-or over the image.
+.IR out .
+Without
+.IR out ,
+only the side order can be changed
+.RB ( \-\-to\-sides ),
+in the image itself.
 TeleDisk files can't be written, so convert one to change it.
 .RS
 .TP
