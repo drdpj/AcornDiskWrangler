@@ -30,7 +30,8 @@ unix:!macx {
 QMAKE_TARGET_PRODUCT = Acorn Disk Wrangler
 QMAKE_TARGET_DESCRIPTION = Acorn Disk Wrangler
 QMAKE_TARGET_COPYRIGHT = Copyright (C) 2026 Daniel Jameson. Licensed under the GNU GPL v3 or later.
-SOURCES += src/main.cpp src/mainwindow.cpp src/mainwindow_dos.cpp src/mainwindow_dfs.cpp src/viewer.cpp src/viewtext.cpp \
+SOURCES += src/main.cpp src/mainwindow.cpp src/mainwindow_dos.cpp src/mainwindow_dfs.cpp src/mainwindow_import.cpp \
+    src/viewer.cpp src/viewtext.cpp \
            src/mainwindow_open.cpp src/mainwindow_tree.cpp \
            src/mainwindow_files.cpp src/mainwindow_props.cpp \
            src/diskformat.cpp src/adfs.cpp src/arcfs.cpp src/arcfs_dir.cpp src/arcfs_map.cpp src/arcfs_write.cpp \

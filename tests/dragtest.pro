@@ -4,7 +4,8 @@ QT += widgets
 CONFIG += c++17
 TARGET = dragtest
 INCLUDEPATH += ../src
-SOURCES += dragtest.cpp ../src/mainwindow.cpp ../src/mainwindow_dos.cpp ../src/mainwindow_dfs.cpp ../src/viewer.cpp ../src/viewtext.cpp \
+SOURCES += dragtest.cpp ../src/mainwindow.cpp ../src/mainwindow_dos.cpp ../src/mainwindow_dfs.cpp \
+    ../src/mainwindow_import.cpp ../src/viewer.cpp ../src/viewtext.cpp \
            ../src/mainwindow_open.cpp ../src/mainwindow_tree.cpp \
            ../src/mainwindow_files.cpp ../src/mainwindow_props.cpp \
            ../src/diskformat.cpp ../src/adfs.cpp ../src/arcfs.cpp ../src/arcfs_dir.cpp ../src/arcfs_map.cpp \
