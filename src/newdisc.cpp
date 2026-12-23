@@ -255,146 +255,208 @@ static bool hybridBootTrack(const QString &src, QByteArray *track, QString *err)
     return true;
 }
 
-bool create(const QString &path, Type t, const QString &titleIn, bool sequential, QString *err, const QString &bootSource) {
-    const TypeInfo &ti = info(t);
-    QString title = titleIn.trimmed();
-    if (title.size() > ti.titleMax) { *err = QString("the %1 can be at most %2 characters").arg(QString(ti.titleWhat).toLower()).arg(ti.titleMax); return false; }
-    if (!ti.doubleSided) sequential = false;
-
-    if (t == Uef) {                 // a tape: a file of chunks, made and checked by the core's tape module
-        if (!title.isEmpty()) { *err = "a tape has no title"; return false; }
-        dw::tape::TapeFile tape;
-        tape.createBlank(dw::tape::Kind::Uef, true);
-        if (!tape.setChunks({dw::tape::uef::text(0x0000, "Acorn Disk Wrangler")}, err) || !tape.saveAs(path, true, err)) return false;
-        if (detectDisk(path).kind != DiskInfo::Tape) {
-            QFile::remove(path);
-            *err = "internal error: the new tape was not detected as one";
-            return false;
-        }
-        return true;
-    }
-    QByteArray img;                 // the disc in its own sector numbering
+// A blank disc being made: its bytes in its own sector numbering, and what it must be detected as.
+struct Blank {
+    QByteArray img;
     dw::device::SideOrder sides;
     DiskInfo::Kind kind = DiskInfo::Unknown;
     dw::fat::Format fmt = dw::fat::FmtPc720;
-    bool dosLabel = false;
+    bool dosLabel = false;                       // its title is a FAT volume label
+};
+
+static bool is40Track(Type t) {
+    return t == DfsSs40 || t == DfsDs40 || t == WatSs40 || t == WatDs40 || t == AtomSs40 || t == AtomDs40;
+}
+
+static bool isDoubleSidedDfs(Type t) {
+    return t == DfsDs40 || t == DfsDs80 || t == WatDs40 || t == WatDs80 || t == AtomDs40 || t == AtomDs80;
+}
+
+static void setSides(Blank *b, int trackBytes, bool sideFirst = false, int cylinders = 80) {
+    b->sides.trackBytes = trackBytes;
+    b->sides.cylinders = cylinders;
+    b->sides.sideFirst = sideFirst;
+}
+
+// A tape: a file of chunks, made and checked by the core's tape module.
+static bool createTape(const QString &path, const QString &title, QString *err) {
+    if (!title.isEmpty()) { *err = "a tape has no title"; return false; }
+    dw::tape::TapeFile tape;
+    tape.createBlank(dw::tape::Kind::Uef, true);
+    if (!tape.setChunks({dw::tape::uef::text(0x0000, "Acorn Disk Wrangler")}, err) || !tape.saveAs(path, true, err))
+        return false;
+    if (detectDisk(path).kind != DiskInfo::Tape) {
+        QFile::remove(path);
+        *err = "internal error: the new tape was not detected as one";
+        return false;
+    }
+    return true;
+}
+
+static void blankAdfs(Type t, const QString &title, Blank *b) {
+    b->img = makeBlankImage(t == AdfsS ? 640 : t == AdfsM ? 1280 : 2560, title);
+    if (t == AdfsL) setSides(b, 4096, true);                  // ADFS L counts side 0 first
+    b->kind = DiskInfo::Adfs;
+}
+
+// An Atom disc's catalogue is the one the Atom's FORMAT writes: no files and the size (its title bytes are whatever its
+// buffer held; zeros here).
+static void blankDfs(Type t, Blank *b) {
+    const bool ds = isDoubleSidedDfs(t);
+    const bool wat = t == WatSs40 || t == WatSs80 || t == WatDs40 || t == WatDs80;
+    const int tracks = is40Track(t) ? 40 : 80, sec = tracks * 10;
+    b->img = QByteArray(sec * 256 * (ds ? 2 : 1), 0);
+    for (int side = 0; side < (ds ? 2 : 1); ++side) {
+        char *cat = b->img.data() + (side ? 10 * 256 : 0);   // each side's catalogue is on its own track 0
+        cat[256 + 6] = char((sec >> 8) & 3);                 // boot option 0, sector count
+        cat[256 + 7] = char(sec & 0xFF);
+        if (wat) {                                           // Watford's second catalogue in sectors 2-3
+            for (int i = 0; i < 8; ++i) cat[512 + i] = char(0xAA);
+            cat[768 + 6] = char((sec >> 8) & 3);
+            cat[768 + 7] = char(sec & 0xFF);
+        }
+    }
+    if (ds) setSides(b, 2560, false, tracks);
+    b->kind = DiskInfo::Dfs;
+}
+
+static void blankAcorn800(Blank *b) {
+    const dw::fat::Params p = dw::fat::Volume::standard(dw::fat::FmtAcorn800);
+    b->img = QByteArray(int(p.total * p.bps), 0);
+    putFats(b->img, p, 0);
+    setSides(b, 5 * 1024);
+    b->kind = DiskInfo::DosAcorn800;
+    b->fmt = dw::fat::FmtAcorn800;
+    b->dosLabel = true;
+}
+
+// The boot track (ADFS catalogue + DOSBOOT) and an empty DOS Plus FAT at sector 16 (side 0, cylinder 1: DOS Plus and
+// ADFS both number this disc side 0 first).
+static bool blankHybrid(const QString &bootSource, Blank *b, QString *err) {
+    QByteArray track;
+    if (!hybridBootTrack(bootSource, &track, err)) return false;
+    b->img = QByteArray(655360, 0);
+    memcpy(b->img.data(), track.constData(), 4096);
+    const dw::fat::Params p = dw::fat::Volume::standard(dw::fat::FmtAcorn640);
+    putFats(b->img, p, quint64(p.res) * p.bps);
+    setSides(b, 4096, true);
+    b->kind = DiskInfo::AdfsDosHybrid;
+    b->fmt = dw::fat::FmtAcorn640;
+    b->dosLabel = true;
+    return true;
+}
+
+// A PC disc: always interleaved, so no side layout.
+static void blankPc(dw::fat::Format fmt, quint32 sectorsPerTrack, Blank *b) {
+    const dw::fat::Params p = dw::fat::Volume::standard(fmt);
+    b->img = QByteArray(int(p.total * p.bps), 0);
+    const QByteArray boot = pcBootSector(p, sectorsPerTrack, 2);
+    memcpy(b->img.data(), boot.constData(), 512);
+    putFats(b->img, p, quint64(p.res) * p.bps);
+    b->kind = DiskInfo::DosPc;
+    b->fmt = fmt;
+    b->dosLabel = true;
+}
+
+// As RISC OS 3.11's *Format makes them; the disc id from the clock, as *Format takes it.
+static bool blankArc(Arc::Format format, const QString &title, Blank *b, QString *err) {
+    const quint16 id = quint16((dw::now().toMSecsSinceEpoch() / 10) & 0xFFFF);
+    b->img = Arc::Disc::blank(format, title, id, err);
+    if (b->img.isEmpty()) return false;
+    setSides(b, (format == Arc::Format::F ? 10 : 5) * 1024);   // interleaved: disc-address order
+    b->kind = DiskInfo::Arc;
+    return true;
+}
+
+static bool makeBlank(Type t, const QString &title, const QString &bootSource, Blank *b, QString *err) {
     switch (t) {
     case AdfsS: case AdfsM: case AdfsL:
-        if (!title.isEmpty() && !printable(title, err)) return false;
-        img = makeBlankImage(t == AdfsS ? 640 : t == AdfsM ? 1280 : 2560, title);
-        if (t == AdfsL) { sides.trackBytes = 4096; sides.cylinders = 80; sides.sideFirst = true; }   // ADFS L counts side 0 first
-        kind = DiskInfo::Adfs;
-        break;
+        if (!printable(title, err)) return false;
+        blankAdfs(t, title, b);
+        return true;
     case DfsSs40: case DfsSs80: case DfsDs40: case DfsDs80:
     case WatSs40: case WatSs80: case WatDs40: case WatDs80:
-    case AtomSs40: case AtomSs80: case AtomDs40: case AtomDs80: {
-        // an Atom disc's catalogue is the one the Atom's FORMAT writes: no files and the size (its title bytes are
-        // whatever its buffer held; zeros here)
-        bool ds = t == DfsDs40 || t == DfsDs80 || t == WatDs40 || t == WatDs80 || t == AtomDs40 || t == AtomDs80;
-        bool wat = t == WatSs40 || t == WatSs80 || t == WatDs40 || t == WatDs80;
-        quint32 tracks = (t == DfsSs40 || t == DfsDs40 || t == WatSs40 || t == WatDs40 || t == AtomSs40 || t == AtomDs40) ? 40 : 80,
-                sec = tracks * 10;
-        img = QByteArray(int(sec * 256 * (ds ? 2 : 1)), 0);
-        for (int side = 0; side < (ds ? 2 : 1); ++side) {
-            char *cat = img.data() + (side ? 10 * 256 : 0);      // each side's catalogue is on its own track 0
-            cat[256 + 6] = char((sec >> 8) & 3);                 // boot option 0, sector count
-            cat[256 + 7] = char(sec & 0xFF);
-            if (wat) {                                           // Watford's second catalogue in sectors 2-3
-                for (int i = 0; i < 8; ++i) cat[512 + i] = char(0xAA);
-                cat[768 + 6] = char((sec >> 8) & 3);
-                cat[768 + 7] = char(sec & 0xFF);
-            }
-        }
-        if (ds) { sides.trackBytes = 2560; sides.cylinders = tracks; }
-        kind = DiskInfo::Dfs;
-        break;
+    case AtomSs40: case AtomSs80: case AtomDs40: case AtomDs80: blankDfs(t, b); return true;
+    case Acorn800: blankAcorn800(b); return true;
+    case Acorn640: return blankHybrid(bootSource, b, err);
+    case Pc360: blankPc(dw::fat::FmtPc360, 9, b); return true;
+    case Pc720: blankPc(dw::fat::FmtPc720, 9, b); return true;
+    case Pc1200: blankPc(dw::fat::FmtPc1200, 15, b); return true;
+    case Pc1440: blankPc(dw::fat::FmtPc1440, 18, b); return true;
+    case ArcD: case ArcE: case ArcF:
+        if (!printable(title, err)) return false;
+        return blankArc(t == ArcD ? Arc::Format::D : t == ArcE ? Arc::Format::E : Arc::Format::F, title, b, err);
+    case Uef: break;                                      // createTape's
     }
-    case Acorn800: {
-        dw::fat::Params p = dw::fat::Volume::standard(dw::fat::FmtAcorn800);
-        img = QByteArray(int(p.total * p.bps), 0);
-        putFats(img, p, 0);
-        sides.trackBytes = 5 * 1024; sides.cylinders = 80;
-        kind = DiskInfo::DosAcorn800; fmt = dw::fat::FmtAcorn800; dosLabel = true;
-        break;
-    }
-    case Acorn640: {
-        // boot track (ADFS catalogue + DOSBOOT) + an empty DOS Plus FAT at sector 16 (side 0, cylinder 1: DOS Plus
-        // and ADFS both number this disc side 0 first)
-        QByteArray track;
-        if (!hybridBootTrack(bootSource, &track, err)) return false;
-        img = QByteArray(655360, 0);
-        memcpy(img.data(), track.constData(), 4096);
-        dw::fat::Params p = dw::fat::Volume::standard(dw::fat::FmtAcorn640);
-        putFats(img, p, quint64(p.res) * p.bps);
-        sides.trackBytes = 4096; sides.cylinders = 80; sides.sideFirst = true;
-        kind = DiskInfo::AdfsDosHybrid; fmt = dw::fat::FmtAcorn640; dosLabel = true;
-        break;
-    }
-    case Pc360: case Pc720: case Pc1200: case Pc1440: {
-        fmt = t == Pc360 ? dw::fat::FmtPc360 : t == Pc720 ? dw::fat::FmtPc720 : t == Pc1200 ? dw::fat::FmtPc1200 : dw::fat::FmtPc1440;
-        dw::fat::Params p = dw::fat::Volume::standard(fmt);
-        quint32 spt = t == Pc1200 ? 15 : t == Pc1440 ? 18 : 9;
-        img = QByteArray(int(p.total * p.bps), 0);
-        QByteArray boot = pcBootSector(p, spt, 2);
-        memcpy(img.data(), boot.constData(), 512);
-        putFats(img, p, quint64(p.res) * p.bps);
-        kind = DiskInfo::DosPc; dosLabel = true;          // always interleaved: no side layout
-        break;
-    }
-    case ArcD: case ArcE: case ArcF: {
-        // as RISC OS 3.11's *Format makes them; the disc id from the clock, as *Format takes it
-        if (!title.isEmpty() && !printable(title, err)) return false;
-        const quint16 id = quint16((dw::now().toMSecsSinceEpoch() / 10) & 0xFFFF);
-        img = Arc::Disc::blank(t == ArcD ? Arc::Format::D : t == ArcE ? Arc::Format::E : Arc::Format::F, title, id, err);
-        if (img.isEmpty()) return false;
-        sides.trackBytes = (t == ArcF ? 10 : 5) * 1024; sides.cylinders = 80;   // interleaved: disc-address order
-        kind = DiskInfo::Arc;
-        break;
-    }
-    case Uef: break;                                      // (made above)
-    }
-    sides.sequential = sequential;
-    QByteArray file = dw::device::layoutFile(img, sides);
+    return true;
+}
 
+// A title that lives in a catalogue or directory is set with the normal (staged, validated) code.
+static bool putTitle(const QString &path, Type t, const QString &title, const Blank &b, QString *err) {
+    const quint32 size = quint32(b.img.size());
+    Image im;
+    const bool opened = b.kind == DiskInfo::AdfsDosHybrid ? im.open(path, err, 655360, b.sides)
+                                                          : im.openRaw(path, size, err, b.sides);
+    if (!opened) return false;
+    if (b.kind == DiskInfo::Dfs) {
+        dw::dfs::Layout lay;
+        lay.doubleSided = b.sides.doubleSided();
+        lay.interleaved = true;
+        lay.sectorsPerSide = is40Track(t) ? 400 : 800;
+        lay.atom = isAtom(t);                                // the Atom DOS's *TITLE
+        for (int side = 0; side < (lay.doubleSided ? 2 : 1); ++side) {
+            dw::dfs::Disc d;
+            if (!d.attach(&im, side, lay, err) || !d.setTitle(title, err)) return false;
+        }
+    } else {
+        dw::fat::Volume v;
+        if (!(b.kind == DiskInfo::DosPc ? v.attach(&im, 0, size, err) : v.attachFormat(&im, 0, size, b.fmt, err)))
+            return false;
+        if (!v.setLabel(title, err)) return false;
+    }
+    return im.commit(err, false, nullptr);
+}
+
+// Reads it back the way Open will: the format and side order must come out as made. (A blank ADFS or FAT disc reads the
+// same in either side order, so detection can only confirm what it can see.)
+static bool madeRight(const QString &path, const Blank &b, QString *err) {
+    const DiskInfo di = detectDisk(path);
+    if (di.kind != b.kind) {
+        *err = QString("internal error: the new image was detected as \"%1\"").arg(di.description);
+        return false;
+    }
+    if (di.sides.doubleSided() != b.sides.doubleSided() ||
+        (b.sides.doubleSided() && di.sidesConfirmed && di.sides.sequential != b.sides.sequential)) {
+        *err = "internal error: the new image's side order was not detected correctly";
+        return false;
+    }
+    return true;
+}
+
+bool create(const QString &path, Type t, const QString &titleIn, bool sequential, QString *err,
+            const QString &bootSource) {
+    const TypeInfo &ti = info(t);
+    const QString title = titleIn.trimmed();
+    if (title.size() > ti.titleMax) {
+        *err = QString("the %1 can be at most %2 characters").arg(QString(ti.titleWhat).toLower()).arg(ti.titleMax);
+        return false;
+    }
+    if (t == Uef) return createTape(path, title, err);
+
+    Blank b;
+    if (!makeBlank(t, title, bootSource, &b, err)) return false;
+    b.sides.sequential = sequential && ti.doubleSided;
+    const QByteArray file = dw::device::layoutFile(b.img, b.sides);
     QSaveFile out(path);
     if (!out.open(QIODevice::WriteOnly) || out.write(file) != file.size() || !out.commit()) {
         *err = "could not write " + path + ": " + out.errorString();
         return false;
     }
-    auto fail = [&](const QString &why) { QFile::remove(path); *err = why; return false; };
-
-    // titles that live in a catalogue or directory are set with the normal (staged, validated) code
-    if (!title.isEmpty() && (kind == DiskInfo::Dfs || dosLabel)) {
-        Image im;
-        QString e;
-        bool ok = kind == DiskInfo::AdfsDosHybrid ? im.open(path, &e, 655360, sides) : im.openRaw(path, quint64(file.size()), &e, sides);
-        if (!ok) return fail(e);
-        if (kind == DiskInfo::Dfs) {
-            dw::dfs::Layout lay;
-            lay.doubleSided = sides.doubleSided();
-            lay.interleaved = true;
-            lay.sectorsPerSide = (t == DfsSs40 || t == DfsDs40 || t == WatSs40 || t == WatDs40 || t == AtomSs40 || t == AtomDs40) ? 400 : 800;
-            lay.atom = isAtom(t);                                // the Atom DOS's *TITLE
-            for (int side = 0; side < (lay.doubleSided ? 2 : 1); ++side) {
-                dw::dfs::Disc d;
-                if (!d.attach(&im, side, lay, &e) || !d.setTitle(title, &e)) return fail(e);
-            }
-        } else {
-            dw::fat::Volume v;
-            bool att = kind == DiskInfo::DosPc ? v.attach(&im, 0, quint32(file.size()), &e) : v.attachFormat(&im, 0, quint32(file.size()), fmt, &e);
-            if (!att || !v.setLabel(title, &e)) return fail(e);
-        }
-        if (!im.commit(&e, false, nullptr)) return fail(e);
+    const bool titled = !title.isEmpty() && (b.kind == DiskInfo::Dfs || b.dosLabel);
+    if ((titled && !putTitle(path, t, title, b, err)) || !madeRight(path, b, err)) {
+        QFile::remove(path);
+        return false;
     }
-
-    // read it back the way Open will: the format and side order must come out as made
-    DiskInfo di = detectDisk(path);
-    if (di.kind != kind)
-        return fail(QString("internal error: the new image was detected as \"%1\"").arg(di.description));
-    // (a blank ADFS or FAT disc reads the same in either side order, so detection can only confirm what it can see)
-    if (di.sides.doubleSided() != sides.doubleSided() ||
-        (sides.doubleSided() && di.sidesConfirmed && di.sides.sequential != sequential))
-        return fail("internal error: the new image's side order was not detected correctly");
     return true;
 }
 
