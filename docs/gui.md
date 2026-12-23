@@ -122,7 +122,7 @@ GUI test.
   against the other selected files (case-insensitive, as DFS itself is - `d.moo` and `D.MOO`
   are one file; the letter's case as typed is kept). With a clash nothing moves unless the user chooses "Move the
   others". Locked files move too (as for a single-file rename here).
-- **Importing** (`mainwindow_dfs.cpp`, the kit's import session): Add files, Add folder, drops on each pane,
+- **Importing** (`mainwindow_import.cpp`, the kit's import session): Add files, Add folder, drops on each pane,
   Paste, retro-files drops and drops from another window all end in `importAll` -> the kit's `importItems` (the
   core's `Importer`, one `Disc::transact` per file, errors collected and the rest added). Host files are read by
   `hostImport` = the core's `readHost` with `acornHostRead` (DOS never reads `.inf` files). This program's rules are
@@ -158,7 +158,7 @@ GUI test.
   disc and its space, then `  -  `-separated extras (side order, `read-only: <readOnlyReason()>`, padding;
   `statusVariants`); with no disc it says to open or drop an image. Short messages use `statusBar()->showMessage`,
   which covers the label for a while. Which actions are enabled is `updateActions`.
-- **Copy and Paste** (`copySelected`, `paste` in `mainwindow_dfs.cpp`; the clipboard's part is the window kit's
+- **Copy and Paste** (`copySelected`, `paste` in `mainwindow_copy.cpp`; the clipboard's part is the window kit's
   since step 6c, `publishCopy` / `pasteClipboard`, so the design is CP/M Disk Wrangler's too): Copy
   exports the selection at once (`exportForCopy`) and the kit keeps the `dw::TransferItem`s, so a paste gets what was
   selected then even if the source has changed or closed. The clipboard gets a `dw::DragOutMime` (built from `RetroFiles::dragSpec`) whose
