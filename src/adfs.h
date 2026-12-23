@@ -79,6 +79,7 @@ struct Entry {
 
     QString name() const;
     void setName(const QString &n);               // keeps attribute bits
+    QByteArray plainName() const;                 // nameRaw without them, as ADFS writes it in the directory's own tail
     bool flag(int i) const { return (quint8(nameRaw[i]) & 0x80) != 0; }
     void setFlag(int i, bool on);
     bool isDir() const { return flag(D); }

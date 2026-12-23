@@ -1,0 +1,131 @@
+{
+    "changes": [
+    ],
+    "command": "ls",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img.adm",
+    "ok": true,
+    "result": {
+        "entries": [
+            {
+                "accessed": null,
+                "attrs": {
+                    "locked": false
+                },
+                "created": null,
+                "display": "$.LongerName",
+                "kind": "dir",
+                "modified": null,
+                "name": "LongerName",
+                "path": [
+                    "LongerName"
+                ],
+                "problem": null,
+                "size": 0,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "locked": false
+                },
+                "created": null,
+                "display": "$.New",
+                "kind": "dir",
+                "modified": null,
+                "name": "New",
+                "path": [
+                    "New"
+                ],
+                "problem": null,
+                "size": 0,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "locked": false
+                },
+                "created": null,
+                "display": "$.New.Deeper",
+                "kind": "dir",
+                "modified": null,
+                "name": "Deeper",
+                "path": [
+                    "New",
+                    "Deeper"
+                ],
+                "problem": null,
+                "size": 0,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "locked": false
+                },
+                "created": null,
+                "display": "$.Tree",
+                "kind": "dir",
+                "modified": null,
+                "name": "Tree",
+                "path": [
+                    "Tree"
+                ],
+                "problem": null,
+                "size": 0,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "locked": false
+                },
+                "created": null,
+                "display": "$.Tree.Inner",
+                "kind": "dir",
+                "modified": null,
+                "name": "Inner",
+                "path": [
+                    "Tree",
+                    "Inner"
+                ],
+                "problem": null,
+                "size": 0,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "00000000",
+                    "execute": false,
+                    "load": "00000000",
+                    "locked": false,
+                    "read": true,
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Tree.Inner.ONE",
+                "kind": "file",
+                "modified": null,
+                "name": "ONE",
+                "path": [
+                    "Tree",
+                    "Inner",
+                    "ONE"
+                ],
+                "problem": null,
+                "size": 4,
+                "sizeExact": true
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "ADFS",
+    "warnings": [
+    ]
+}

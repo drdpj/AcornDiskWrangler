@@ -1,0 +1,16 @@
+#!/bin/bash
+# The bytes themselves, and acorncheck.py's own reading of every directory
+set -e
+python3 -I - <<'PY'
+def own(img, sector):
+    return open(img, 'rb').read()[sector * 256 + 0x4CC:sector * 256 + 0x4D6]
+for img, sector, want in (('img.adm', 7, b'New'), ('img.adm', 12, b'Deeper'), ('img.adm', 17, b'LongerName'),
+                          ('img_old.adm', 7, b'New'), ('img_old.adm', 12, b'\xcb\xe5e\xf0')):
+    got = own(img, sector)
+    print(img, sector, got.hex(' '))
+    assert got == want.ljust(10, b'\r'), '%s sector %d: %s' % (img, sector, got.hex(' '))
+PY
+python3 -I "$TESTS/acorncheck.py" --plain-names img.adm
+python3 -I "$TESTS/acorncheck.py" img_old.adm | tee old.txt
+grep -q ': 5 dirs' old.txt
+grep -q ', 1 with attribute bits' old.txt

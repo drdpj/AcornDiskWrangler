@@ -19,6 +19,7 @@ this program's code, so that it can catch the program and the program's tests ag
 
   acorncheck.py <image> ... [--sequential <image> ...]
   acorncheck.py --map <image> <map.json> [--sequential]
+  acorncheck.py --plain-names <image> ... [--sequential <image> ...]
 
 --map compares an ADFS disc's map (`acorndw map --json`, saved to a file) with this reader's own: sectors 0-1 the map,
 every directory's five sectors and every file's owned by its path, every free run free (blank when all its bytes are
@@ -26,6 +27,10 @@ one value, else holding data), and nothing else (lost). Each cell's place in the
 cylinder, side and position on the track, the file holding the tracks side 0, side 1 of each cylinder in turn (b-em),
 or all of side 0 then side 1 with --sequential. Sectors of $.DOS.DRIVE_C the map gives to the DOS Plus partition are
 left to DOS's own checks; on the 640K hybrid only ADFS's own objects are compared (the rest is DOS's).
+
+--plain-names also fails an ADFS disc on which a directory's own copy of its name has bit 7 set in any byte. Without it
+they are only counted: Acorn Disk Wrangler up to v1.11.1 wrote the entry's attribute bits there (issue 7), and such
+discs, the owner's hard disc among them, are sound.
 
 Images after --sequential are read as sequential files (all of side 0, then all of side 1; b-em's
 SDF_SIDES_SEQUENTIAL). For an L disc, whose sectors are numbered side 0 first, that is simply sector s at s * 256.
@@ -42,6 +47,8 @@ ADFS (.adl/.adm/.ads, hard discs, the ADFS side of a DOS Plus 640K disc):
     ((track * 2 + side) * 16 + s % 16) * 256.
   * Then every directory is walked from the root (sector 2): "Hugo" at both ends, matching sequence numbers, entries
     and objects inside the disc, no overlaps, and the free space list neither overlaps an object nor runs off the disc.
+  * A directory's own copy of its name (bytes &4CC-&4D5) is the name in its entry, up to the first &0D. ADFS writes it
+    plain, without the attribute bits (seen on discs Acorn's ADFS wrote; what follows the &0D is left over).
 DFS (.ssd, .dsd): the catalogue must be plausible; on a .dsd the side-1 catalogue is at file sector 10 (interleaved, b-em) and must be plausible.
   Watford 62-file sides (sector 2 starts with eight &AA - Watford Electronics' DFS manual, section 9.2): the
   second catalogue must be plausible too, no two files of either catalogue may overlap each other or sectors 0-3
@@ -87,7 +94,7 @@ def u(b, n):
     return int.from_bytes(b[:n], 'little')
 
 
-def check_adfs(path, data, sequential=False, objects=None):
+def check_adfs(path, data, sequential=False, objects=None, plain_names=False):
     problems = []
     bad = problems.append
     l = len(data) == 655360 and not sequential
@@ -104,7 +111,17 @@ def check_adfs(path, data, sequential=False, objects=None):
     used = [(0, 7)]                         # map + root directory
     if total == 0 or total * SECTOR > max(len(data), 2720 * SECTOR):
         bad('disc size %d sectors' % total)
-    stats = {'dirs': 0, 'files': 0, 'basic': 0}
+    stats = {'dirs': 0, 'files': 0, 'basic': 0, 'bits': 0}
+
+    def own_name(blk, path):
+        copy = blk[0x4CC:0x4D6]
+        name = bytes(c & 0x7F for c in copy).split(b'\r')[0].rstrip(b'\x00 ').decode('latin-1')
+        if name != path.split('.')[-1]:
+            bad('%s: its own copy of its name is %r' % (path, name))
+        if any(c & 0x80 for c in copy):
+            stats['bits'] += 1
+            if plain_names:
+                bad('%s: its own copy of its name has attribute bits set (%s)' % (path, copy.hex(' ')))
 
     def walk(sin, path, depth, parent):
         if depth > 32:
@@ -116,6 +133,7 @@ def check_adfs(path, data, sequential=False, objects=None):
             bad('%s: start/end sequence numbers differ' % path)
         if depth and u(blk[0x4D6:], 3) != parent:
             bad('%s: parent pointer &%X, expected &%X' % (path, u(blk[0x4D6:], 3), parent))
+        own_name(blk, path)
         stats['dirs'] += 1
         for e in range(47):
             ent = blk[5 + e * 26: 5 + (e + 1) * 26]
@@ -154,8 +172,9 @@ def check_adfs(path, data, sequential=False, objects=None):
     if free and free[-1][0] + free[-1][1] > total:
         bad('free space runs off the disc')
     kind = 'ADFS L, interleaved file' if l else ('ADFS L, sequential file' if sequential else 'ADFS %d sectors' % total)
-    return problems, '%s: %d dirs, %d files (%d BASIC programs intact), map checksums ok' % (
-        kind, stats['dirs'], stats['files'], stats['basic'])
+    bits = ', %d with attribute bits in its own name' % stats['bits'] if stats['bits'] else ''
+    return problems, '%s: %d dirs%s, %d files (%d BASIC programs intact), map checksums ok' % (
+        kind, stats['dirs'], bits, stats['files'], stats['basic'])
 
 
 def basic_intact(b):
@@ -322,7 +341,10 @@ def main(paths):
         print('ALL OK' if not problems else 'FAILED (%d)' % len(problems))
         return 1 if problems else 0
     failed, seq = 0, False
+    plain = '--plain-names' in paths
     for p in paths:
+        if p == '--plain-names':
+            continue
         if p == '--sequential':
             seq = True; continue
         data = open(p, 'rb').read()
@@ -333,7 +355,7 @@ def main(paths):
         elif p.lower().endswith('.ssd'):
             problems, what = check_ssd(p, data)
         elif is_adfs:
-            problems, what = check_adfs(p, data, seq)
+            problems, what = check_adfs(p, data, seq, plain_names=plain)
         else:
             print('%-50s skipped (not ADFS, .ssd or .dsd)' % os.path.basename(p)); continue
         if problems:

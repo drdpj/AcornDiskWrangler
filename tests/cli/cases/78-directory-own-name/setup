@@ -1,0 +1,15 @@
+#!/bin/bash
+# A directory's own copy of its name, at bytes 4CC to 4D5, is the plain name (deliberate change 29, issue 7). img.adm is
+# made here; img_old.adm has a directory as v1.11.1 left it, the attribute bits of its entry set in the copy.
+$TOOL new img.adm --format=adfs-m --quiet
+mkdir -p host/Tree/Inner
+echo one > host/Tree/Inner/ONE
+$TOOL new img_old.adm --format=adfs-m --quiet
+$TOOL mkdir img_old.adm Test --quiet
+$TOOL mkdir img_old.adm Keep --quiet
+python3 -I - <<'PY'
+d = bytearray(open('img_old.adm', 'rb').read())
+for sector, old in ((7, b'\xd4\xe5s\xf4'), (12, b'\xcb\xe5e\xf0')):
+    d[sector * 256 + 0x4CC:sector * 256 + 0x4D6] = old + b'\r' * 6
+open('img_old.adm', 'wb').write(d)
+PY

@@ -11,7 +11,8 @@ writes, validation, atomic edits) are in [AGENTS.md](../AGENTS.md); the tests na
   sector 2 (5 sectors, "Hugo", 47 x 26-byte entries, 53-byte tail: name, parent, 19-byte
   title, end sequence). Dir sequence numbers are BCD; a new entry's seq = the parent's bumped
   seq. Names: max 10 chars, bit 7 of bytes 0-4 = R W L D E, terminated/padded by CR (junk may
-  follow). Entries are kept sorted case-insensitively. Files are contiguous; best-fit
+  follow). A directory's own copy of its name, in its tail (bytes 4CC to 4D5), is plain, without those bits
+  (this program set them there up to v1.11.1, issue 7; harmless, and a rename clears them). Entries are kept sorted case-insensitively. Files are contiguous; best-fit
   allocation. Zero-length files use no sectors (real ADFS behaviour **unconfirmed**). The disc
   name limit is deliberately 10 chars (title field is 19 bytes, but >10 is unproven safe).
 - **DFS** (verified with an independent Python reader): catalogue = sectors 0-1 per side,

@@ -211,6 +211,19 @@ int main(int argc, char **argv) {
         CHECK(img.addFile(RootSector, "Big", QByteArray(20000, 'b'), 0x1900, 0x8023, FlagR | FlagW, false, &err) &&
                   img.makeDir(RootSector, "Sub", &err, &sub) && img.makeDir(sub, "Deep", &err, &deep) &&
                   img.addFile(deep, "Tiny", "t", 0, 0, FlagR, false, &err) && adfsFaithful(img, &why), "adds and directories: " + err + why);
+        // a directory's own copy of its name (bytes 4CC to 4D5) is the plain name; the attributes are in its entry only
+        auto ownName = [&](quint32 sector) {
+            Dir d;
+            return img.readDir(sector, &d, &err) ? d.tail.mid(1, 10) : QByteArray();     // the tail starts at 4CB
+        };
+        auto attrs = [&](const QString &name) {
+            Dir d;
+            return img.readDir(RootSector, &d, &err) && d.indexOf(name) >= 0 ? d.entries[d.indexOf(name)].attrString() : QString();
+        };
+        CHECK(ownName(sub) == "Sub\r\r\r\r\r\r\r" && ownName(deep) == "Deep\r\r\r\r\r\r",
+              "new directories' own names are plain: " + ownName(sub).toHex(' ') + ", " + ownName(deep).toHex(' '));
+        const QString subAttrs = attrs("Sub");
+        CHECK(subAttrs == "DWR", "the entry has D, W and R: " + subAttrs);
         bool added = true;
         for (int i = 0; i < 30 && added; ++i)
             added = img.addFile(sub, QString("F%1").arg(i), QByteArray(300 + 700 * (i % 5), char('a' + i % 26)), 0, 0, FlagR | FlagW, false, &err);
@@ -225,6 +238,8 @@ int main(int argc, char **argv) {
         moved.setName("Moved");
         CHECK(img.replaceEntry(RootSector, "Sub", moved, &err) && img.setDiscTitle("STAGED", &err) && img.setBootOption(2, &err) &&
                   adfsFaithful(img, &why), "a directory renamed, the title, the boot option: " + err + why);
+        CHECK(ownName(sub) == "Moved\r\r\r\r\r" && attrs("Moved") == subAttrs,
+              "a renamed directory's own name is plain, its attributes kept: " + ownName(sub).toHex(' ') + ", " + attrs("Moved"));
         CHECK(img.deleteEntry(RootSector, "Moved", &err) && adfsFaithful(img, &why), "a directory deleted with its files: " + err + why);
         CHECK(img.addFile(RootSector, "Big", QByteArray(20000, 'B'), 0x1900, 0x8023, FlagR | FlagW, true, &err), "Big again: " + err);
         // a replace that doesn't fit: the old file's sectors are freed in the map in memory, then there is no room

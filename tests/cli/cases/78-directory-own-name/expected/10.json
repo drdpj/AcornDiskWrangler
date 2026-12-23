@@ -1,0 +1,27 @@
+{
+    "changes": [
+        {
+            "from": "$.Test",
+            "note": null,
+            "op": "rename",
+            "path": "$.New",
+            "vol": "ADFS"
+        }
+    ],
+    "command": "mv",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img_old.adm",
+    "ok": true,
+    "result": {
+        "from": "$.Test",
+        "to": "$.New"
+    },
+    "saved": true,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "ADFS",
+    "warnings": [
+    ]
+}

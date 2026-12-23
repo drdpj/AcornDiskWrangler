@@ -110,6 +110,12 @@ void Entry::setName(const QString &n) {
     nameRaw = nr;
 }
 
+QByteArray Entry::plainName() const {
+    QByteArray plain = nameRaw;
+    for (char &c : plain) c = char(quint8(c) & 0x7f);
+    return plain;
+}
+
 void Entry::setFlag(int i, bool on) {
     quint8 b = quint8(nameRaw[i]);
     nameRaw[i] = char(on ? (b | 0x80) : (b & 0x7f));
@@ -659,7 +665,7 @@ bool Image::makeDir(quint32 parent, const QString &name, QString *err, quint32 *
         nd.sector = start;
         nd.seq = 0;
         nd.tail = QByteArray(53, 0);
-        memcpy(nd.tail.data() + 1, e.nameRaw.constData(), 10);
+        memcpy(nd.tail.data() + 1, e.plainName().constData(), 10);
         put24(nd.tail.data() + 11, parent);
         QByteArray title = name.toLatin1() + '\r';
         memcpy(nd.tail.data() + 14, title.constData(), qMin(19, int(title.size())));
@@ -762,7 +768,7 @@ bool Image::replaceEntry(quint32 parent, const QString &oldName, const Entry &up
         if (e.isDir() && renamed) {      // keep the directory's own copy of its name in step
             Dir c;
             if (readDir(e.sin, &c, err)) {
-                memcpy(c.tail.data() + 1, e.nameRaw.constData(), 10);
+                memcpy(c.tail.data() + 1, e.plainName().constData(), 10);
                 c.seq = bcdInc(c.seq);
                 writeDir(c);
             }

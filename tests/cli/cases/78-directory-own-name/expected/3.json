@@ -1,0 +1,26 @@
+{
+    "changes": [
+        {
+            "from": null,
+            "note": null,
+            "op": "mkdir",
+            "path": "$.Other",
+            "vol": "ADFS"
+        }
+    ],
+    "command": "mkdir",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img.adm",
+    "ok": true,
+    "result": {
+        "made": 1
+    },
+    "saved": true,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "ADFS",
+    "warnings": [
+    ]
+}

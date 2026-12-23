@@ -1,0 +1,14 @@
+# made, one in another, and renamed: to a shorter name (its D bit would fall on the 0D after it), a longer one, in place
+$TOOL mkdir img.adm Test --json
+$TOOL mkdir img.adm Test.Deeper --json
+$TOOL mkdir img.adm Other --json
+$TOOL mv img.adm Test New --json
+$TOOL mv img.adm Other LongerName --json
+# made by put and by copy
+$TOOL put img.adm host/Tree / --json
+$TOOL copy img.adm img_old.adm Tree --json
+# a disc made before: Check says nothing; new attributes leave the copy alone, a rename makes it plain
+$TOOL check img_old.adm --strict --json
+$TOOL attr img_old.adm Keep --set locked=1 --json
+$TOOL mv img_old.adm Test New --json
+$TOOL ls img.adm -R --json

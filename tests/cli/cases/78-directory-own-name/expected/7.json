@@ -1,0 +1,45 @@
+{
+    "changes": [
+        {
+            "from": "$.Tree",
+            "note": null,
+            "op": "mkdir",
+            "path": "$.Tree",
+            "vol": "ADFS"
+        },
+        {
+            "from": "$.Tree/Inner",
+            "note": null,
+            "op": "mkdir",
+            "path": "$.Tree.Inner",
+            "vol": "ADFS"
+        },
+        {
+            "from": "$.Tree/Inner/ONE",
+            "note": null,
+            "op": "add",
+            "path": "$.Tree.Inner.ONE",
+            "vol": "ADFS"
+        }
+    ],
+    "command": "copy",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img_old.adm",
+    "ok": true,
+    "result": {
+        "added": 1,
+        "dirs": 2,
+        "renamed": [
+        ],
+        "replaced": 0,
+        "skipped": 0
+    },
+    "saved": true,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "ADFS",
+    "warnings": [
+    ]
+}
