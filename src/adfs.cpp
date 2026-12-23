@@ -17,6 +17,8 @@
  */
 #include "adfs.h"
 
+#include <diskwrangler/device/hostfile.h>
+
 #include <QFile>
 #include <QFileInfo>
 #include <QSet>
@@ -479,9 +481,11 @@ bool Image::setConvertOnSave(bool toSequential, QString *err) {
 }
 
 bool Image::moveToCopy(const QString &dest, QString *err) {
-    if (QFile::exists(dest) && !QFile::remove(dest)) { *err = "could not replace " + dest; return false; }
-    if (!QFile::copy(m_path, dest)) { *err = "could not copy the image to " + dest; return false; }
-    QFile(dest).setPermissions(QFile(dest).permissions() | QFile::WriteOwner);
+    QString why;
+    if (!dw::copyOnto(m_path, dest, &why)) {
+        *err = QString("could not copy the image to %1: %2").arg(dest, why);
+        return false;
+    }
     // the copy holds the same bytes, so what is staged applies to it unchanged
     dw::device::Container moved;
     if (!moved.open(dest, err)) { *err = "could not open " + dest + ": " + *err; return false; }

@@ -43,7 +43,11 @@
 #include <QPushButton>
 #include <QTimer>
 #include <cstdio>
+#include <csignal>
 #include <functional>
+#ifdef Q_OS_UNIX
+#include <sys/resource.h>
+#endif
 
 using dw::device::Kind;
 static int fails = 0;
@@ -283,6 +287,60 @@ int main(int argc, char **argv) {
         CHECK(box == "Save as: That is the image's own file. Choose another name for the ImageDisk (.IMD).", "refused: " + box);
         CHECK(slurp(p) == before && w.document()->image().path() == p && w.document()->image().containerKind() == Kind::Raw, "and nothing changed");
     }
+
+#ifdef Q_OS_UNIX
+    // the image's own file under another name (a symbolic link to it): the file is saved, never deleted (deliberate
+    // change 33); and a file replaced by Save As is still there when the copy can't be written
+    for (const bool change : {false, true}) {
+        const QString own = work + "/doc/real.adl", link = work + "/doc/link.adl", other = work + "/doc/other.adl";
+        const QString tag = change ? "changed: " : "unchanged: ";
+        QString err;
+        for (const QString &p : {own, link, other}) QFile::remove(p);
+        NewDisc::create(own, NewDisc::AdfsL, "REAL", false, &err);
+        CHECK(QFile::link(own, link), "a link to it");
+        const QByteArray before = slurp(own);
+        const auto replaceIt = [](const char *missing) {
+            whenModal<QMessageBox>([](QMessageBox *m) { if (QAbstractButton *yes = m->button(QMessageBox::Yes)) yes->click(); }, missing);
+        };
+        {
+            MainWindow w; w.show();
+            CHECK(w.openFile(link), tag + "opened through the link");
+            auto *doc = static_cast<Adfs::OpenedDisc *>(w.document());
+            if (change) CHECK(stageHello(doc->disc(), [&](int m) { return w.writable(m); }, &err), tag + err);
+            replaceIt("no question for the image's own file");
+            saveAs(w, own, "Raw image");
+            pump();
+            CHECK(QFileInfo(own).isFile() && QFileInfo(link).isSymLink(), tag + "the image is still there");
+            CHECK((slurp(own) != before) == change && (!change || hasHello(doc->disc())), tag + "saved in its own file");
+            CHECK(!w.document()->image().dirty(), tag + "nothing left to save");
+        }
+        QFile f(other);
+        CHECK(f.open(QIODevice::WriteOnly) && f.write("mine") == 4, "another file");
+        f.close();
+        MainWindow w; w.show();
+        CHECK(w.openFile(own), tag + "opens");
+        auto *doc = static_cast<Adfs::OpenedDisc *>(w.document());
+        if (change) CHECK(doc->disc().transact([&](QString *e) { return doc->disc().volume(0)->mkdir(dw::fs::Path(), "More", e); }, &err), tag + err);
+        QString box;
+        whenModal<QMessageBox>([&box](QMessageBox *m) {
+            if (QAbstractButton *yes = m->button(QMessageBox::Yes)) yes->click();
+            whenModal<QMessageBox>([&box](QMessageBox *r) { box = r->text(); r->accept(); }, "no error");
+        }, "no question for another file");
+        std::signal(SIGXFSZ, SIG_IGN);                     // no room: no file may grow past 200K
+        struct rlimit was;
+        getrlimit(RLIMIT_FSIZE, &was);
+        struct rlimit small = was;
+        small.rlim_cur = 200 * 1024;
+        setrlimit(RLIMIT_FSIZE, &small);
+        saveAs(w, other, "Raw image");
+        pump();
+        setrlimit(RLIMIT_FSIZE, &was);
+        CHECK(slurp(other) == "mine" && box.contains("could not copy"), tag + "with no room, the file there is kept: " + box);
+        CHECK(QDir(work + "/doc").entryList({".dwcopy*"}, QDir::Files | QDir::Hidden).isEmpty(), tag + "nothing left behind");
+        CHECK(w.document()->image().path() == own, tag + "the window still shows the image");
+        if (change) w.document()->revert();
+    }
+#endif
 
     // TeleDisk: read-only; Save As offers only the writable kinds, starting on ImageDisk, and the copy can be changed
     int td0s = 0;

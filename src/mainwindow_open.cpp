@@ -18,6 +18,7 @@
 // mainwindow_open.cpp - opening a disc, the side order and the Atom reading, Save As, a new image, Save and Revert.
 #include "mainwindow.h"
 #include <diskwrangler/app/appsettings.h>
+#include <diskwrangler/device/hostfile.h>
 #include "mainwindow_p.h"
 #include "newdisc.h"
 
@@ -254,10 +255,9 @@ bool MainWindow::convertSideOrder(bool toSequential, bool confirm) {
 }
 // Another window with this file open. For Save as and New disc image, which would write over it.
 bool MainWindow::openElsewhere(const QString &path) const {
-    const QString abs = QFileInfo(path).absoluteFilePath();
     const auto windows = allWindows();
     for (const MainWindow *w : windows)
-        if (w != this && w->m_doc.isOpen() && QFileInfo(w->m_doc.path()).absoluteFilePath() == abs) return true;
+        if (w != this && w->m_doc.isOpen() && dw::sameFile(w->m_doc.path(), path)) return true;
     return false;
 }
 
@@ -328,7 +328,7 @@ void MainWindow::saveAsDialog() {
     if (p.isEmpty()) return;
     const bool sameKind = kind == m_img.containerKind();
     const QString abs = QFileInfo(p).absoluteFilePath();
-    if (abs == QFileInfo(m_img.path()).absoluteFilePath()) {
+    if (dw::sameFile(p, m_img.path())) {                 // under any name: a link to it, another case
         if (sameKind) { save(); return; }
         QMessageBox::warning(this, "Save as", "That is the image's own file. Choose another name for the " +
                                                   dw::device::kindName(kind) + ".");
@@ -346,8 +346,10 @@ void MainWindow::saveAsDialog() {
         return;
     }
     if (!m_img.dirty() || !m_img.editable()) {          // nothing to write, or opened read-only: copy, then open the copy
-        if (!QFile::exists(p) || QFile::remove(p)) QFile::copy(m_img.path(), p);
-        QFile(p).setPermissions(QFile(p).permissions() | QFile::WriteOwner);
+        if (!dw::copyOnto(m_img.path(), p, &err)) {
+            QMessageBox::warning(this, "Save as", QString("Not saved: could not copy the image to %1: %2").arg(p, err));
+            return;
+        }
         openCopy(p);
         return;
     }
@@ -488,8 +490,7 @@ void MainWindow::newImageDialog() {
     const bool tape = t.type == NewDisc::Uef;
     const QString path = askNewFile(dlg.title(), t.suffix, tape);
     if (path.isEmpty()) return;
-    const bool openHere = m_doc.isOpen() &&
-                          QFileInfo(m_doc.path()).absoluteFilePath() == QFileInfo(path).absoluteFilePath();
+    const bool openHere = m_doc.isOpen() && dw::sameFile(m_doc.path(), path);
     if (openHere || openElsewhere(path)) {
         QMessageBox::warning(this, "New disc image", "That file is open in another window. Close it first, or choose another name.");
         return;
