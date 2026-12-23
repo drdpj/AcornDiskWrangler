@@ -21,6 +21,7 @@
 #include <QFileInfo>
 #include <QDir>
 #include <QUuid>
+#include <diskwrangler/device/hostfile.h>
 #include <diskwrangler/device/sideorder.h>
 
 #include <diskwrangler/fs/dfs/dfsvolume.h>
@@ -809,7 +810,7 @@ bool OpenedDisc::writeCopy(const QString &out, dw::device::Kind to, const QStrin
     }
     const QString tmp = tempBeside(out);
     QFile f(tmp);
-    if (!f.open(QIODevice::WriteOnly) || f.write(bytes) != bytes.size()) {
+    if (!f.open(QIODevice::WriteOnly) || !dw::writeAll(f, bytes)) {
         *err = QString("cannot write %1: %2").arg(out, f.errorString());
         QFile::remove(tmp);
         fail = CopyFailure::Save;
@@ -817,8 +818,7 @@ bool OpenedDisc::writeCopy(const QString &out, dw::device::Kind to, const QStrin
     }
     f.close();
     if (!verifyCopy(tmp, info.kind, forceSeq, err)) { QFile::remove(tmp); fail = CopyFailure::Save; return false; }
-    if (QFile::exists(out)) QFile::remove(out);
-    if (!QFile::rename(tmp, out)) { QFile::remove(tmp); return no(CopyFailure::Save, "cannot write " + out); }
+    if (!dw::moveOnto(tmp, out)) { QFile::remove(tmp); return no(CopyFailure::Save, "cannot write " + out); }
     return true;
 }
 
