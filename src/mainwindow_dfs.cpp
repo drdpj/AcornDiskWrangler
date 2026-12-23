@@ -20,6 +20,7 @@
 #include "mainwindow_p.h"
 #include <diskwrangler/fs/dfs/dfsvolume.h>
 
+#include <QAction>
 #include <QCheckBox>
 #include <QDialogButtonBox>
 #include <QFormLayout>

@@ -21,6 +21,7 @@
 #include "dragout.h"
 #include <diskwrangler/fs/dfs/dfsvolume.h>
 
+#include <QAction>
 #include <QMessageBox>
 #include <QStatusBar>
 #include <QPair>
