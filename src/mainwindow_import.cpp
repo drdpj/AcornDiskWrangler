@@ -15,7 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-// mainwindow_dfs.cpp - DFS panes, tab management, window registry and copying between discs.
+// mainwindow_import.cpp - everything brought onto a disc or a tape: host files, and files of other discs.
 #include "mainwindow.h"
 #include "mainwindow_p.h"
 #include "dragout.h"

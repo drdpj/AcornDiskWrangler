@@ -32,6 +32,7 @@ if(APPLE)                      # the .app's icon (Finder, Dock before it starts)
 endif()
 add_executable(acorndiskwrangler MACOSX_BUNDLE ${ACORNDISKWRANGLER_RC} ${ACORNDISKWRANGLER_ICNS} src/main.cpp
     src/licences.qrc src/mainwindow.cpp src/mainwindow_dos.cpp src/mainwindow_dfs.cpp src/mainwindow_import.cpp
+    src/mainwindow_copy.cpp
     src/diskformat.cpp
     src/viewer.cpp src/viewtext.cpp src/adfs.cpp src/arcfs.cpp src/arcfs_dir.cpp src/arcfs_map.cpp
     src/arcfs_write.cpp src/arcvolume.cpp
