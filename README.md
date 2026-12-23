@@ -98,8 +98,8 @@ it at an existing Master 512 disc image or a DOSBOOT file.
 * **Discs that belong to CP/M Disk Wrangler.** If you open a disc the other program owns and it can't be found,
   the message has a **Locate...** button: pick the program once and it is remembered for next time.
 * **Extract files** by dragging them out, by copying and pasting them into another program, or with Extract
-  (Ctrl+E). A tool that supports retro-files receives their addresses and attributes too. `.inf` sidecars are
-  written if Tools > *Write .inf sidecar files when extracting* is on; with Tools > *Write RISC OS HostFS names when
+  (Ctrl+E), which asks before it overwrites a file. A tool that supports retro-files receives their addresses and
+  attributes too. `.inf` sidecars are written if Tools > *Write .inf sidecar files when extracting* is on; with Tools > *Write RISC OS HostFS names when
   extracting* on instead, the files are named as HostFS names them, with no `.inf`.
 * **View** (double-click or F3) shows text, hex, or a listing of a BBC BASIC program; the text can be copied or
   saved.

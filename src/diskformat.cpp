@@ -188,8 +188,8 @@ static Candidate asArchimedes(const ProbeContext &ctx, const Arc::Found &found) 
 }
 
 // Old-map ADFS (S/M/L floppies, hard discs and the Acorn 640K hybrid): Certain when the root directory is where ADFS
-// keeps it (even if the free space map is damaged: it then opens read-only). ADFS D/E (new map) is recognised, Likely,
-// and not supported.
+// keeps it (even if the free space map is damaged: it then opens read-only). The Archimedes' D, E and F
+// are Certain too; E+, F+ and hard discs of those formats are recognised and not supported.
 class AdfsProbe : public dw::fs::Probe {
 public:
     QString id() const override { return "adfs"; }

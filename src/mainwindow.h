@@ -253,7 +253,7 @@ private:
         QString name;
         QTreeWidgetItem *item;
     };
-    // DFS panes and copying between discs (implemented in mainwindow_dfs.cpp)
+    // DFS panes (mainwindow_dfs.cpp) and copying between discs (mainwindow_copy.cpp)
     QVector<FSel> dfsSelected() const;                  // from both sides
     bool dfsEditable(int side) const;
     void dfsImportPaths(int side, const QStringList &paths);
@@ -280,7 +280,7 @@ private:
     void moveTapeRows(const QStringList &names, const QString &before);
     bool tapeRowsFromHere(const QByteArray &payload) const;     // a drag payload of this window's tape rows
     bool tapeProperties(const QVector<Item> &items, PropertiesEdit *edit);
-    // importing (mainwindow_dfs.cpp): every import ends in importAll, the kit's importItems with this program's hooks
+    // importing (mainwindow_import.cpp): every import ends in importAll, the kit's importItems with this program's hooks
     struct ImportRun {
         int pane = PaneAdfs;
         bool internal = false;          // the items were copied in this program (a drop from one of its windows, its clipboard)
