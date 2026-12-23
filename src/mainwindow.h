@@ -121,6 +121,11 @@ public:
     void refresh() override;
     void openDialog() override;
     void saveAsDialog() override;
+    bool openElsewhere(const QString &path) const;
+    void saveTapeAsDialog();
+    QString askCopyFile(dw::device::Kind *kind);
+    void openCopy(const QString &path);
+    QString askNewFile(const QString &title, const QString &suffix, bool tape);
     void revert() override;
     void addFilesDialog() override;
     void addFolderDialog() override;
@@ -164,6 +169,12 @@ protected:
     void droppedOnDisc(dw::ui::VolumePane *pane, QTreeWidgetItem *target, const QStringList &paths) override;
     QVector<Item> deleteItems() const override;
     bool confirmDelete(const QVector<Item> &items) override;
+    QString deleteTapeQuestion(const QVector<Item> &items) const;
+    QString deleteDfsQuestion(const QVector<Item> &items) const;
+    QString deleteArcQuestion(const QVector<Item> &items) const;
+    QString deleteTreeQuestion(const QVector<Item> &items, bool dos) const;
+    bool itemsToExtract(QVector<Item> *items, QString *err);
+    QVector<dw::TransferItem> readToExtract(const QVector<Item> &items, QStringList *errors) const;
     bool deleteEachOnItsOwn() const override { return true; }
     QString deleteItemError(const Item &item, const QString &err) const override;
     QVector<Item> propertiesItems() const override;
@@ -232,6 +243,7 @@ private:
     void dosImportPaths(const QStringList &paths, quint32 dirCluster);
     bool dosProperties(const QVector<Item> &items, PropertiesEdit *edit);
     bool adfsProperties(const QVector<Item> &items, PropertiesEdit *edit);
+    bool adfsEntries(const QVector<Item> &items, QVector<Adfs::Entry> *ents, QString *err) const;
     bool arcProperties(const QVector<Item> &items, PropertiesEdit *edit);     // ADFS D, E, F
     void dosCount(quint32 dirCluster, int &files, int &dirs, int &readOnly, int depth) const;
 

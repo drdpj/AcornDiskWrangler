@@ -30,6 +30,8 @@
 #include <QMessageBox>
 #include <QRegularExpression>
 #include <QRegularExpressionValidator>
+#include <algorithm>
+#include <memory>
 
 using namespace Adfs;
 
@@ -153,82 +155,160 @@ bool MainWindow::propertiesEditor(const QVector<Item> &items, PropertiesEdit *ed
     return pane == PaneDos ? dosProperties(items, edit) : adfsProperties(items, edit);
 }
 
-bool MainWindow::adfsProperties(const QVector<Item> &items, PropertiesEdit *edit) {
-    QVector<Entry> ents;
-    QString err;
+// A tick box for an attribute that `on` of `of` items have: half ticked where they differ.
+static QCheckBox *attrBox(const QString &label, int on, int of) {
+    auto *box = new QCheckBox(label);
+    if (on == 0) box->setCheckState(Qt::Unchecked);
+    else if (on == of) box->setCheckState(Qt::Checked);
+    else { box->setTristate(true); box->setCheckState(Qt::PartiallyChecked); }
+    return box;
+}
+
+// What a box says of an item that has the attribute or not: a box left half ticked keeps the item's own.
+static bool boxSays(const QCheckBox *box, bool has) {
+    return box->checkState() == Qt::PartiallyChecked ? has : box->checkState() == Qt::Checked;
+}
+
+static QLineEdit *hexEdit(const QString &text, int digits, QWidget *parent) {
+    auto *ed = new QLineEdit(text);
+    const QRegularExpression hex(QString("[0-9A-Fa-f]{1,%1}").arg(digits));
+    ed->setValidator(new QRegularExpressionValidator(hex, parent));
+    return ed;
+}
+
+// OK and Cancel at the foot of a Properties form, and the dialog run.
+static bool runForm(QDialog *dlg, QFormLayout *form) {
+    auto *bb = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+    form->addRow(bb);
+    QObject::connect(bb, &QDialogButtonBox::accepted, dlg, &QDialog::accept);
+    QObject::connect(bb, &QDialogButtonBox::rejected, dlg, &QDialog::reject);
+    return dlg->exec() == QDialog::Accepted;
+}
+
+// The entries of these rows, read from their directories.
+bool MainWindow::adfsEntries(const QVector<Item> &items, QVector<Entry> *ents, QString *err) const {
     for (const Item &i : items) {
         const QTreeWidgetItem *row = m_tree->findRow(i.mount, i.path);
         const quint32 parent = row ? row->data(0, RoleParent).toUInt() : 0;
         const QString name = row ? row->data(0, RoleName).toString() : i.path.name();
         Dir d;
-        if (!m_img.readDir(parent, &d, &err) || d.indexOf(name) < 0) {
-            QMessageBox::warning(this, "Properties", err.isEmpty() ? "Entry not found" : err);
-            return false;
-        }
-        ents.append(d.entries[d.indexOf(name)]);
+        const bool read = m_img.readDir(parent, &d, err);
+        const int k = read ? d.indexOf(name) : -1;
+        if (k < 0) return false;
+        ents->append(d.entries[k]);
     }
-    bool single = ents.size() == 1;
-    bool allDirs = true;
-    for (const Entry &e : ents) allDirs = allDirs && e.isDir();
+    return true;
+}
 
+bool MainWindow::adfsProperties(const QVector<Item> &items, PropertiesEdit *edit) {
+    QVector<Entry> ents;
+    QString err;
+    if (!adfsEntries(items, &ents, &err)) {
+        QMessageBox::warning(this, "Properties", err.isEmpty() ? "Entry not found" : err);
+        return false;
+    }
+    const bool single = ents.size() == 1;
+    const bool allDirs = std::all_of(ents.cbegin(), ents.cend(), [](const Entry &e) { return e.isDir(); });
     QDialog dlg(this);
     dlg.setWindowTitle(single ? "Properties - " + ents[0].name() : QString("Properties - %1 items").arg(ents.size()));
-    QFormLayout *form = new QFormLayout(&dlg);
+    auto *form = new QFormLayout(&dlg);
     QLineEdit *nameEd = nullptr, *loadEd = nullptr, *execEd = nullptr;
     if (single) {
         nameEd = new QLineEdit(ents[0].name());
         nameEd->setMaxLength(MaxNameLen);
         form->addRow("Name:", nameEd);
     }
-    auto mkBox = [&](const QString &label, int idx) {
-        auto *cb = new QCheckBox(label);
-        int on = 0;
-        for (const Entry &e : std::as_const(ents)) on += e.flag(idx) ? 1 : 0;
-        if (on == 0) cb->setCheckState(Qt::Unchecked);
-        else if (on == ents.size()) cb->setCheckState(Qt::Checked);
-        else { cb->setTristate(true); cb->setCheckState(Qt::PartiallyChecked); }
-        return cb;
-    };
-    QCheckBox *cbR = mkBox("R  - readable", Entry::R);
-    QCheckBox *cbW = mkBox("W  - writable", Entry::W);
-    QCheckBox *cbL = mkBox("L  - locked (cannot be deleted/overwritten)", Entry::L);
-    QCheckBox *cbE = mkBox("E  - execute only", Entry::E);
-    cbE->setEnabled(!allDirs);
-    form->addRow("Attributes:", cbR);
-    form->addRow("", cbW);
-    form->addRow("", cbL);
-    form->addRow("", cbE);
+    struct Attr { int flag; const char *key, *label; };
+    const Attr attrs[] = {{Entry::R, "read", "R  - readable"}, {Entry::W, "write", "W  - writable"},
+                          {Entry::L, "locked", "L  - locked (cannot be deleted/overwritten)"},
+                          {Entry::E, "execute", "E  - execute only"}};
+    QVector<QCheckBox *> boxes;
+    for (const Attr &a : attrs) {
+        const auto on = std::count_if(ents.cbegin(), ents.cend(), [&](const Entry &e) { return e.flag(a.flag); });
+        boxes << attrBox(a.label, int(on), ents.size());
+        form->addRow(boxes.size() == 1 ? "Attributes:" : "", boxes.last());
+    }
+    boxes.last()->setEnabled(!allDirs);
     if (single && !ents[0].isDir()) {
-        QRegularExpressionValidator *v = new QRegularExpressionValidator(QRegularExpression("[0-9A-Fa-f]{1,8}"), &dlg);
-        loadEd = new QLineEdit(hex8(ents[0].load)); loadEd->setValidator(v);
-        execEd = new QLineEdit(hex8(ents[0].exec)); execEd->setValidator(v);
+        loadEd = hexEdit(hex8(ents[0].load), 8, &dlg);
+        execEd = hexEdit(hex8(ents[0].exec), 8, &dlg);
         form->addRow("Load address (hex):", loadEd);
         form->addRow("Exec address (hex):", execEd);
         form->addRow("Length:", new QLabel(QString("%1 bytes (&%2)").arg(ents[0].length).arg(ents[0].length, 0, 16)));
     }
     if (single) form->addRow("Start sector:", new QLabel(QString::number(ents[0].sin)));
-    auto *bb = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
-    form->addRow(bb);
-    connect(bb, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
-    connect(bb, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
-    if (dlg.exec() != QDialog::Accepted) return false;
+    if (!runForm(&dlg, form)) return false;
 
     for (int i = 0; i < ents.size(); ++i) {
         const Entry &e = ents[i];
         PropertyChange c;
         c.item = items[i];
-        // every attribute is given (a box left partly ticked keeps the entry's own), so the entry is written as it always was
-        auto flag = [&](QCheckBox *cb, int idx) { return cb->checkState() == Qt::PartiallyChecked ? e.flag(idx) : cb->checkState() == Qt::Checked; };
-        c.attrs["read"] = flag(cbR, Entry::R);
-        c.attrs["write"] = flag(cbW, Entry::W);
-        c.attrs["locked"] = flag(cbL, Entry::L);
-        c.attrs["execute"] = e.isDir() ? e.flag(Entry::E) : flag(cbE, Entry::E);
+        // every attribute is given, so the entry is written as it always was; a directory keeps its E
+        for (int k = 0; k < boxes.size(); ++k) {
+            const Attr &a = attrs[k];
+            c.attrs[a.key] = a.flag == Entry::E && e.isDir() ? e.flag(a.flag) : boxSays(boxes[k], e.flag(a.flag));
+        }
         if (loadEd) c.attrs["load"] = loadEd->text().toUInt(nullptr, 16);
         if (execEd) c.attrs["exec"] = execEd->text().toUInt(nullptr, 16);
-        if (nameEd && nameEd->text().trimmed() != e.name()) c.to = items[i].path.parent().child(nameEd->text().trimmed());
+        if (nameEd && nameEd->text().trimmed() != e.name())
+            c.to = items[i].path.parent().child(nameEd->text().trimmed());
         edit->changes << c;
     }
     return true;
+}
+
+namespace {
+// An Archimedes file's load and exec addresses, and for a typed file its type and date as well: the fields of
+// Properties for one file.
+class ArcFileFields {
+public:
+    ArcFileFields(const dw::fs::Entry &e, QDialog *dlg, QFormLayout *form);
+    void changes(dw::fs::AttrValues *out) const;           // only what the user changed
+
+private:
+    struct Hex { const char *key; quint32 was; QLineEdit *edit; };
+    void addHex(const char *key, const QString &label, quint32 value, int digits, QDialog *dlg, QFormLayout *form);
+
+    QVector<Hex> m_hex;
+    QDateTime m_date;
+    QDateTimeEdit *m_dateEdit = nullptr;
+};
+} // namespace
+
+void ArcFileFields::addHex(const char *key, const QString &label, quint32 value, int digits, QDialog *dlg,
+                           QFormLayout *form) {
+    auto *ed = hexEdit(QString("%1").arg(value, digits, 16, QChar('0')).toUpper(), digits, dlg);
+    form->addRow(label, ed);
+    m_hex << Hex{key, value, ed};
+}
+
+ArcFileFields::ArcFileFields(const dw::fs::Entry &e, QDialog *dlg, QFormLayout *form) {
+    addHex("load", "Load address (hex):", e.attrs.value("load").toUInt(), 8, dlg, form);
+    addHex("exec", "Exec address (hex):", e.attrs.value("exec").toUInt(), 8, dlg, form);
+    if (e.attrs.contains("type")) {
+        addHex("type", "File type (hex):", e.attrs.value("type").toUInt(), 3, dlg, form);
+        m_hex.last().edit->setMaxLength(3);
+        m_date = e.attrs.value("date").toDateTime();
+        // shown to the second: unchanged means unchanged
+        if (m_date.isValid()) m_date = m_date.addMSecs(-m_date.time().msec());
+        m_dateEdit = new QDateTimeEdit(m_date);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
+        m_dateEdit->setTimeZone(QTimeZone(QTimeZone::UTC));
+#else
+        m_dateEdit->setTimeSpec(Qt::UTC);
+#endif
+        m_dateEdit->setDisplayFormat("yyyy-MM-dd hh:mm:ss");
+        form->addRow("Date stamp:", m_dateEdit);
+    }
+    form->addRow("Length:", new QLabel(QString("%1 bytes (&%2)").arg(e.size).arg(e.size, 0, 16)));
+}
+
+void ArcFileFields::changes(dw::fs::AttrValues *out) const {
+    for (const Hex &h : m_hex) {
+        const quint32 now = h.edit->text().toUInt(nullptr, 16);
+        if (now != h.was) (*out)[h.key] = now;
+    }
+    if (m_dateEdit && m_dateEdit->dateTime() != m_date) (*out)["date"] = m_dateEdit->dateTime();
 }
 
 // An Archimedes floppy's entries (ADFS D, E, F): the name (one entry), RISC OS's access (L W R, public w r; a box
@@ -240,78 +320,43 @@ bool MainWindow::arcProperties(const QVector<Item> &items, PropertiesEdit *edit)
     QString err;
     for (const Item &i : items) {
         dw::fs::Entry e;
-        if (!v || !v->stat(i.path, &e, &err)) { QMessageBox::warning(this, "Properties", err.isEmpty() ? "Entry not found" : err); return false; }
+        if (!v || !v->stat(i.path, &e, &err)) {
+            QMessageBox::warning(this, "Properties", err.isEmpty() ? "Entry not found" : err);
+            return false;
+        }
         ents << e;
     }
-    const bool single = ents.size() == 1, file = single && !ents[0].isDir();
+    const bool single = ents.size() == 1;
     QDialog dlg(this);
     dlg.setWindowTitle(single ? "Properties - " + ents[0].name : QString("Properties - %1 items").arg(ents.size()));
-    QFormLayout *form = new QFormLayout(&dlg);
-    QLineEdit *nameEd = nullptr, *loadEd = nullptr, *execEd = nullptr, *typeEd = nullptr;
-    QDateTimeEdit *dateEd = nullptr;
+    auto *form = new QFormLayout(&dlg);
+    QLineEdit *nameEd = nullptr;
     if (single) {
         nameEd = new QLineEdit(ents[0].name);
         nameEd->setMaxLength(Arc::NameLen);
         form->addRow("Name:", nameEd);
     }
-    struct Box { const char *key; QCheckBox *cb; };
-    QVector<Box> boxes;
-    for (const auto &b : {std::make_pair("locked", "L  - locked (cannot be deleted or overwritten)"),
-                          std::make_pair("write", "W  - writable by its owner"), std::make_pair("read", "R  - readable by its owner"),
-                          std::make_pair("pubwrite", "w  - writable by others"), std::make_pair("pubread", "r  - readable by others")}) {
-        auto *cb = new QCheckBox(b.second);
-        int on = 0;
-        for (const dw::fs::Entry &e : std::as_const(ents)) on += e.attrs.value(b.first).toBool() ? 1 : 0;
-        if (on == 0) cb->setCheckState(Qt::Unchecked);
-        else if (on == ents.size()) cb->setCheckState(Qt::Checked);
-        else { cb->setTristate(true); cb->setCheckState(Qt::PartiallyChecked); }
-        form->addRow(boxes.isEmpty() ? "Access:" : "", cb);
-        boxes << Box{b.first, cb};
+    struct Attr { const char *key, *label; };
+    const Attr attrs[] = {{"locked", "L  - locked (cannot be deleted or overwritten)"},
+                          {"write", "W  - writable by its owner"}, {"read", "R  - readable by its owner"},
+                          {"pubwrite", "w  - writable by others"}, {"pubread", "r  - readable by others"}};
+    const auto has = [](const dw::fs::Entry &e, const Attr &a) { return e.attrs.value(a.key).toBool(); };
+    QVector<QCheckBox *> boxes;
+    for (const Attr &a : attrs) {
+        const auto on = std::count_if(ents.cbegin(), ents.cend(), [&](const dw::fs::Entry &e) { return has(e, a); });
+        boxes << attrBox(a.label, int(on), ents.size());
+        form->addRow(boxes.size() == 1 ? "Access:" : "", boxes.last());
     }
-    const QString load0 = file ? hex8(ents[0].attrs.value("load").toUInt()) : QString(),
-                  exec0 = file ? hex8(ents[0].attrs.value("exec").toUInt()) : QString();
-    const bool typed = file && ents[0].attrs.contains("type");
-    const QString type0 = typed ? QString("%1").arg(ents[0].attrs.value("type").toUInt(), 3, 16, QChar('0')).toUpper() : QString();
-    QDateTime date0 = typed ? ents[0].attrs.value("date").toDateTime() : QDateTime();
-    if (date0.isValid()) date0 = date0.addMSecs(-date0.time().msec());   // shown to the second: unchanged means unchanged
-    if (file) {
-        auto *hex = new QRegularExpressionValidator(QRegularExpression("[0-9A-Fa-f]{1,8}"), &dlg);
-        loadEd = new QLineEdit(load0); loadEd->setValidator(hex);
-        execEd = new QLineEdit(exec0); execEd->setValidator(hex);
-        form->addRow("Load address (hex):", loadEd);
-        form->addRow("Exec address (hex):", execEd);
-        if (typed) {
-            typeEd = new QLineEdit(type0);
-            typeEd->setValidator(new QRegularExpressionValidator(QRegularExpression("[0-9A-Fa-f]{1,3}"), &dlg));
-            typeEd->setMaxLength(3);
-            form->addRow("File type (hex):", typeEd);
-            dateEd = new QDateTimeEdit(date0);
-#if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
-            dateEd->setTimeZone(QTimeZone(QTimeZone::UTC));
-#else
-            dateEd->setTimeSpec(Qt::UTC);
-#endif
-            dateEd->setDisplayFormat("yyyy-MM-dd hh:mm:ss");
-            form->addRow("Date stamp:", dateEd);
-        }
-        const qint64 len = ents[0].size;
-        form->addRow("Length:", new QLabel(QString("%1 bytes (&%2)").arg(len).arg(len, 0, 16)));
-    }
-    auto *bb = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
-    form->addRow(bb);
-    connect(bb, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
-    connect(bb, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
-    if (dlg.exec() != QDialog::Accepted) return false;
+    std::unique_ptr<ArcFileFields> file;
+    if (single && !ents[0].isDir()) file.reset(new ArcFileFields(ents[0], &dlg, form));
+    if (!runForm(&dlg, form)) return false;
     for (int i = 0; i < ents.size(); ++i) {
         PropertyChange c;
         c.item = items[i];
-        for (const Box &b : std::as_const(boxes))
-            c.attrs[b.key] = b.cb->checkState() == Qt::PartiallyChecked ? ents[i].attrs.value(b.key).toBool() : b.cb->checkState() == Qt::Checked;
-        if (loadEd && loadEd->text().toUInt(nullptr, 16) != load0.toUInt(nullptr, 16)) c.attrs["load"] = loadEd->text().toUInt(nullptr, 16);
-        if (execEd && execEd->text().toUInt(nullptr, 16) != exec0.toUInt(nullptr, 16)) c.attrs["exec"] = execEd->text().toUInt(nullptr, 16);
-        if (typeEd && typeEd->text().toUInt(nullptr, 16) != type0.toUInt(nullptr, 16)) c.attrs["type"] = typeEd->text().toUInt(nullptr, 16);
-        if (dateEd && dateEd->dateTime() != date0) c.attrs["date"] = dateEd->dateTime();
-        if (nameEd && nameEd->text().trimmed() != ents[i].name) c.to = items[i].path.parent().child(nameEd->text().trimmed());
+        for (int k = 0; k < boxes.size(); ++k) c.attrs[attrs[k].key] = boxSays(boxes[k], has(ents[i], attrs[k]));
+        if (file) file->changes(&c.attrs);
+        if (nameEd && nameEd->text().trimmed() != ents[i].name)
+            c.to = items[i].path.parent().child(nameEd->text().trimmed());
         edit->changes << c;
     }
     return true;

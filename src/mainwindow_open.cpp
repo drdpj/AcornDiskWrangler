@@ -252,6 +252,68 @@ bool MainWindow::convertSideOrder(bool toSequential, bool confirm) {
     updateUi();
     return true;
 }
+// Another window with this file open. For Save as and New disc image, which would write over it.
+bool MainWindow::openElsewhere(const QString &path) const {
+    const QString abs = QFileInfo(path).absoluteFilePath();
+    const auto windows = allWindows();
+    for (const MainWindow *w : windows)
+        if (w != this && w->m_doc.isOpen() && QFileInfo(w->m_doc.path()).absoluteFilePath() == abs) return true;
+    return false;
+}
+
+// A tape: UEF, compressed or not (the filter chosen), with the changes, checked.
+void MainWindow::saveTapeAsDialog() {
+    const QFileInfo fi(m_doc.path());
+    const QString gz = "UEF tape, compressed (*.uef)", plain = "UEF tape, uncompressed (*.uef)";
+    QString filter = m_doc.tape().gzip() ? gz : plain;
+    const QString name = fi.absolutePath() + "/" + fi.completeBaseName() + "-copy." + fi.suffix();
+    const QString p = QFileDialog::getSaveFileName(this, "Save as", name, gz + ";;" + plain, &filter);
+    if (p.isEmpty()) return;
+    if (openElsewhere(p)) { QMessageBox::warning(this, "Save as", "That file is open in another window."); return; }
+    QString err;
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    const bool ok = m_doc.saveTapeAs(p, filter == gz, &err);
+    QApplication::restoreOverrideCursor();
+    if (!ok) { QMessageBox::warning(this, "Save as", "Not saved: " + err); return; }
+    refresh();
+    updateUi();
+}
+
+// The copy's file and kind. Empty: cancelled.
+QString MainWindow::askCopyFile(dw::device::Kind *kind) {
+    using dw::device::Kind;
+    const QFileInfo fi(m_img.path());
+    const Kind own = m_img.containerKind();
+    const QString base = fi.absolutePath() + "/" + fi.completeBaseName(), copy = base + "-copy." + fi.suffix();
+    *kind = own;
+    if (!m_doc.convertible())
+        return QFileDialog::getSaveFileName(this, "Save as", copy,
+                                            QString("Disc image (*.%1);;All files (*)").arg(fi.suffix()));
+    const QString imd = "ImageDisk (*.imd)";
+    const QString edsk = "Extended DSK image (*.dsk)";
+    const QString dsk = "Standard DSK image (*.dsk)";
+    // the image's own suffix first: the dialog gives a name the first suffix of the filter chosen
+    QStringList suffixes = {"*.adf", "*.adl", "*.adm", "*.ads", "*.ssd", "*.dsd", "*.img", "*.ima", "*.dsk", "*.bin"};
+    if (own == Kind::Raw && !fi.suffix().isEmpty()) {
+        suffixes.removeAll("*." + fi.suffix().toLower());
+        suffixes.prepend("*." + fi.suffix());
+    }
+    const QString raw = "Raw image (" + suffixes.join(' ') + ")";
+    QString filter = own == Kind::Raw ? raw : own == Kind::Dsk ? dsk : own == Kind::Edsk ? edsk : imd;
+    const QString start = own == Kind::Td0 ? base + ".imd" : copy;                  // TeleDisk: a writable kind
+    const QString p = QFileDialog::getSaveFileName(this, "Save as",
+                                                   start,
+                                                   QStringList{imd, edsk, dsk, raw}.join(";;"), &filter);
+    *kind = filter == imd ? Kind::Imd : filter == edsk ? Kind::Edsk : filter == dsk ? Kind::Dsk : Kind::Raw;
+    return p;
+}
+
+// Opens the copy in this window, read as this disc was (an Atom disc).
+void MainWindow::openCopy(const QString &path) {
+    if (!m_readAs.isEmpty()) openNextAs(path, m_readAs);
+    openFile(path);
+}
+
 // ---------------------------------------------------------------- save as
 // A floppy can be saved as ImageDisk, standard or extended DSK, or a raw image (deliberate change 8), through the same
 // code as acorndw convert (Adfs::OpenedDisc::writeCopy): the copy is checked, then opened in this window. What the copy
@@ -259,80 +321,34 @@ bool MainWindow::convertSideOrder(bool toSequential, bool confirm) {
 // image's own kind. A copy of the image's own kind is made as it always was; a hard disc (and a disc nothing
 // recognised) is saved only as a copy of its own kind, in the dialog it always had.
 void MainWindow::saveAsDialog() {
-    if (m_doc.isTape()) {                                // UEF, compressed or not (the filter chosen), with the changes, checked
-        QFileInfo fi(m_doc.path());
-        const QString gz = "UEF tape, compressed (*.uef)", plain = "UEF tape, uncompressed (*.uef)";
-        QString filter = m_doc.tape().gzip() ? gz : plain;
-        const QString p = QFileDialog::getSaveFileName(this, "Save as", fi.absolutePath() + "/" + fi.completeBaseName() + "-copy." + fi.suffix(),
-                                                       gz + ";;" + plain, &filter);
-        if (p.isEmpty()) return;
-        const QString abs = QFileInfo(p).absoluteFilePath();
-        const auto windows = allWindows();
-        for (MainWindow *w : windows)
-            if (w != this && w->m_doc.isOpen() && QFileInfo(w->m_doc.path()).absoluteFilePath() == abs) {
-                QMessageBox::warning(this, "Save as", "That file is open in another window."); return; }
-        QString err;
-        QApplication::setOverrideCursor(Qt::WaitCursor);
-        const bool ok = m_doc.saveTapeAs(p, filter == gz, &err);
-        QApplication::restoreOverrideCursor();
-        if (!ok) { QMessageBox::warning(this, "Save as", "Not saved: " + err); return; }
-        refresh(); updateUi();
-        return;
-    }
+    if (m_doc.isTape()) { saveTapeAsDialog(); return; }
     if (!m_img.isOpen()) return;
-    using dw::device::Kind;
-    QFileInfo fi(m_img.path());
-    const Kind own = m_img.containerKind();
-    Kind kind = own;
-    QString p;
-    if (!m_doc.convertible()) {
-        p = QFileDialog::getSaveFileName(this, "Save as", fi.absolutePath() + "/" + fi.completeBaseName() + "-copy." + fi.suffix(),
-                                         QString("Disc image (*.%1);;All files (*)").arg(fi.suffix()));
-    } else {
-        const QString imd = "ImageDisk (*.imd)";
-        const QString edsk = "Extended DSK image (*.dsk)";
-        const QString dsk = "Standard DSK image (*.dsk)";
-        // the image's own suffix first: the dialog gives a name the first suffix of the filter chosen
-        QStringList rawSuffixes = {"*.adf", "*.adl", "*.adm", "*.ads", "*.ssd", "*.dsd", "*.img", "*.ima", "*.dsk", "*.bin"};
-        if (own == Kind::Raw && !fi.suffix().isEmpty()) {
-            rawSuffixes.removeAll("*." + fi.suffix().toLower());
-            rawSuffixes.prepend("*." + fi.suffix());
-        }
-        const QString raw = "Raw image (" + rawSuffixes.join(' ') + ")";
-        QString filter = own == Kind::Raw ? raw : own == Kind::Dsk ? dsk : own == Kind::Edsk ? edsk : imd;
-        const QString name = own == Kind::Td0 ? fi.completeBaseName() + ".imd"                // TeleDisk: a writable kind
-                                              : fi.completeBaseName() + "-copy." + fi.suffix();
-        p = QFileDialog::getSaveFileName(this, "Save as", fi.absolutePath() + "/" + name,
-                                         QStringList{imd, edsk, dsk, raw}.join(";;"), &filter);
-        kind = filter == imd ? Kind::Imd : filter == edsk ? Kind::Edsk : filter == dsk ? Kind::Dsk : Kind::Raw;
-    }
+    dw::device::Kind kind;
+    const QString p = askCopyFile(&kind);
     if (p.isEmpty()) return;
-    QString abs = QFileInfo(p).absoluteFilePath();
-    if (abs == fi.absoluteFilePath()) {
-        if (kind == own) { save(); return; }
-        QMessageBox::warning(this, "Save as", "That is the image's own file. Choose another name for the " + dw::device::kindName(kind) + ".");
+    const bool sameKind = kind == m_img.containerKind();
+    const QString abs = QFileInfo(p).absoluteFilePath();
+    if (abs == QFileInfo(m_img.path()).absoluteFilePath()) {
+        if (sameKind) { save(); return; }
+        QMessageBox::warning(this, "Save as", "That is the image's own file. Choose another name for the " +
+                                                  dw::device::kindName(kind) + ".");
         return;
     }
-    const auto windows = allWindows();
-    for (MainWindow *w : windows)
-        if (w != this && w->m_doc.isOpen() && QFileInfo(w->m_doc.path()).absoluteFilePath() == abs) {
-            QMessageBox::warning(this, "Save as", "That file is open in another window."); return; }
+    if (openElsewhere(p)) { QMessageBox::warning(this, "Save as", "That file is open in another window."); return; }
     QString err;
-    if (kind != own) {                                   // another kind: written with what is staged, checked, then opened
+    if (!sameKind) {                                     // written with what is staged, checked, then opened
         QApplication::setOverrideCursor(Qt::WaitCursor);
         const bool ok = m_doc.writeCopy(p, kind, QString(), true, &err);
         QApplication::restoreOverrideCursor();
         if (!ok) { QMessageBox::warning(this, "Save as", "Not saved: " + err); return; }
         m_doc.revert();                                  // the changes are in the copy, which this window now shows
-        if (!m_readAs.isEmpty()) openNextAs(p, m_readAs);  // read as this disc was (an Atom disc)
-        openFile(p);
+        openCopy(p);
         return;
     }
     if (!m_img.dirty() || !m_img.editable()) {          // nothing to write, or opened read-only: copy, then open the copy
         if (!QFile::exists(p) || QFile::remove(p)) QFile::copy(m_img.path(), p);
         QFile(p).setPermissions(QFile(p).permissions() | QFile::WriteOwner);
-        if (!m_readAs.isEmpty()) openNextAs(p, m_readAs);
-        openFile(p);
+        openCopy(p);
         return;
     }
     if (!m_img.moveToCopy(p, &err)) { QMessageBox::warning(this, "Save as", err); return; }
@@ -343,99 +359,143 @@ void MainWindow::saveAsDialog() {
 
 // ---------------------------------------------------------------- new image
 
-void MainWindow::newImageDialog() {
-    QDialog dlg(this);
-    dlg.setWindowTitle("New disc image");
+namespace {
+// The New disc image dialog: a kind of disc (or a tape), its title, its side order, and for the DOS Plus 640K disc
+// where to take DOSBOOT (Acorn's boot code) from. What doesn't apply to the kind chosen is hidden or greyed out.
+class NewImageDialog : public QDialog {
+public:
+    explicit NewImageDialog(QWidget *parent);
+    int typeIndex() const { return m_type->currentIndex(); }
+    const NewDisc::TypeInfo &type() const { return NewDisc::info(NewDisc::Type(m_type->currentData().toInt())); }
+    QString title() const { return m_title->text(); }
+    bool sequential() const { return type().doubleSided && m_sequential->isChecked(); }
+    QString bootSource() const { return m_boot->text(); }
+
+private:
+    QWidget *makeSides();
+    QWidget *makeBoot(const QString &last);
+    void browse();
+    void follow();
+
+    QComboBox *m_type;
+    QLineEdit *m_title, *m_boot;
+    QLabel *m_titleLabel, *m_bootLabel, *m_note;
+    QRadioButton *m_sequential;
+    QWidget *m_sides, *m_bootBox;
+};
+} // namespace
+
+NewImageDialog::NewImageDialog(QWidget *parent) : QDialog(parent) {
+    const AppSettings st;
+    setWindowTitle("New disc image");
+    m_type = new QComboBox;
+    for (const NewDisc::TypeInfo &t : NewDisc::types()) m_type->addItem(t.name, int(t.type));
+    m_type->setCurrentIndex(qBound(0, st.value("newType", 2).toInt(), m_type->count() - 1));
+    m_title = new QLineEdit;
+    m_titleLabel = new QLabel;
+    m_sides = makeSides();
+    m_note = new QLabel;
+    m_note->setWordWrap(false);         // explicit line breaks: wrapped labels in a form layout get clipped
+    m_bootBox = makeBoot(st.value("dosbootSource").toString());
+    m_bootLabel = new QLabel("Boot code from:");
     auto *form = new QFormLayout;
-    auto *type = new QComboBox;
-    for (const NewDisc::TypeInfo &t : NewDisc::types()) type->addItem(t.name, int(t.type));
-    AppSettings st;
-    type->setCurrentIndex(qBound(0, st.value("newType", 2).toInt(), type->count() - 1));
-    auto *title = new QLineEdit;
-    auto *titleLabel = new QLabel;
-    auto *il = new QRadioButton("Interleaved: each cylinder's side 0 track, then its side 1 track (usual)");
-    auto *seq = new QRadioButton("Sequential: all of side 0, then all of side 1");
-    il->setChecked(true);
-    auto *sideBox = new QWidget;
-    auto *sv = new QVBoxLayout(sideBox);
-    sv->setContentsMargins(0, 0, 0, 0);
-    sv->addWidget(il);
-    sv->addWidget(seq);
-    auto *note = new QLabel;
-    note->setWordWrap(false);         // explicit line breaks: wrapped labels in a form layout get clipped
-    // DOS Plus 640K: where to take DOSBOOT (Acorn's boot code) from
-    auto *bootBox = new QWidget;
-    auto *bh = new QHBoxLayout(bootBox);
-    bh->setContentsMargins(0, 0, 0, 0);
-    auto *boot = new QLineEdit(st.value("dosbootSource").toString());
-    auto *browse = new QPushButton("Browse...");
-    bh->addWidget(boot, 1);
-    bh->addWidget(browse);
-    auto *bootLabel = new QLabel("Boot code from:");
-    connect(browse, &QPushButton::clicked, &dlg, [&] {
-        QString p = QFileDialog::getOpenFileName(&dlg, "DOSBOOT from a DOS Plus 640K disc image, or a DOSBOOT file",
-                                                 boot->text().isEmpty() ? st.value("lastDir").toString() : boot->text(),
-                                                 "DOS Plus 640K disc or DOSBOOT (" + dw::anyCase("*.adl *.adf *.img *.dsk dosboot*") + ");;All files (*)");
-        if (!p.isEmpty()) boot->setText(p);
-    });
-    form->addRow("Format:", type);
-    form->addRow(titleLabel, title);
-    form->addRow("Side order:", sideBox);
-    form->addRow(bootLabel, bootBox);
-    form->addRow(note);
-    auto upd = [&] {
-        const NewDisc::TypeInfo &t = NewDisc::info(NewDisc::Type(type->currentData().toInt()));
-        titleLabel->setText(QString(t.titleWhat) + ":");
-        title->setMaxLength(t.titleMax);
-        const bool tape = t.type == NewDisc::Uef;           // a tape has no title and no sides
-        titleLabel->setVisible(!tape);
-        title->setVisible(!tape);
-        sideBox->setEnabled(t.doubleSided);
-        bool hyb = t.type == NewDisc::Acorn640;
-        bootLabel->setVisible(hyb);
-        bootBox->setVisible(hyb);
-        note->setText(hyb ? "Set up like Acorn's DOS Plus 640K discs, with no DOS files.\n"
-                            "DOSBOOT is Acorn's boot code, so it is copied from a disc you have:\n"
-                            "a DOS Plus 640K image (its boot track is copied exactly) or a DOSBOOT file."
-                      : tape ? "An empty cassette tape. Files added to it are saved as the BBC Micro saves them,\n"
-                               "one after another; their order on the tape can be changed by dragging."
-                             : QString());
-        note->setVisible(!note->text().isEmpty());
-    };
-    connect(type, QOverload<int>::of(&QComboBox::currentIndexChanged), &dlg, upd);
-    upd();
+    form->addRow("Format:", m_type);
+    form->addRow(m_titleLabel, m_title);
+    form->addRow("Side order:", m_sides);
+    form->addRow(m_bootLabel, m_bootBox);
+    form->addRow(m_note);
+    connect(m_type, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this] { follow(); });
+    follow();
     auto *bb = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
-    connect(bb, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
-    connect(bb, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
-    auto *top = new QVBoxLayout(&dlg);
+    connect(bb, &QDialogButtonBox::accepted, this, &QDialog::accept);
+    connect(bb, &QDialogButtonBox::rejected, this, &QDialog::reject);
+    auto *top = new QVBoxLayout(this);
     top->setSizeConstraint(QLayout::SetFixedSize);     // grow and shrink with the (wrapped) note
     top->addLayout(form);
     top->addWidget(bb);
-    if (dlg.exec() != QDialog::Accepted) return;
-    st.setValue("newType", type->currentIndex());
-    if (!boot->text().isEmpty()) st.setValue("dosbootSource", boot->text());
+}
 
-    const NewDisc::TypeInfo &t = NewDisc::info(NewDisc::Type(type->currentData().toInt()));
-    QString ext = t.suffix;
-    // suggest a file name from the title: "Games Disc" -> "Games Disc.adl"
+QWidget *NewImageDialog::makeSides() {
+    auto *interleaved = new QRadioButton("Interleaved: each cylinder's side 0 track, then its side 1 track (usual)");
+    m_sequential = new QRadioButton("Sequential: all of side 0, then all of side 1");
+    interleaved->setChecked(true);
+    auto *box = new QWidget;
+    auto *v = new QVBoxLayout(box);
+    v->setContentsMargins(0, 0, 0, 0);
+    v->addWidget(interleaved);
+    v->addWidget(m_sequential);
+    return box;
+}
+
+QWidget *NewImageDialog::makeBoot(const QString &last) {
+    auto *box = new QWidget;
+    auto *h = new QHBoxLayout(box);
+    h->setContentsMargins(0, 0, 0, 0);
+    m_boot = new QLineEdit(last);
+    auto *button = new QPushButton("Browse...");
+    h->addWidget(m_boot, 1);
+    h->addWidget(button);
+    connect(button, &QPushButton::clicked, this, [this] { browse(); });
+    return box;
+}
+
+void NewImageDialog::browse() {
+    const QString from = m_boot->text().isEmpty() ? AppSettings().value("lastDir").toString() : m_boot->text();
+    const QString filter = "DOS Plus 640K disc or DOSBOOT (" + dw::anyCase("*.adl *.adf *.img *.dsk dosboot*") +
+                           ");;All files (*)";
+    const QString p = QFileDialog::getOpenFileName(this, "DOSBOOT from a DOS Plus 640K disc image, or a DOSBOOT file",
+                                                   from, filter);
+    if (!p.isEmpty()) m_boot->setText(p);
+}
+
+void NewImageDialog::follow() {
+    const NewDisc::TypeInfo &t = type();
+    const bool tape = t.type == NewDisc::Uef, hybrid = t.type == NewDisc::Acorn640;
+    m_titleLabel->setText(QString(t.titleWhat) + ":");
+    m_title->setMaxLength(t.titleMax);
+    m_titleLabel->setVisible(!tape);                    // a tape has no title and no sides
+    m_title->setVisible(!tape);
+    m_sides->setEnabled(t.doubleSided);
+    m_bootLabel->setVisible(hybrid);
+    m_bootBox->setVisible(hybrid);
+    m_note->setText(hybrid ? "Set up like Acorn's DOS Plus 640K discs, with no DOS files.\n"
+                             "DOSBOOT is Acorn's boot code, so it is copied from a disc you have:\n"
+                             "a DOS Plus 640K image (its boot track is copied exactly) or a DOSBOOT file."
+                    : tape ? "An empty cassette tape. Files added to it are saved as the BBC Micro saves them,\n"
+                             "one after another; their order on the tape can be changed by dragging."
+                           : QString());
+    m_note->setVisible(!m_note->text().isEmpty());
+}
+
+// The new image's file; its name is suggested from the title: "Games Disc" -> "Games Disc.adl". Empty: cancelled.
+QString MainWindow::askNewFile(const QString &title, const QString &suffix, bool tape) {
+    const QString name = tape || title.trimmed().isEmpty() ? QString("untitled") : dw::hostSafeName(title.trimmed());
+    const QString path = QFileDialog::getSaveFileName(
+        this, tape ? "Create tape image" : "Create disc image",
+        AppSettings().value("lastDir").toString() + "/" + name + "." + suffix,
+        QString("%1 (*.%2);;All files (*)").arg(tape ? "Tape image" : "Disc image", suffix));
+    return path.isEmpty() ? path : withExtension("New disc image", path, suffix);
+}
+
+void MainWindow::newImageDialog() {
+    NewImageDialog dlg(this);
+    if (dlg.exec() != QDialog::Accepted) return;
+    AppSettings st;
+    st.setValue("newType", dlg.typeIndex());
+    if (!dlg.bootSource().isEmpty()) st.setValue("dosbootSource", dlg.bootSource());
+
+    const NewDisc::TypeInfo &t = dlg.type();
     const bool tape = t.type == NewDisc::Uef;
-    QString base = tape || title->text().trimmed().isEmpty() ? QString("untitled") : dw::hostSafeName(title->text().trimmed());
-    QString path = QFileDialog::getSaveFileName(this, tape ? "Create tape image" : "Create disc image",
-                                                st.value("lastDir").toString() + "/" + base + "." + ext,
-                                                QString("%1 (*.%2);;All files (*)").arg(tape ? "Tape image" : "Disc image", ext));
+    const QString path = askNewFile(dlg.title(), t.suffix, tape);
     if (path.isEmpty()) return;
-    path = withExtension("New disc image", path, ext);
-    if (path.isEmpty()) return;
-    QString abs = QFileInfo(path).absoluteFilePath();
-    const auto windows = allWindows();
-    for (MainWindow *w : windows)
-        if (w->m_doc.isOpen() && QFileInfo(w->m_doc.path()).absoluteFilePath() == abs) {
-            QMessageBox::warning(this, "New disc image", "That file is open in another window. Close it first, or choose another name.");
-            return;
-        }
-    bool sequential = t.doubleSided && seq->isChecked();
+    const bool openHere = m_doc.isOpen() &&
+                          QFileInfo(m_doc.path()).absoluteFilePath() == QFileInfo(path).absoluteFilePath();
+    if (openHere || openElsewhere(path)) {
+        QMessageBox::warning(this, "New disc image", "That file is open in another window. Close it first, or choose another name.");
+        return;
+    }
     QString err;
-    if (!NewDisc::create(path, t.type, tape ? QString() : title->text(), sequential, &err, boot->text())) {
+    if (!NewDisc::create(path, t.type, tape ? QString() : dlg.title(), dlg.sequential(), &err, dlg.bootSource())) {
         QMessageBox::critical(this, "New disc image", "Could not create the image:\n" + err);
         return;
     }

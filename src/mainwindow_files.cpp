@@ -293,75 +293,96 @@ QVector<dw::ui::DiscWindow::Item> MainWindow::deleteItems() const {
     return v;
 }
 
-bool MainWindow::confirmDelete(const QVector<Item> &items) {
-    QString msg;
-    if (tapeActive()) {
-        int prot = 0;
-        for (const Item &i : items) {
-            dw::fs::Entry e;
-            QString err;
-            if (m_doc.cfs()->stat(i.path, &e, &err) && e.attrs.value("protected").toBool()) ++prot;
-        }
-        msg = QString("Delete %1 file(s) from the tape?").arg(items.size());
-        if (prot) msg += QString("\n\n%1 of these are protected.").arg(prot);
-    } else if (dfsSide() >= 0) {
-        int locked = 0;
-        QSet<int> sides;
-        for (const Item &i : items) {
-            const int side = paneOf(i.mount) == PaneDfs1 ? 1 : 0;
-            sides << side;
-            QChar d;
-            QString n;
-            dw::dfs::splitName(i.path.name(), &d, &n);
-            int x = m_doc.dfs(side).indexOf(d, n);
-            if (x >= 0 && m_doc.dfs(side).files()[x].locked) ++locked;
-        }
-        const int first = items.isEmpty() || paneOf(items[0].mount) != PaneDfs1 ? 0 : 1;
-        QString from = sides.size() > 1 ? QString("both sides") : m_doc.dfsDriveName(first);
-        msg = QString("Delete %1 file(s) from %2?").arg(items.size()).arg(from);
-        if (locked) msg += QString("\n\n%1 of these are LOCKED.").arg(locked);
-    } else if (arcActive()) {                    // ADFS D, E, F: counted through the volume
-        int files = 0, dirs = 0, locked = 0;
-        const dw::fs::Volume *v = m_doc.disc().volume(m_doc.arcMount());
-        std::function<void(const dw::fs::Path &, const dw::fs::Entry &, int)> count = [&](const dw::fs::Path &p, const dw::fs::Entry &e, int depth) {
-            if (e.attrs.value("locked").toBool()) ++locked;
-            if (!e.isDir()) { ++files; return; }
-            ++dirs;
-            QVector<dw::fs::Entry> kids;
-            QString err;
-            if (depth < 64 && v && v->list(p, &kids, &err))
-                for (const dw::fs::Entry &k : std::as_const(kids)) count(p.child(k.name), k, depth + 1);
-        };
-        for (const Item &i : items) {
-            dw::fs::Entry e;
-            QString err;
-            if (v && v->stat(i.path, &e, &err)) count(i.path, e, 0);
-        }
-        msg = QString("Delete %1 file(s) and %2 director%3?").arg(files).arg(dirs).arg(dirs == 1 ? "y" : "ies");
-        if (locked) msg += QString("\n\n%1 of these are LOCKED.").arg(locked);
-    } else {
-        const bool dos = dosActive();
-        DropTree *t = dos ? m_dosTree : m_tree;
-        int files = 0, dirs = 0, flagged = 0;
-        for (const Item &i : items) {
-            QTreeWidgetItem *it = t->findRow(i.mount, i.path);
-            if (!it) continue;
-            const bool isDir = it->data(0, RoleIsDir).toBool();
-            const quint32 at = it->data(0, RoleSector).toUInt();
-            if (isDir) {
-                ++dirs;
-                if (dos) dosCount(at, files, dirs, flagged, 0); else countTree(at, files, dirs, flagged, 0);
-            } else {
-                ++files;
-            }
-            if (it->text(1).contains(dos ? 'R' : 'L')) ++flagged;
-        }
-        msg = QString(dos ? "Delete %1 file(s) and %2 director%3 from the DOS partition?" : "Delete %1 file(s) and %2 director%3?")
-                  .arg(files).arg(dirs).arg(dirs == 1 ? "y" : "ies");
-        if (flagged) msg += QString(dos ? "\n\n%1 of these are marked read-only." : "\n\n%1 of these are LOCKED.").arg(flagged);
+// ----- the question before Delete, for each kind of pane
+
+QString MainWindow::deleteTapeQuestion(const QVector<Item> &items) const {
+    int prot = 0;
+    for (const Item &i : items) {
+        dw::fs::Entry e;
+        QString err;
+        if (m_doc.cfs()->stat(i.path, &e, &err) && e.attrs.value("protected").toBool()) ++prot;
     }
+    QString msg = QString("Delete %1 file(s) from the tape?").arg(items.size());
+    if (prot) msg += QString("\n\n%1 of these are protected.").arg(prot);
+    return msg;
+}
+
+QString MainWindow::deleteDfsQuestion(const QVector<Item> &items) const {
+    int locked = 0;
+    QSet<int> sides;
+    for (const Item &i : items) {
+        const int side = paneOf(i.mount) == PaneDfs1 ? 1 : 0;
+        sides << side;
+        QChar d;
+        QString n;
+        dw::dfs::splitName(i.path.name(), &d, &n);
+        const int x = m_doc.dfs(side).indexOf(d, n);
+        if (x >= 0 && m_doc.dfs(side).files()[x].locked) ++locked;
+    }
+    const int first = items.isEmpty() || paneOf(items[0].mount) != PaneDfs1 ? 0 : 1;
+    const QString from = sides.size() > 1 ? QString("both sides") : m_doc.dfsDriveName(first);
+    QString msg = QString("Delete %1 file(s) from %2?").arg(items.size()).arg(from);
+    if (locked) msg += QString("\n\n%1 of these are LOCKED.").arg(locked);
+    return msg;
+}
+
+// ADFS D, E, F: counted through the volume.
+QString MainWindow::deleteArcQuestion(const QVector<Item> &items) const {
+    int files = 0, dirs = 0, locked = 0;
+    const dw::fs::Volume *v = m_doc.disc().volume(m_doc.arcMount());
+    using Counter = std::function<void(const dw::fs::Path &, const dw::fs::Entry &, int)>;
+    const Counter count = [&](const dw::fs::Path &p, const dw::fs::Entry &e, int depth) {
+        if (e.attrs.value("locked").toBool()) ++locked;
+        if (!e.isDir()) { ++files; return; }
+        ++dirs;
+        QVector<dw::fs::Entry> kids;
+        QString err;
+        if (depth < 64 && v && v->list(p, &kids, &err))
+            for (const dw::fs::Entry &k : std::as_const(kids)) count(p.child(k.name), k, depth + 1);
+    };
+    for (const Item &i : items) {
+        dw::fs::Entry e;
+        QString err;
+        if (v && v->stat(i.path, &e, &err)) count(i.path, e, 0);
+    }
+    QString msg = QString("Delete %1 file(s) and %2 director%3?").arg(files).arg(dirs).arg(dirs == 1 ? "y" : "ies");
+    if (locked) msg += QString("\n\n%1 of these are LOCKED.").arg(locked);
+    return msg;
+}
+
+// ADFS and DOS: counted from the rows and the directories they stand for.
+QString MainWindow::deleteTreeQuestion(const QVector<Item> &items, bool dos) const {
+    const DropTree *t = dos ? m_dosTree : m_tree;
+    int files = 0, dirs = 0, flagged = 0;
+    for (const Item &i : items) {
+        const QTreeWidgetItem *it = t->findRow(i.mount, i.path);
+        if (!it) continue;
+        if (it->data(0, RoleIsDir).toBool()) {
+            const quint32 at = it->data(0, RoleSector).toUInt();
+            ++dirs;
+            if (dos) dosCount(at, files, dirs, flagged, 0);
+            else countTree(at, files, dirs, flagged, 0);
+        } else {
+            ++files;
+        }
+        if (it->text(1).contains(dos ? 'R' : 'L')) ++flagged;
+    }
+    QString msg = QString(dos ? "Delete %1 file(s) and %2 director%3 from the DOS partition?"
+                              : "Delete %1 file(s) and %2 director%3?")
+                      .arg(files).arg(dirs).arg(dirs == 1 ? "y" : "ies");
+    if (flagged)
+        msg += QString(dos ? "\n\n%1 of these are marked read-only." : "\n\n%1 of these are LOCKED.").arg(flagged);
+    return msg;
+}
+
+bool MainWindow::confirmDelete(const QVector<Item> &items) {
+    const QString msg = tapeActive()     ? deleteTapeQuestion(items)
+                        : dfsSide() >= 0 ? deleteDfsQuestion(items)
+                        : arcActive()    ? deleteArcQuestion(items)
+                                         : deleteTreeQuestion(items, dosActive());
     if (autoAnswer) return true;
-    return QMessageBox::question(this, "Delete", msg, QMessageBox::Yes | QMessageBox::No, QMessageBox::No) == QMessageBox::Yes;
+    return QMessageBox::question(this, "Delete", msg, QMessageBox::Yes | QMessageBox::No, QMessageBox::No) ==
+           QMessageBox::Yes;
 }
 
 QString MainWindow::deleteItemError(const Item &item, const QString &err) const {
@@ -385,84 +406,95 @@ static void noDates(QVector<dw::TransferItem> *items) {   // Extract has never s
     }
 }
 
-// Extract, on the window kit's pattern for copying out: the items (exportItems: a directory with what is in it) are
-// written by this program's host policy (RetroFiles::AcornPolicy: host-safe names, DFS NAME or D.NAME, a .inf beside
-// every ADFS and DFS file when Write .inf is on). The selection of the pane in use, or with nothing selected, all of
-// it: the root of ADFS or DOS, the side in use of DFS. DFS files from both sides go into a folder per side. A deleted
-// file is extracted when it is all that is selected (the kit's extractOneDeleted).
+// What Extract takes: the selection of the pane in use, or with nothing selected, all of it: the root of ADFS or DOS,
+// the side in use of DFS. False (err): the root can't be listed.
+bool MainWindow::itemsToExtract(QVector<Item> *items, QString *err) {
+    const int ds = dfsSide();
+    if (ds >= 0) {
+        const QVector<FSel> sel = dfsSelected();
+        if (sel.isEmpty())
+            for (const dw::dfs::File &f : m_doc.dfs(ds).files())
+                *items << Item(m_doc.dfsMount(ds), dw::fs::Path({f.fullName()}));
+        for (const FSel &x : sel)
+            if (m_doc.dfs(x.side).indexOf(x.dir, x.name) >= 0)
+                *items << Item(m_doc.dfsMount(x.side), dw::fs::Path({x.item->data(0, RoleName).toString()}));
+        return true;
+    }
+    const bool dos = dosActive(), tape = tapeActive(), arc = arcActive();
+    QList<QTreeWidgetItem *> rows;
+    if (tape || arc) {
+        const auto chosen = (tape ? m_tapeTree : m_arcTree)->selectedItems();
+        for (QTreeWidgetItem *it : chosen) if (!it->data(0, RoleIsRoot).toBool()) rows << it;
+    } else if (dos) {
+        const auto files = dosSelected();
+        for (const DSel &x : files) rows << x.item;
+    } else {
+        const auto objects = selectedObjects();
+        for (const Sel &x : objects) rows << x.item;
+    }
+    if (rows.isEmpty()) {
+        const int mount = tape ? m_doc.tapeMount() : arc ? m_doc.arcMount() : dos ? m_doc.dosMount() : m_doc.adfsMount();
+        QVector<dw::fs::Entry> root;
+        const dw::fs::Volume *v = m_doc.disc().volume(mount);
+        if (!v || !v->list(dw::fs::Path(), &root, err)) return false;
+        for (const dw::fs::Entry &e : std::as_const(root)) *items << Item(mount, dw::fs::Path({e.name}));
+    }
+    for (QTreeWidgetItem *it : std::as_const(rows)) {
+        const dw::ui::PaneRow r = dw::ui::VolumePane::rowOf(it);
+        if (r.valid() && !r.root && !r.isDeleted()) *items << Item(r.mount, r.path);
+    }
+    return true;
+}
+
+// The folder of that name at the top of items, made if it isn't there.
+static dw::TransferItem &folderIn(QVector<dw::TransferItem> *items, const QString &name) {
+    for (dw::TransferItem &t : *items) if (t.isDir && t.name == name) return t;
+    dw::TransferItem d;
+    d.name = name;
+    d.isDir = true;
+    items->append(d);
+    return items->last();
+}
+
+// The items read, a directory with what is in it. DFS files from both sides go into a folder per side ("Drive 0",
+// "Drive 2").
+QVector<dw::TransferItem> MainWindow::readToExtract(const QVector<Item> &items, QStringList *errors) const {
+    QVector<dw::TransferItem> out;
+    bool both = false;
+    for (const Item &i : items) both = both || i.mount != items[0].mount;
+    for (const Item &i : items) {
+        QVector<dw::TransferItem> one;
+        QString err;
+        if (!exportItems({i}, &one, &err)) {
+            *errors << QString("%1: %2").arg(pathShown(i.mount, i.path), err);
+            continue;
+        }
+        noDates(&one);
+        if (both) folderIn(&out, QString("Drive %1").arg(paneOf(i.mount) == PaneDfs1 ? 2 : 0)).kids << one;
+        else out << one;
+    }
+    return out;
+}
+
+// Extract, on the window kit's pattern for copying out: the items (itemsToExtract) are written by this program's host
+// policy (RetroFiles::AcornPolicy: host-safe names, DFS NAME or D.NAME, a .inf beside every ADFS and DFS file when
+// Write .inf is on). A deleted file is extracted when it is all that is selected (the kit's extractOneDeleted).
 void MainWindow::extractSelected() {
     if (!m_doc.isOpen() || extractOneDeleted(false)) return;
-    const int ds = dfsSide();
-    const bool dos = ds < 0 && dosActive();
-    const bool tape = tapeActive();
+    const bool dfs = dfsSide() >= 0;
     AppSettings s;
-    QString dest = QFileDialog::getExistingDirectory(this, ds >= 0 ? atomDisc() ? "Extract Atom files to folder" : "Extract DFS files to folder"
-                                                           : dos ? "Extract DOS files to folder" : "Extract to folder",
-                                                     s.value("extractDir").toString());
+    const QString what = dfs ? (atomDisc() ? " Atom files" : " DFS files") : dosActive() ? " DOS files" : "";
+    const QString title = "Extract" + what + " to folder";
+    const QString dest = QFileDialog::getExistingDirectory(this, title, s.value("extractDir").toString());
     if (dest.isEmpty()) return;
     s.setValue("extractDir", dest);
 
     QVector<Item> items;
     QString err;
-    if (ds >= 0) {
-        const QVector<FSel> sel = dfsSelected();
-        if (sel.isEmpty()) {
-            for (const dw::dfs::File &f : m_doc.dfs(ds).files()) items << Item(m_doc.dfsMount(ds), dw::fs::Path({f.fullName()}));
-        } else {
-            for (const FSel &x : sel)
-                if (m_doc.dfs(x.side).indexOf(x.dir, x.name) >= 0) items << Item(m_doc.dfsMount(x.side), dw::fs::Path({x.item->data(0, RoleName).toString()}));
-        }
-    } else {
-        const bool arc = arcActive();
-        const int mount = tape ? m_doc.tapeMount() : arc ? m_doc.arcMount() : dos ? m_doc.dosMount() : m_doc.adfsMount();
-        QList<QTreeWidgetItem *> rows;
-        if (tape || arc) {
-            const auto chosen = (tape ? m_tapeTree : m_arcTree)->selectedItems();
-            for (QTreeWidgetItem *it : chosen) if (!it->data(0, RoleIsRoot).toBool()) rows << it;
-        } else if (dos) {
-            const auto files = dosSelected();
-            for (const DSel &x : files) rows << x.item;
-        } else {
-            const auto objects = selectedObjects();
-            for (const Sel &x : objects) rows << x.item;
-        }
-        if (rows.isEmpty()) {           // nothing selected: extract the whole disc
-            QVector<dw::fs::Entry> root;
-            const dw::fs::Volume *v = m_doc.disc().volume(mount);
-            if (!v || !v->list(dw::fs::Path(), &root, &err)) { QMessageBox::warning(this, "Extract", err); return; }
-            for (const dw::fs::Entry &e : std::as_const(root)) items << Item(mount, dw::fs::Path({e.name}));
-        } else {
-            for (QTreeWidgetItem *it : std::as_const(rows)) {
-                const dw::ui::PaneRow r = dw::ui::VolumePane::rowOf(it);
-                if (r.valid() && !r.root && !r.isDeleted()) items << Item(r.mount, r.path);
-            }
-        }
-    }
+    if (!itemsToExtract(&items, &err)) { QMessageBox::warning(this, "Extract", err); return; }
     QStringList errors;
-    QVector<dw::TransferItem> out;
     QApplication::setOverrideCursor(Qt::WaitCursor);
-    bool both = false;
-    for (const Item &i : std::as_const(items)) both = both || i.mount != items[0].mount;
-    for (const Item &i : std::as_const(items)) {
-        QVector<dw::TransferItem> one;
-        if (!exportItems({i}, &one, &err)) { errors << QString("%1: %2").arg(pathShown(i.mount, i.path), err); continue; }
-        noDates(&one);
-        if (both) {                     // DFS files from both sides: "Drive 0", "Drive 2"
-            const QString folder = QString("Drive %1").arg(paneOf(i.mount) == PaneDfs1 ? 2 : 0);
-            int at = -1;
-            for (int k = 0; k < out.size(); ++k) if (out[k].isDir && out[k].name == folder) at = k;
-            if (at < 0) {
-                dw::TransferItem d;
-                d.name = folder;
-                d.isDir = true;
-                out << d;
-                at = out.size() - 1;
-            }
-            out[at].kids << one;
-        } else {
-            out << one;
-        }
-    }
+    const QVector<dw::TransferItem> out = readToExtract(items, &errors);
     QApplication::restoreOverrideCursor();
     const std::shared_ptr<dw::xfer::HostPolicy> policy = hostPolicy(out);
     dw::xfer::HostPlan plan(out, dest, *policy);
@@ -471,7 +503,7 @@ void MainWindow::extractSelected() {
     QApplication::setOverrideCursor(Qt::WaitCursor);
     plan.write(nullptr, &json, &errors);
     QApplication::restoreOverrideCursor();
-    if (errors.isEmpty())
-        statusBar()->showMessage(QString(ds >= 0 ? "Extracted %1 file(s) to %2" : "Extracted %1 item(s) to %2").arg(items.size()).arg(dest), 6000);
-    else QMessageBox::warning(this, "Extract", errors.join("\n"));
+    if (!errors.isEmpty()) { QMessageBox::warning(this, "Extract", errors.join("\n")); return; }
+    const QString done = dfs ? "Extracted %1 file(s) to %2" : "Extracted %1 item(s) to %2";
+    statusBar()->showMessage(done.arg(items.size()).arg(dest), 6000);
 }
