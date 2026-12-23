@@ -227,6 +227,13 @@ public:
 
 private:
     bool openContainer(const QString &path, const dw::device::SideOrder &sides, QString *err);
+    struct Checking;                                             // validate()'s steps
+    void checkSize(Checking *c) const;
+    void checkDirectory(Checking *c) const;
+    void checkOverlaps(Checking *c) const;
+    bool mayCommit(QString *err) const;                          // commit()'s steps
+    bool stageInOrder(const dw::device::SideOrder &order, QString *err);
+    bool checkCopy(const QString &path, const dw::device::SideOrder &order, Report *check, QString *err) const;
     void makeLinear();
     QByteArray readOnDisk(quint32 start, quint32 count) const;   // the file as it is now, nothing staged
     QByteArray readSectors(quint32 start, quint32 count) const;

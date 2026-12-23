@@ -803,98 +803,113 @@ bool Image::eraseDirSlack(int *entries, QString *err) {
     return staged(err);
 }
 
-Report Image::validate() const {
+// What validate() works with: the map, every object found (to see that none overlap), and the directories still to
+// read.
+struct Image::Checking {
+    struct Object { quint32 start, len; QString what; bool isFree; };
+    struct Directory { quint32 sector; QString path; int depth; };
     Report r;
-    if (!m_isAdfs) return r;          // DFS / DOS volumes are checked by their own validators
     FsMap map;
-    QStringList e, w;
-    FsMap::parse(readSectors(0, 2), &map, &e, &w);
-    r.errors += e;
-    r.warnings += w;
-
-    quint64 size = fileSize(), want = quint64(map.total) * SectorSize;
-    if (want > size) {
-        if (m_mapSizeMayExceed)
-            r.warnings << QString("the ADFS map claims %1 sectors but the disc holds %2 (normal for an Acorn DOS Plus "
-                                  "hybrid disc: the DOS area is not described by the ADFS map)").arg(map.total).arg(size / SectorSize);
-        else if (m_fullSize >= want)
-            r.warnings << QString("image file is %1 bytes shorter than the disc size in the free space map; "
-                                  "it will be padded with zeros when saved").arg(want - size);
-        else
-            r.errors << QString("free space map says the disc has %1 sectors but the image file only holds %2")
-                            .arg(map.total).arg(size / SectorSize);
-    } else if (want < size) {
-        r.warnings << QString("image file is %1 bytes larger than the disc size in the free space map").arg(size - want);
-    }
-
-    struct Obj { quint32 start; quint32 len; QString what; bool isFree; };
-    QVector<Obj> objs;
-    objs.append({0, 2, "free space map", false});
-    for (int i = 0; i < map.runs.size(); ++i)
-        objs.append({map.runs[i].start, map.runs[i].len, QString("free run %1").arg(i), true});
-
-    struct Item { quint32 sector; QString path; int depth; };
-    QVector<Item> stack;
-    stack.append({RootSector, "$", 0});
+    QVector<Object> objects;
+    QVector<Directory> todo;
     QSet<quint32> seen;
     int dirs = 0, files = 0;
-    while (!stack.isEmpty()) {
-        Item it = stack.takeLast();
-        if (seen.contains(it.sector)) {
-            r.errors << QString("directory %1 is referenced more than once (loop or cross-link)").arg(it.path);
-            continue;
-        }
-        seen.insert(it.sector);
-        if (it.depth > 64) { r.errors << QString("directory nesting too deep at %1").arg(it.path); continue; }
-        if (it.sector < RootSector || quint64(it.sector) + DirSectors > map.total) {
-            r.errors << QString("directory %1 is at an invalid sector (%2)").arg(it.path, QString::number(it.sector));
-            continue;
-        }
-        objs.append({it.sector, DirSectors, "directory " + it.path, false});
-        ++dirs;
-        Dir d;
-        QString perr;
-        if (!Dir::parse(it.sector, readSectors(it.sector, DirSectors), &d, &perr)) {
-            r.errors << QString("directory %1: %2").arg(it.path, perr);
-            continue;
-        }
-        for (const Entry &en : std::as_const(d.entries)) {
-            QString nm = en.name(), p = it.path + "." + nm;
-            if (nm.isEmpty()) { r.errors << QString("empty file name in directory %1").arg(it.path); continue; }
-            if (en.isDir()) {
-                stack.append({en.sin, p, it.depth + 1});
-            } else {
-                ++files;
-                quint32 n = sectorsFor(en.length);
-                if (n == 0) continue;
-                if (en.sin < FirstDataSector || quint64(en.sin) + n > map.total)
-                    r.errors << QString("file %1 (sector %2, %3 sectors) lies outside the data area")
-                                    .arg(p, QString::number(en.sin), QString::number(n));
-                else
-                    objs.append({en.sin, n, "file " + p, false});
-            }
-        }
-    }
+};
 
-    std::stable_sort(objs.begin(), objs.end(), [](const Obj &a, const Obj &b) { return a.start < b.start; });
-    quint64 maxEnd = 0, used = 0, freeSecs = 0;
+Report Image::validate() const {
+    Checking c;
+    if (!m_isAdfs) return c.r;          // DFS / DOS volumes are checked by their own validators
+    QStringList e, w;
+    FsMap::parse(readSectors(0, 2), &c.map, &e, &w);
+    c.r.errors += e;
+    c.r.warnings += w;
+    checkSize(&c);
+    c.objects.append({0, 2, "free space map", false});
+    for (int i = 0; i < c.map.runs.size(); ++i)
+        c.objects.append({c.map.runs[i].start, c.map.runs[i].len, QString("free run %1").arg(i), true});
+    c.todo.append({RootSector, "$", 0});
+    while (!c.todo.isEmpty()) checkDirectory(&c);
+    checkOverlaps(&c);
+    c.r.info << QString("%1 directories, %2 files, %3 of %4 sectors free in %5 fragment(s)")
+                    .arg(c.dirs).arg(c.files).arg(c.map.freeSectors()).arg(c.map.total).arg(c.map.runs.size());
+    return c.r;
+}
+
+// The map's idea of the disc's size against the file's.
+void Image::checkSize(Checking *c) const {
+    const quint64 size = fileSize(), want = quint64(c->map.total) * SectorSize;
+    if (want < size)
+        c->r.warnings << QString("image file is %1 bytes larger than the disc size in the free space map")
+                             .arg(size - want);
+    if (want <= size) return;
+    if (m_mapSizeMayExceed)
+        c->r.warnings << QString("the ADFS map claims %1 sectors but the disc holds %2 (normal for an Acorn DOS Plus "
+                                 "hybrid disc: the DOS area is not described by the ADFS map)")
+                             .arg(c->map.total).arg(size / SectorSize);
+    else if (m_fullSize >= want)
+        c->r.warnings << QString("image file is %1 bytes shorter than the disc size in the free space map; "
+                                 "it will be padded with zeros when saved").arg(want - size);
+    else
+        c->r.errors << QString("free space map says the disc has %1 sectors but the image file only holds %2")
+                           .arg(c->map.total).arg(size / SectorSize);
+}
+
+// The last directory of c's list: its files' places noted, its own directories added to the list.
+void Image::checkDirectory(Checking *c) const {
+    const Checking::Directory it = c->todo.takeLast();
+    Report &r = c->r;
+    if (c->seen.contains(it.sector)) {
+        r.errors << QString("directory %1 is referenced more than once (loop or cross-link)").arg(it.path);
+        return;
+    }
+    c->seen.insert(it.sector);
+    if (it.depth > 64) { r.errors << QString("directory nesting too deep at %1").arg(it.path); return; }
+    if (it.sector < RootSector || quint64(it.sector) + DirSectors > c->map.total) {
+        r.errors << QString("directory %1 is at an invalid sector (%2)").arg(it.path, QString::number(it.sector));
+        return;
+    }
+    c->objects.append({it.sector, DirSectors, "directory " + it.path, false});
+    ++c->dirs;
+    Dir d;
+    QString perr;
+    if (!Dir::parse(it.sector, readSectors(it.sector, DirSectors), &d, &perr)) {
+        r.errors << QString("directory %1: %2").arg(it.path, perr);
+        return;
+    }
+    for (const Entry &en : std::as_const(d.entries)) {
+        const QString path = it.path + "." + en.name();
+        if (en.name().isEmpty()) { r.errors << QString("empty file name in directory %1").arg(it.path); continue; }
+        if (en.isDir()) { c->todo.append({en.sin, path, it.depth + 1}); continue; }
+        ++c->files;
+        const quint32 n = sectorsFor(en.length);
+        if (n == 0) continue;
+        if (en.sin < FirstDataSector || quint64(en.sin) + n > c->map.total)
+            r.errors << QString("file %1 (sector %2, %3 sectors) lies outside the data area")
+                            .arg(path, QString::number(en.sin), QString::number(n));
+        else
+            c->objects.append({en.sin, n, "file " + path, false});
+    }
+}
+
+// Two objects in one place, and sectors that nothing has.
+void Image::checkOverlaps(Checking *c) const {
+    using Object = Checking::Object;
+    std::stable_sort(c->objects.begin(), c->objects.end(),
+                     [](const Object &a, const Object &b) { return a.start < b.start; });
+    const int most = 20;                         // overlaps named
+    quint64 maxEnd = 0, claimed = 0;
     QString maxWhat;
     int overlaps = 0;
-    for (const Obj &o : objs) {
-        if (o.start < maxEnd) {
-            if (++overlaps <= 20)
-                r.errors << QString("%1 (sector %2) overlaps %3").arg(o.what, QString::number(o.start), maxWhat);
-        }
+    for (const Object &o : std::as_const(c->objects)) {
+        if (o.start < maxEnd && ++overlaps <= most)
+            c->r.errors << QString("%1 (sector %2) overlaps %3").arg(o.what, QString::number(o.start), maxWhat);
         if (quint64(o.start) + o.len > maxEnd) { maxEnd = quint64(o.start) + o.len; maxWhat = o.what; }
-        (o.isFree ? freeSecs : used) += o.len;
+        claimed += o.len;
     }
-    if (overlaps > 20) r.errors << QString("... and %1 more overlaps").arg(overlaps - 20);
-    if (!m_mapSizeMayExceed && overlaps == 0 && quint64(map.total) >= used + freeSecs && map.total - (used + freeSecs) > 0)
-        r.warnings << QString("%1 sectors are neither free nor used by any file (lost space)")
-                          .arg(map.total - (used + freeSecs));
-    r.info << QString("%1 directories, %2 files, %3 of %4 sectors free in %5 fragment(s)")
-                  .arg(dirs).arg(files).arg(map.freeSectors()).arg(map.total).arg(map.runs.size());
-    return r;
+    if (overlaps > most) c->r.errors << QString("... and %1 more overlaps").arg(overlaps - most);
+    if (!m_mapSizeMayExceed && overlaps == 0 && quint64(c->map.total) > claimed)
+        c->r.warnings << QString("%1 sectors are neither free nor used by any file (lost space)")
+                             .arg(c->map.total - claimed);
 }
 
 // --------------------------------------------------------------- commit/revert
@@ -902,56 +917,18 @@ Report Image::validate() const {
 bool Image::commit(QString *err, bool makeBackup, Report *post) {
     if (!checkEditable(err)) return false;
     if (!m_c.hasPending() && !needsPadding() && !m_convert) return true;
+    if (!mayCommit(err)) return false;
 
-    Report pre = validate();
-    if (!pre.ok()) {
-        *err = "The free space map / directory structure failed validation. NOTHING was written.\n\n" +
-               pre.errors.join("\n");
-        return false;
-    }
-    if (m_extra) {
-        QStringList ex = m_extra();
-        if (!ex.isEmpty()) {
-            *err = "A consistency check failed. NOTHING was written.\n\n" + ex.join("\n");
-            return false;
-        }
-    }
-    if (readOnDisk(0, 2) != m_orig) {
-        *err = "The free space map on disk has changed since the image was opened (is another program "
-               "using it?). NOTHING was written. Re-open the image and redo your changes.";
-        return false;
-    }
-
-    // Changing the side order: the whole disc (everything staged included) is laid out again in the other order and
-    // staged over the file. Track 0 side 0 is first in both orders.
-    const dw::device::Container::Snapshot before = m_c.snapshot();      // the side-order rewrite below is put back on failure
+    const dw::device::Container::Snapshot before = m_c.snapshot();      // the side-order rewrite is put back on failure
     dw::device::SideOrder after = m_sides;
-    if (m_convert) {
-        after.sequential = !m_sides.sequential;
-        QByteArray disc = readSectors(0, quint32((m_fullSize + SectorSize - 1) / SectorSize));
-        QByteArray file = dw::device::layoutFile(disc, after);
-        file.truncate(int(m_fullSize));
-        QString e;
-        if (!m_c.writeStored(0, file, &e)) { m_c.restore(before); *err = "Could not change the side order: " + e + "\nNOTHING was written."; return false; }
-    }
+    if (m_convert) after.sequential = !m_sides.sequential;
+    if (m_convert && !stageInOrder(after, err)) { m_c.restore(before); return false; }
 
-    // The copy that will replace the file is opened again as an Image, as it will be read next time, and checked.
     Report check;
     dw::device::Container::SaveOptions opt;
     opt.backup = makeBackup;
     opt.verify = [&](dw::device::Container &written, QString *e) {
-        Image saved;
-        const bool ok = m_isAdfs ? saved.open(written.path(), e, m_mapSizeMayExceed ? m_fullSize : 0, after)
-                                 : saved.openRaw(written.path(), m_fullSize, e, after);
-        if (!ok) { *e = "The saved copy could not be read back (" + *e + "). NOTHING was written."; return false; }
-        check = saved.validate();
-        QStringList problems = check.errors;
-        if (m_reopenCheck) problems += m_reopenCheck(saved);
-        if (!problems.isEmpty()) {
-            *e = "The saved copy failed its check, so it has not replaced the image. NOTHING was written.\n\n" + problems.join("\n");
-            return false;
-        }
-        return true;
+        return checkCopy(written.path(), after, &check, e);
     };
     QString e;
     if (!m_c.commit(opt, &e)) {
@@ -965,6 +942,53 @@ bool Image::commit(QString *err, bool makeBackup, Report *post) {
     m_orig = readSectors(0, 2);
     if (post) *post = check;
     return true;
+}
+
+// What must hold before anything is written: ADFS's own check, the program's (the other volumes), and that nothing else
+// has changed the file since.
+bool Image::mayCommit(QString *err) const {
+    const Report pre = validate();
+    if (!pre.ok()) {
+        *err = "The free space map / directory structure failed validation. NOTHING was written.\n\n" +
+               pre.errors.join("\n");
+        return false;
+    }
+    const QStringList others = m_extra ? m_extra() : QStringList();
+    if (!others.isEmpty()) {
+        *err = "A consistency check failed. NOTHING was written.\n\n" + others.join("\n");
+        return false;
+    }
+    if (readOnDisk(0, 2) == m_orig) return true;
+    *err = "The free space map on disk has changed since the image was opened (is another program "
+           "using it?). NOTHING was written. Re-open the image and redo your changes.";
+    return false;
+}
+
+// Changing the side order: the whole disc (everything staged included) is laid out again in the other order and
+// staged over the file. Track 0 side 0 is first in both orders.
+bool Image::stageInOrder(const dw::device::SideOrder &order, QString *err) {
+    const QByteArray disc = readSectors(0, quint32((m_fullSize + SectorSize - 1) / SectorSize));
+    QByteArray file = dw::device::layoutFile(disc, order);
+    file.truncate(int(m_fullSize));
+    QString e;
+    if (m_c.writeStored(0, file, &e)) return true;
+    *err = "Could not change the side order: " + e + "\nNOTHING was written.";
+    return false;
+}
+
+// The copy that will replace the file is opened again as an Image, as it will be read next time, and checked.
+bool Image::checkCopy(const QString &path, const dw::device::SideOrder &order, Report *check, QString *err) const {
+    Image saved;
+    const bool ok = m_isAdfs ? saved.open(path, err, m_mapSizeMayExceed ? m_fullSize : 0, order)
+                             : saved.openRaw(path, m_fullSize, err, order);
+    if (!ok) { *err = "The saved copy could not be read back (" + *err + "). NOTHING was written."; return false; }
+    *check = saved.validate();
+    QStringList problems = check->errors;
+    if (m_reopenCheck) problems += m_reopenCheck(saved);
+    if (problems.isEmpty()) return true;
+    *err = "The saved copy failed its check, so it has not replaced the image. NOTHING was written.\n\n" +
+           problems.join("\n");
+    return false;
 }
 
 bool Image::reload(QString *err) {
