@@ -3,7 +3,8 @@
 QT = core
 CONFIG += c++17 console
 TARGET = selftest
-SOURCES += selftest.cpp ../src/adfs.cpp ../src/arcfs.cpp ../src/arcfs_dir.cpp ../src/arcfs_map.cpp
+SOURCES += selftest.cpp ../src/adfs.cpp ../src/arcfs.cpp ../src/arcfs_dir.cpp ../src/arcfs_map.cpp \
+    ../src/arcfs_write.cpp
 HEADERS += ../src/adfs.h ../src/arcfs.h ../src/arcfs_p.h
 INCLUDEPATH += ../src
 !include(../core/diskwrangler-device.pri): error("core/ is empty: run 'git submodule update --init'")   # adfs.cpp sits on the core's device layer

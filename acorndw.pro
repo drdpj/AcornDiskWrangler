@@ -18,7 +18,7 @@ unix:!macx {
     INSTALLS += target
 }
 SOURCES += src/cli/main.cpp src/cli/backend.cpp src/diskformat.cpp src/adfs.cpp src/arcfs.cpp src/arcfs_dir.cpp \
-    src/arcfs_map.cpp \
+    src/arcfs_map.cpp src/arcfs_write.cpp \
     src/arcvolume.cpp src/adfsvolume.cpp src/cfs.cpp src/cfsvolume.cpp src/newdisc.cpp src/hostpolicy.cpp
 HEADERS += src/cli/backend.h src/diskformat.h src/adfs.h src/arcfs.h src/arcfs_p.h src/arcvolume.h src/adfsflags.h \
     src/adfsvolume.h src/cfs.h src/cfsvolume.h src/newdisc.h src/hostpolicy.h

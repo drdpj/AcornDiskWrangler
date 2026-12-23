@@ -5,6 +5,7 @@ CONFIG += c++17 console
 TARGET = floptest
 INCLUDEPATH += ../src
 SOURCES += floptest.cpp ../src/adfs.cpp ../src/arcfs.cpp ../src/arcfs_dir.cpp ../src/arcfs_map.cpp \
+    ../src/arcfs_write.cpp \
     ../src/diskformat.cpp ../src/cfs.cpp \
     ../src/cfsvolume.cpp
 HEADERS += ../src/adfs.h ../src/arcfs.h ../src/arcfs_p.h ../src/diskformat.h

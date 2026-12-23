@@ -5,7 +5,8 @@ CONFIG += c++17 console
 TARGET = cfstest
 INCLUDEPATH += ../src
 SOURCES += cfstest.cpp ../src/adfsvolume.cpp ../src/cfs.cpp ../src/cfsvolume.cpp ../src/diskformat.cpp \
-    ../src/adfs.cpp ../src/arcfs.cpp ../src/arcfs_dir.cpp ../src/arcfs_map.cpp ../src/arcvolume.cpp ../src/newdisc.cpp
+    ../src/adfs.cpp ../src/arcfs.cpp ../src/arcfs_dir.cpp ../src/arcfs_map.cpp ../src/arcfs_write.cpp \
+    ../src/arcvolume.cpp ../src/newdisc.cpp
 HEADERS += ../src/adfsvolume.h ../src/cfs.h ../src/cfsvolume.h ../src/diskformat.h ../src/adfs.h ../src/arcfs.h \
     ../src/arcfs_p.h ../src/arcvolume.h ../src/newdisc.h
 !include(../core/diskwrangler-dfs.pri): error("core/ is empty: run 'git submodule update --init'")   # DFS and FAT: DiskWranglerCore modules on its device layer

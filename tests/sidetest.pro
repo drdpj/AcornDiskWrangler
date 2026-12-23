@@ -8,6 +8,7 @@ SOURCES += sidetest.cpp ../src/mainwindow.cpp ../src/mainwindow_dos.cpp ../src/m
            ../src/mainwindow_open.cpp ../src/mainwindow_tree.cpp \
            ../src/mainwindow_files.cpp ../src/mainwindow_props.cpp \
            ../src/diskformat.cpp ../src/adfs.cpp ../src/arcfs.cpp ../src/arcfs_dir.cpp ../src/arcfs_map.cpp \
+           ../src/arcfs_write.cpp \
            ../src/arcvolume.cpp \
            ../src/adfsvolume.cpp ../src/cfs.cpp ../src/cfsvolume.cpp ../src/newdisc.cpp ../src/dragout.cpp \
            ../src/hostpolicy.cpp
