@@ -170,97 +170,116 @@ bool Disc::flushMap(QString *err) {
     return reload(err);
 }
 
-// A blank disc as RISC OS 3.11's *Format leaves it (compared byte for byte with discs it formatted in Arculator; only
-// the disc id, which *Format takes from the clock, differs). The disc name: zeros after it in the old map (D), spaces
-// in the disc record (E, F); the root directory has it as its title and name, then a CR and zeros, sequence number 0.
-QByteArray Disc::blank(Format f, const QString &name, quint16 discId, QString *err) {
+static QByteArray blankD(const QString &name, quint16 discId) {
     const QByteArray n = name.toLatin1().left(NameLen);
-    if (f == Format::D) {
-        QByteArray img(819200, 0);
-        Adfs::FsMap m;
-        m.total = 3200;
-        m.base = QByteArray(512, 0);
-        for (int i = 0; i < 5; ++i) {
-            if (2 * i < n.size()) m.base[0xF7 + i] = n[2 * i];
-            if (2 * i + 1 < n.size()) m.base[0x1F6 + i] = n[2 * i + 1];
-        }
-        put16(m.base.data() + 0x1FB, discId);
-        m.runs << Adfs::FsMap::Run{(OldMapRootAt + DirBytes) / 256, 3200 - (OldMapRootAt + DirBytes) / 256};
-        img.replace(0, 512, m.serialize());
-        const quint32 root = OldMapRootAt >> 8;
-        Dir d = Dir::make(root, root, name, "Nick");
-        img.replace(int(OldMapRootAt), DirBytes, d.serialize());
-        return img;
+    QByteArray img(819200, 0);
+    Adfs::FsMap m;
+    m.total = 3200;
+    m.base = QByteArray(512, 0);
+    for (int i = 0; i < 5; ++i) {
+        if (2 * i < n.size()) m.base[0xF7 + i] = n[2 * i];
+        if (2 * i + 1 < n.size()) m.base[0x1F6 + i] = n[2 * i + 1];
     }
-    if (f != Format::E && f != Format::F) { *err = formatName(f) + " discs can't be made"; return QByteArray(); }
-    const bool hd = f == Format::F;
-    DiscRecord r;                          // as *Format writes them: E one zone at 0; F four, the map in zone 2
-    r.log2SecSize = 10; r.secsPerTrack = hd ? 10 : 5; r.heads = 2; r.density = hd ? 4 : 2; r.idLen = 15;
-    r.log2bpmb = hd ? 6 : 7; r.skew = 1; r.bootOption = 0; r.lowSector = 0; r.nzones = hd ? 4 : 1;
+    put16(m.base.data() + 0x1FB, discId);
+    m.runs << Adfs::FsMap::Run{(OldMapRootAt + DirBytes) / 256, 3200 - (OldMapRootAt + DirBytes) / 256};
+    img.replace(0, 512, m.serialize());
+    const quint32 root = OldMapRootAt >> 8;
+    img.replace(int(OldMapRootAt), DirBytes, Dir::make(root, root, name, "Nick").serialize());
+    return img;
+}
+
+// As *Format writes them: E one zone at 0; F (hd) four, the map in zone 2.
+static DiscRecord blankRecord(bool hd, const QString &name, quint16 discId) {
+    const QByteArray n = name.toLatin1().left(NameLen);
+    DiscRecord r;
+    r.log2SecSize = 10;
+    r.secsPerTrack = hd ? 10 : 5;
+    r.heads = 2;
+    r.density = hd ? 4 : 2;
+    r.idLen = 15;
+    r.log2bpmb = hd ? 6 : 7;
+    r.skew = 1;
+    r.bootOption = 0;
+    r.lowSector = 0;
+    r.nzones = hd ? 4 : 1;
     r.zoneSpare = hd ? 0x640 : 0x520;
     r.root = hd ? 0x209 : 0x203;
     r.discSize = hd ? 1638400 : 819200;
     r.discId = discId;
     r.discName = n + QByteArray(NameLen - n.size(), ' ');
-    QByteArray img(int(r.discSize), 0);
+    return r;
+}
+
+// Zone z of a blank disc's map, in its block blk (zeros).
+static void blankZone(const DiscRecord &r, int z, char *blk) {
+    const int sec = int(r.secSize()), mapZone = r.nzones / 2;
+    quint32 lo, hi;
+    NewMap::zoneRange(r, z, &lo, &hi);
+    quint32 freeFrom = lo, freeTo = hi;
+    auto object = [&](quint32 at, quint32 bits, quint32 id) {
+        putBits(blk, at, r.idLen, id);
+        putBits(blk, at + bits - 1, 1, 1);
+    };
+    // object 2: on F the boot block's part of the disc (the first 4K), and in the map's zone both copies of the
+    // map and the root directory
+    if (z == 0 && r.nzones > 1) {
+        const quint32 bits = 0x1000u >> r.log2bpmb;
+        object(lo, bits, 2);
+        freeFrom = lo + bits;
+    }
+    if (z == mapZone) {
+        const quint32 bits = quint32((2 * quint64(sec * r.nzones) + DirBytes) >> r.log2bpmb);
+        object(freeFrom, bits, 2);
+        freeFrom += bits;
+    }
+    // object 1: what the last zone maps past the disc's end
+    const quint64 zoneEnd = NewMap::zoneDiscBit(r, z) + (hi - lo), discBits = r.discSize >> r.log2bpmb;
+    if (zoneEnd > discBits) {
+        freeTo = hi - quint32(zoneEnd - discBits);
+        object(freeTo, hi - freeTo, 1);
+    }
+    putBits(blk, freeFrom + (freeTo - freeFrom) - 1, 1, 1);      // one free fragment, the zone's free chain
+    putBits(blk, 8, 15, freeFrom - 8);
+    blk[2] = char(quint8(blk[2]) | 0x80);                          // FreeLink's top bit, as RISC OS has it
+    blk[3] = char(z == r.nzones - 1 ? 0xFF : 0);                   // CrossCheck: the zones' EOR to &FF
+    if (z == 0) memcpy(blk + 4, r.serialize().constData(), DiscRecordBytes);
+    blk[0] = char(NewMap::zoneCheck(blk, sec));
+}
+
+// F's boot block: an empty defect list (its end mark), the disc record without its id and name, the check byte.
+static QByteArray blankBootBlock(DiscRecord r) {
+    QByteArray bb(512, 0);
+    bb[3] = char(0x20);
+    r.discId = 0;
+    r.discName = QByteArray(NameLen, 0);
+    QByteArray rec = r.serialize();
+    for (int k = 0; k < NameLen; ++k) rec[22 + k] = 0;
+    bb.replace(0x1C0, DiscRecordBytes, rec);
+    bb[511] = char(bootChecksum(bb));
+    return bb;
+}
+
+static QByteArray blankNewMap(bool hd, const QString &name, quint16 discId) {
+    const DiscRecord r = blankRecord(hd, name, discId);
     const int sec = int(r.secSize());
-    QByteArray map(sec * r.nzones, 0);
-    const int mz = r.nzones / 2;
-    const quint64 mapAt = NewMap::zoneDiscBit(r, mz) << r.log2bpmb;
-    const quint64 discBits = r.discSize >> r.log2bpmb;
-    for (int z = 0; z < r.nzones; ++z) {
-        char *blk = map.data() + z * sec;
-        quint32 lo, hi;
-        NewMap::zoneRange(r, z, &lo, &hi);
-        quint32 freeFrom = lo, freeTo = hi;
-        auto object = [&](quint32 at, quint32 bits, quint32 id) {
-            putBits(blk, at, r.idLen, id);
-            putBits(blk, at + bits - 1, 1, 1);
-        };
-        // object 2: on F the boot block's part of the disc (the first 4K), and in the map's zone both copies of the
-        // map and the root directory
-        if (z == 0 && hd) {
-            const quint32 bits = 0x1000u >> r.log2bpmb;
-            object(lo, bits, 2);
-            freeFrom = lo + bits;
-        }
-        if (z == mz) {
-            const quint32 bits = quint32((2 * quint64(map.size()) + DirBytes) >> r.log2bpmb);
-            object(freeFrom, bits, 2);
-            freeFrom += bits;
-        }
-        // object 1: what the last zone maps past the disc's end
-        const quint64 zoneEnd = NewMap::zoneDiscBit(r, z) + (hi - lo);
-        if (zoneEnd > discBits) {
-            freeTo = hi - quint32(zoneEnd - discBits);
-            object(freeTo, hi - freeTo, 1);
-        }
-        putBits(blk, freeFrom + (freeTo - freeFrom) - 1, 1, 1);      // one free fragment, the zone's free chain
-        putBits(blk, 8, 15, freeFrom - 8);
-        blk[2] = char(quint8(blk[2]) | 0x80);                          // FreeLink's top bit, as RISC OS has it
-        blk[3] = char(z == r.nzones - 1 ? 0xFF : 0);                   // CrossCheck: the zones' EOR to &FF
-        if (z == 0) memcpy(blk + 4, r.serialize().constData(), DiscRecordBytes);
-        blk[0] = char(NewMap::zoneCheck(blk, sec));
-    }
-    img.replace(int(mapAt), map.size(), map);
-    img.replace(int(mapAt) + map.size(), map.size(), map);
-    if (hd) {
-        // the boot block: an empty defect list (its end mark), the disc record without its id and name, the check
-        // byte
-        QByteArray bb(512, 0);
-        bb[3] = char(0x20);
-        DiscRecord br = r;
-        br.discId = 0;
-        br.discName = QByteArray(NameLen, 0);
-        QByteArray rec = br.serialize();
-        for (int k = 0; k < NameLen; ++k) rec[22 + k] = 0;
-        bb.replace(0x1C0, DiscRecordBytes, rec);
-        bb[511] = char(bootChecksum(bb));
-        img.replace(int(BootBlockAt), 512, bb);
-    }
-    Dir d = Dir::make(r.root, r.root, name, "Nick");
-    img.replace(int(mapAt) + 2 * map.size(), DirBytes, d.serialize());
+    QByteArray img(int(r.discSize), 0), map(sec * r.nzones, 0);
+    for (int z = 0; z < r.nzones; ++z) blankZone(r, z, map.data() + z * sec);
+    const int mapAt = int(NewMap::zoneDiscBit(r, r.nzones / 2) << r.log2bpmb);
+    img.replace(mapAt, map.size(), map);
+    img.replace(mapAt + map.size(), map.size(), map);
+    img.replace(mapAt + 2 * map.size(), DirBytes, Dir::make(r.root, r.root, name, "Nick").serialize());
+    if (hd) img.replace(int(BootBlockAt), 512, blankBootBlock(r));
     return img;
+}
+
+// A blank disc as RISC OS 3.11's *Format leaves it (compared byte for byte with discs it formatted in Arculator; only
+// the disc id, which *Format takes from the clock, differs). The disc name: zeros after it in the old map (D), spaces
+// in the disc record (E, F); the root directory has it as its title and name, then a CR and zeros, sequence number 0.
+QByteArray Disc::blank(Format f, const QString &name, quint16 discId, QString *err) {
+    if (f == Format::D) return blankD(name, discId);
+    if (f == Format::E || f == Format::F) return blankNewMap(f == Format::F, name, discId);
+    *err = formatName(f) + " discs can't be made";
+    return QByteArray();
 }
 
 } // namespace Arc

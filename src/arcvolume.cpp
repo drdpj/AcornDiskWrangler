@@ -20,7 +20,6 @@
 #include <QJsonObject>
 #include <QTimeZone>
 #include <QMap>
-#include <functional>
 
 #include <diskwrangler/app/clock.h>
 #include <diskwrangler/fs/dfs/dfs.h>
@@ -32,6 +31,7 @@ using dw::fs::AttrSpec;
 using dw::fs::AttrValues;
 using dw::fs::NodeKind;
 using dw::fs::Path;
+using dw::fs::Use;
 
 namespace Arc {
 
@@ -512,73 +512,108 @@ static QVector<Extent> subtract(const QVector<Extent> &xs, const QVector<Extent>
     return out;
 }
 
-bool ArcVolume::usage(dw::fs::UsageSink *sink, QString *err) const {
-    using dw::fs::Use;
-    Q_UNUSED(err);
-    const dw::device::Linear &lin = *m_disc->linear();
-    const quint64 size = m_disc->size();
-    const int sec = m_disc->newMap() ? int(m_disc->record().secSize()) : 1024;
-    auto mark = [&](const QVector<Extent> &xs, Use u, int owner) {
-        for (const Extent &x : xs)
-            if (x.start < size && x.length)
-                sink->mark(lin, qint64(x.start), qint64(qMin<quint64>(x.length, size - x.start)), u, owner,
-                           qint64(x.start / quint64(sec)), sec);
-    };
-    const bool nm = m_disc->newMap();
-    const quint32 share = nm ? 1u << (m_disc->record().log2SecSize + m_disc->record().shareSize) : 0;   // shared files' unit
-    // Every piece first, by disc object: a directory's 2048 bytes, a file's bytes. Then, on a new map, each disc
-    // object's rest goes to its directory (or, if it holds files only, its first file): a file alone in its disc
-    // object owns all of it, the end of its last fragment too. D allocates in whole sectors.
+namespace {
+// Marks an Archimedes floppy on the disc map. Every piece is found first, by disc object: a directory's 2048 bytes, a
+// file's bytes. Then, on a new map, each disc object's rest goes to its directory (or, if it holds files only, its
+// first file): a file alone in its disc object owns all of it, the end of its last fragment too. D allocates in whole
+// sectors.
+class UsageMarker {
+public:
+    UsageMarker(const Disc *disc, dw::fs::UsageSink *sink)
+        : m_disc(disc), m_sink(sink), m_newMap(disc->newMap()), m_size(disc->size()),
+          m_sec(m_newMap ? int(disc->record().secSize()) : 1024),
+          m_share(m_newMap ? 1u << (disc->record().log2SecSize + disc->record().shareSize) : 0) {}
+    void findPieces(quint32 ind, const Path &path, int depth = 0);
+    void markOldMap();
+    void markNewMap();
+
+private:
     struct Piece { QVector<Extent> xs; Use use; int owner; };
-    QMap<quint32, QVector<Piece>> byObject;     // E, F: disc object -> its pieces, the directory's first
-    QVector<Piece> pieces;                      // D
-    std::function<void(quint32, const Path &, int)> walk = [&](quint32 ind, const Path &path, int depth) {
-        if (depth > 64) return;
-        QString e;
-        Piece dp{{}, Use::Directory, sink->owner(path, path.isRoot() ? QString("$") : QString())};
-        m_disc->extents(ind, DirBytes, &dp.xs, &e);
-        if (nm) byObject[(ind >> 8) & 0x7FFF].prepend(dp); else pieces << dp;
-        Dir d;
-        if (!m_disc->readDir(ind, &d, &e)) return;
-        for (const Entry &en : std::as_const(d.entries)) {
-            const Path p = path.child(en.name());
-            if (en.isDir()) { walk(en.ind, p, depth + 1); continue; }
-            if (!en.length) continue;
-            Piece fp{{}, Use::File, sink->owner(p)};
-            // A file owns what is allocated to it: on a new map its share units (a file alone in its disc object
-            // owns the whole object, below), on D whole sectors.
-            const quint32 unit = nm && (en.ind & 0xFF) ? share : quint32(sec);
-            m_disc->extents(en.ind, (quint64(en.length) + unit - 1) / unit * unit, &fp.xs, &e);
-            if (nm) byObject[(en.ind >> 8) & 0x7FFF] << fp; else pieces << fp;
-        }
-    };
-    walk(m_disc->rootInd(), Path(), 0);
-    if (!nm) mark(m_disc->mapExtents(), Use::Map, -1);
-    for (const Piece &p : std::as_const(pieces)) mark(p.xs, p.use, p.owner);
-    for (auto it = byObject.begin(); it != byObject.end(); ++it) {
-        QVector<Extent> all;
-        for (const Piece &p : std::as_const(it.value())) { mark(p.xs, p.use, p.owner); all += p.xs; }
-        const Piece &first = it.value().first();
-        if (it.key() == 2) {                    // object 2's rest: the boot block (F) and both copies of the map
-            mark(subtract(m_disc->newMapData().object(2), all), Use::Map, -1);
-            continue;
-        }
-        mark(subtract(m_disc->newMapData().object(it.key()), all), first.use, first.owner);
-    }
+    void mark(const QVector<Extent> &xs, Use u, int owner);
+    void markFree();
+
+    const Disc *m_disc;
+    dw::fs::UsageSink *m_sink;
+    const bool m_newMap;
+    const quint64 m_size;
+    const int m_sec;
+    const quint32 m_share;                      // E, F: shared files' unit
+    QMap<quint32, QVector<Piece>> m_byObject;   // E, F: disc object -> its pieces, the directory's first
+    QVector<Piece> m_pieces;                    // D
+};
+}
+
+void UsageMarker::mark(const QVector<Extent> &xs, Use u, int owner) {
+    for (const Extent &x : xs)
+        if (x.start < m_size && x.length)
+            m_sink->mark(*m_disc->linear(), qint64(x.start), qint64(qMin<quint64>(x.length, m_size - x.start)), u,
+                         owner, qint64(x.start / quint64(m_sec)), m_sec);
+}
+
+void UsageMarker::markFree() {
     const auto freeSpace = m_disc->freeExtents();
     for (const Extent &x : freeSpace)
-        if (x.start < size)
-            sink->markFree(lin, qint64(x.start), qint64(qMin<quint64>(x.length, size - x.start)), {}, -1,
-                           qint64(x.start / quint64(sec)), sec);
-    if (nm) {                                   // allocated in the map, but no directory holds it
-        for (const NewMap::Fragment &f : m_disc->newMapData().fragments())
-            if (!f.free && f.id > 2 && !byObject.contains(f.id))
-                mark({Extent{f.start, f.length}}, Use::Lost, -1);
-    } else {                                    // D: used in the old map, but nothing has it
-        QVector<Extent> said = m_disc->mapExtents() + m_disc->freeExtents();
-        for (const Piece &p : std::as_const(pieces)) said += p.xs;
-        mark(subtract({Extent{0, size}}, said), Use::Lost, -1);
+        if (x.start < m_size)
+            m_sink->markFree(*m_disc->linear(), qint64(x.start), qint64(qMin<quint64>(x.length, m_size - x.start)), {},
+                             -1, qint64(x.start / quint64(m_sec)), m_sec);
+}
+
+// A directory's piece, and those of all in it.
+void UsageMarker::findPieces(quint32 ind, const Path &path, int depth) {
+    if (depth > 64) return;
+    QString e;
+    Piece dp{{}, Use::Directory, m_sink->owner(path, path.isRoot() ? QString("$") : QString())};
+    m_disc->extents(ind, DirBytes, &dp.xs, &e);
+    if (m_newMap) m_byObject[(ind >> 8) & 0x7FFF].prepend(dp);
+    else m_pieces << dp;
+    Dir d;
+    if (!m_disc->readDir(ind, &d, &e)) return;
+    for (const Entry &en : std::as_const(d.entries)) {
+        const Path p = path.child(en.name());
+        if (en.isDir()) { findPieces(en.ind, p, depth + 1); continue; }
+        if (!en.length) continue;
+        Piece fp{{}, Use::File, m_sink->owner(p)};
+        // A file owns what is allocated to it: on a new map its share units (a file alone in its disc object
+        // owns the whole object: markNewMap), on D whole sectors.
+        const quint32 unit = m_newMap && (en.ind & 0xFF) ? m_share : quint32(m_sec);
+        m_disc->extents(en.ind, (quint64(en.length) + unit - 1) / unit * unit, &fp.xs, &e);
+        if (m_newMap) m_byObject[(en.ind >> 8) & 0x7FFF] << fp;
+        else m_pieces << fp;
     }
+}
+
+// D: the rest of the disc is used in the old map, but nothing has it.
+void UsageMarker::markOldMap() {
+    mark(m_disc->mapExtents(), Use::Map, -1);
+    QVector<Extent> said = m_disc->mapExtents() + m_disc->freeExtents();
+    for (const Piece &p : std::as_const(m_pieces)) {
+        mark(p.xs, p.use, p.owner);
+        said += p.xs;
+    }
+    markFree();
+    mark(subtract({Extent{0, m_size}}, said), Use::Lost, -1);
+}
+
+void UsageMarker::markNewMap() {
+    const NewMap &map = m_disc->newMapData();
+    for (auto it = m_byObject.constBegin(); it != m_byObject.constEnd(); ++it) {
+        QVector<Extent> all;
+        for (const Piece &p : it.value()) { mark(p.xs, p.use, p.owner); all += p.xs; }
+        const Piece &first = it.value().first();
+        // object 2's rest: the boot block (F) and both copies of the map
+        if (it.key() == 2) mark(subtract(map.object(2), all), Use::Map, -1);
+        else mark(subtract(map.object(it.key()), all), first.use, first.owner);
+    }
+    markFree();
+    for (const NewMap::Fragment &f : map.fragments())       // allocated in the map, but no directory holds it
+        if (!f.free && f.id > 2 && !m_byObject.contains(f.id)) mark({Extent{f.start, f.length}}, Use::Lost, -1);
+}
+
+bool ArcVolume::usage(dw::fs::UsageSink *sink, QString *) const {
+    UsageMarker m(m_disc, sink);
+    m.findPieces(m_disc->rootInd(), Path());
+    if (m_disc->newMap()) m.markNewMap();
+    else m.markOldMap();
     return true;
 }
 

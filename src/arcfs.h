@@ -180,6 +180,8 @@ public:
     QByteArray encode() const;
 
 private:
+    bool chooseFree(quint32 need, QVector<QPair<int, quint32>> *take, QString *err) const;   // allocate()'s steps
+    quint32 unusedId(int zone) const;
     void refresh();                                  // sort, join free neighbours, recompute disc positions
     QByteArray m_map;
     DiscRecord m_rec;
@@ -249,6 +251,12 @@ public:
 
 private:
     bool flushMap(QString *err);
+    struct Checking;                       // check()'s steps
+    void checkDirectory(quint32 ind, const QString &path, quint32 parentInd, int depth, Checking *c) const;
+    bool readChecked(quint32 ind, const QString &path, Dir *d, Checking *c) const;
+    void checkEntry(const Entry &x, const QString &path, quint32 dirInd, int depth, Checking *c) const;
+    void checkObjects(Checking *c) const;
+    void checkOverlaps(Checking *c) const;
     bool readBytes(quint64 off, quint64 len, QByteArray *out, QString *err) const;
     bool objectExtents(quint32 ind, quint64 length, QVector<Extent> *out, QString *err) const;
 

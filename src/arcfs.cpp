@@ -333,82 +333,109 @@ quint64 Disc::largestFree() const {
     return quint64(m_oldMap.largestRun()) * 256;
 }
 
-dw::fs::Report Disc::check() const {
-    dw::fs::Report rep;
-    rep.errors = m_mapErrors;
+// What check() works with.
+struct Disc::Checking {
+    dw::fs::Report r;
     QMap<quint32, QStringList> claims;     // E, F: disc object -> the objects that lie in it
     QMap<quint32, int> dirCount;           // E, F: directories in each disc object (one at most)
     QVector<QPair<Extent, QString>> used;  // D: every object's bytes, to find two that overlap
-    used << qMakePair(Extent{0, OldMapRootAt + DirBytes}, QString("the map and $"));
-    std::function<void(quint32, const QString &, quint32, int)> walk = [&](quint32 ind, const QString &path,
-                                                                          quint32 parentInd, int depth) {
-        if (depth > 64) { rep.errors << path + ": directories nested too deep (a loop?)"; return; }
-        QVector<Extent> xs;
-        QString e;
-        if (!objectExtents(ind, DirBytes, &xs, &e)) { rep.errors << path + ": " + e; return; }
-        QByteArray raw;
-        for (const Extent &x : std::as_const(xs)) {
-            QByteArray b;
-            if (!readBytes(x.start, x.length, &b, &e)) { rep.errors << path + ": " + e; return; }
-            raw += b;
-        }
-        Dir d;
-        QStringList problems;
-        if (!Dir::parse(ind, raw, &d, &problems, &e)) { rep.errors << path + ": " + e; return; }
-        for (const QString &p : std::as_const(problems)) rep.errors << path + ": " + p;
-        if (d.parent != parentInd)
-            rep.errors << QString("%1: its parent is given as %2, but it is in %3").arg(path, hex(d.parent), hex(parentInd));
-        QSet<QString> names;
-        for (int i = 1; i < d.entries.size(); ++i)          // FileCore finds a name by a binary search
-            if (Dir::nameLess(d.entries[i].nameRaw, d.entries[i - 1].nameRaw))
-                rep.errors << QString("%1: %2 comes before %3, out of FileCore's order")
-                                  .arg(path, d.entries[i - 1].name(), d.entries[i].name());
-        for (const Entry &x : std::as_const(d.entries)) {
-            const QString p = path + "." + x.name();
-            if (x.name().isEmpty()) rep.errors << path + ": an entry with no name";
-            if (names.contains(x.name().toLower())) rep.errors << p + ": the name is there twice";
-            names.insert(x.name().toLower());
-            if (newMap() && (x.isDir() || x.length)) {
-                const quint32 id = (x.ind >> 8) & 0x7FFF;
-                claims[id] << p;
-                if (x.isDir()) dirCount[id]++;
-            }
-            if (x.isDir()) {
-                walk(x.ind, p, ind, depth + 1);
-                if (!newMap()) used << qMakePair(Extent{quint64(x.ind) << 8, DirBytes}, p);
-            } else {
-                QVector<Extent> fx;
-                if (!objectExtents(x.ind, x.length, &fx, &e)) rep.errors << p + ": " + e;
-                else if (!newMap() && x.length)
-                    used << qMakePair(Extent{quint64(x.ind) << 8, (x.length + 255) / 256 * 256}, p);
-            }
-        }
-    };
-    walk(m_root, "$", m_root, 0);
-    if (newMap()) {
-        // every disc object belongs to the directory tree; none holds two directories
-        const QSet<quint32> ids = m_map.ids();
-        for (quint32 id : ids)
-            if (id > 2 && !claims.contains(id))
-                rep.errors << QString("disc object %1 is allocated in the map but no directory holds it (lost)").arg(id);
-        for (auto it = claims.begin(); it != claims.end(); ++it) {
-            if (it.key() == 2) continue;
-            if (!ids.contains(it.key())) rep.errors << it.value().first() + ": its disc object is not in the map";
-            if (dirCount.value(it.key()) > 1)
-                rep.errors << QString("disc object %1 holds more than one directory: %2").arg(it.key()).arg(it.value().join(", "));
-        }
-    } else {
-        // D: no two objects overlap, and none lies in free space
-        for (const Adfs::FsMap::Run &r : m_oldMap.runs)
-            used << qMakePair(Extent{quint64(r.start) * 256, quint64(r.len) * 256}, QString("free space"));
-        std::sort(used.begin(), used.end(), [](const QPair<Extent, QString> &a, const QPair<Extent, QString> &b) {
-            return a.first.start < b.first.start;
-        });
-        for (int i = 1; i < used.size(); ++i)
-            if (used[i].first.start < used[i - 1].first.start + used[i - 1].first.length)
-                rep.errors << QString("%1 and %2 overlap").arg(used[i - 1].second, used[i].second);
+};
+
+dw::fs::Report Disc::check() const {
+    Checking c;
+    c.r.errors = m_mapErrors;
+    c.used << qMakePair(Extent{0, OldMapRootAt + DirBytes}, QString("the map and $"));
+    checkDirectory(m_root, "$", m_root, 0, &c);
+    if (newMap()) checkObjects(&c);
+    else checkOverlaps(&c);
+    return c.r;
+}
+
+// A directory, and all in it.
+void Disc::checkDirectory(quint32 ind, const QString &path, quint32 parentInd, int depth, Checking *c) const {
+    QStringList &errors = c->r.errors;
+    if (depth > 64) { errors << path + ": directories nested too deep (a loop?)"; return; }
+    Dir d;
+    if (!readChecked(ind, path, &d, c)) return;
+    if (d.parent != parentInd)
+        errors << QString("%1: its parent is given as %2, but it is in %3").arg(path, hex(d.parent), hex(parentInd));
+    for (int i = 1; i < d.entries.size(); ++i)          // FileCore finds a name by a binary search
+        if (Dir::nameLess(d.entries[i].nameRaw, d.entries[i - 1].nameRaw))
+            errors << QString("%1: %2 comes before %3, out of FileCore's order")
+                          .arg(path, d.entries[i - 1].name(), d.entries[i].name());
+    QSet<QString> names;
+    for (const Entry &x : std::as_const(d.entries)) {
+        const QString key = x.name().toLower();
+        if (key.isEmpty()) errors << path + ": an entry with no name";
+        if (names.contains(key)) errors << path + "." + x.name() + ": the name is there twice";
+        names.insert(key);
+        checkEntry(x, path + "." + x.name(), ind, depth, c);
     }
-    return rep;
+}
+
+// The directory's bytes read and taken apart, its own faults reported. False if it can't be.
+bool Disc::readChecked(quint32 ind, const QString &path, Dir *d, Checking *c) const {
+    QVector<Extent> xs;
+    QByteArray raw;
+    QStringList problems;
+    QString e;
+    bool ok = objectExtents(ind, DirBytes, &xs, &e);
+    for (int i = 0; ok && i < xs.size(); ++i) {
+        QByteArray b;
+        ok = readBytes(xs[i].start, xs[i].length, &b, &e);
+        raw += b;
+    }
+    ok = ok && Dir::parse(ind, raw, d, &problems, &e);
+    if (!ok) problems = QStringList{e};
+    for (const QString &p : std::as_const(problems)) c->r.errors << path + ": " + p;
+    return ok;
+}
+
+// What an entry names: where it lies noted, a directory gone into.
+void Disc::checkEntry(const Entry &x, const QString &path, quint32 dirInd, int depth, Checking *c) const {
+    if (newMap() && (x.isDir() || x.length)) {
+        const quint32 id = (x.ind >> 8) & 0x7FFF;
+        c->claims[id] << path;
+        if (x.isDir()) c->dirCount[id]++;
+    }
+    const quint64 at = quint64(x.ind) << 8;              // (D's: a new map's address is an object, not a place)
+    if (x.isDir()) {
+        checkDirectory(x.ind, path, dirInd, depth + 1, c);
+        if (!newMap()) c->used << qMakePair(Extent{at, DirBytes}, path);
+        return;
+    }
+    QVector<Extent> xs;
+    QString e;
+    if (!objectExtents(x.ind, x.length, &xs, &e)) c->r.errors << path + ": " + e;
+    else if (!newMap() && x.length) c->used << qMakePair(Extent{at, (x.length + 255) / 256 * 256}, path);
+}
+
+// E, F: every disc object belongs to the directory tree; none holds two directories.
+void Disc::checkObjects(Checking *c) const {
+    const QSet<quint32> ids = m_map.ids();
+    for (quint32 id : ids)
+        if (id > 2 && !c->claims.contains(id))
+            c->r.errors << QString("disc object %1 is allocated in the map but no directory holds it (lost)").arg(id);
+    for (auto it = c->claims.constBegin(); it != c->claims.constEnd(); ++it) {
+        if (it.key() == 2) continue;
+        if (!ids.contains(it.key())) c->r.errors << it.value().first() + ": its disc object is not in the map";
+        if (c->dirCount.value(it.key()) > 1)
+            c->r.errors << QString("disc object %1 holds more than one directory: %2")
+                               .arg(it.key()).arg(it.value().join(", "));
+    }
+}
+
+// D: no two objects overlap, and none lies in free space.
+void Disc::checkOverlaps(Checking *c) const {
+    auto &used = c->used;
+    for (const Adfs::FsMap::Run &r : m_oldMap.runs)
+        used << qMakePair(Extent{quint64(r.start) * 256, quint64(r.len) * 256}, QString("free space"));
+    std::sort(used.begin(), used.end(), [](const QPair<Extent, QString> &a, const QPair<Extent, QString> &b) {
+        return a.first.start < b.first.start;
+    });
+    for (int i = 1; i < used.size(); ++i)
+        if (used[i].first.start < used[i - 1].first.start + used[i - 1].first.length)
+            c->r.errors << QString("%1 and %2 overlap").arg(used[i - 1].second, used[i].second);
 }
 
 } // namespace Arc

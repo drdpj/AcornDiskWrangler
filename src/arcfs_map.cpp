@@ -166,63 +166,74 @@ void NewMap::refresh() {
     m_frags = out;
 }
 
-bool NewMap::allocate(quint64 bytes, quint32 *id, QString *err) {
+// What to take from which free fragment for need map bits: (fragment, bits). A fragment taken in part leaves a free
+// fragment of at least minBits.
+bool NewMap::chooseFree(quint32 need, QVector<QPair<int, quint32>> *take, QString *err) const {
     const quint32 bpmb = m_rec.bpmb(), mb = minBits();
-    const quint32 need = qMax<quint32>(mb, quint32((bytes + bpmb - 1) / bpmb));
     // the free fragments that lie on the disc, by disc address (the map's order)
     QVector<int> freeIdx;
     quint64 total = 0;
     for (int i = 0; i < m_frags.size(); ++i)
         if (m_frags[i].free && m_frags[i].start < m_rec.discSize) { freeIdx << i; total += m_frags[i].bits; }
     if (total < need) {
-        *err = QString("there isn't room on the disc (%1 bytes needed, %2 free)").arg(quint64(need) * bpmb).arg(total * bpmb);
+        *err = QString("there isn't room on the disc (%1 bytes needed, %2 free)")
+                   .arg(quint64(need) * bpmb).arg(total * bpmb);
         return false;
     }
-    // what to take from which free fragment: a fragment taken in part leaves a free fragment of at least minBits
-    QVector<QPair<int, quint32>> take;
-    auto fits = [&](quint32 have, quint32 want) { return have == want || have >= want + mb; };
+    const auto fits = [mb](quint32 have, quint32 want) { return have == want || have >= want + mb; };
     for (int i : std::as_const(freeIdx))
-        if (fits(m_frags[i].bits, need)) { take << qMakePair(i, need); break; }
-    if (take.isEmpty())                    // the first that holds it, all of it (what is over is too small to keep free)
-        for (int i : std::as_const(freeIdx))
-            if (m_frags[i].bits >= need) { take << qMakePair(i, m_frags[i].bits); break; }
-    if (take.isEmpty()) {                  // several: the largest first
-        std::stable_sort(freeIdx.begin(), freeIdx.end(), [&](int a, int b) { return m_frags[a].bits > m_frags[b].bits; });
-        quint32 left = need;
-        for (int i : std::as_const(freeIdx)) {
-            if (!left) break;
-            const quint32 have = m_frags[i].bits;
-            quint32 n = have <= left ? have : qMax(left, mb);
-            if (!fits(have, n)) n = have;
-            take << qMakePair(i, n);
-            left -= qMin(left, n);
-        }
-        if (left) { *err = "there isn't room on the disc"; return false; }
+        if (fits(m_frags[i].bits, need)) { *take << qMakePair(i, need); return true; }
+    // the first that holds it, all of it (what is over is too small to keep free)
+    for (int i : std::as_const(freeIdx))
+        if (m_frags[i].bits >= need) { *take << qMakePair(i, m_frags[i].bits); return true; }
+    // several: the largest first
+    std::stable_sort(freeIdx.begin(), freeIdx.end(),
+                     [this](int a, int b) { return m_frags[a].bits > m_frags[b].bits; });
+    quint32 left = need;
+    for (int i : std::as_const(freeIdx)) {
+        if (!left) break;
+        const quint32 have = m_frags[i].bits;
+        quint32 n = have <= left ? have : qMax(left, mb);
+        if (!fits(have, n)) n = have;
+        *take << qMakePair(i, n);
+        left -= qMin(left, n);
     }
-    // the id: unused, and from the zone of the first fragment (FileCore looks for an object from zone id / ids per
-    // zone onwards), else from any zone
+    if (left) *err = "there isn't room on the disc";
+    return !left;
+}
+
+// An unused object id, from the zone of the object's first fragment (FileCore looks for an object from zone id / ids
+// per zone onwards), else from any zone. 0: none.
+quint32 NewMap::unusedId(int zone) const {
     const QSet<quint32> used = ids();
-    const quint32 ipz = qMax<quint32>(1, m_rec.idsPerZone()), maxId = (m_rec.idLen >= 31 ? 0x7FFFFFFFu : (1u << m_rec.idLen) - 1);
-    const int z0 = m_frags[take.first().first].zone;
-    quint32 got = 0;
-    for (int k = 0; k < m_rec.nzones && !got; ++k) {
-        const quint32 z = quint32((z0 + k) % m_rec.nzones);
-        for (quint32 c = qMax<quint32>(3, z * ipz); c < (z + 1) * ipz && c <= maxId; ++c)
-            if (!used.contains(c)) { got = c; break; }
+    const quint32 ipz = qMax<quint32>(1, m_rec.idsPerZone());
+    const quint32 maxId = m_rec.idLen >= 31 ? 0x7FFFFFFFu : (1u << m_rec.idLen) - 1;
+    for (int k = 0; k < m_rec.nzones; ++k) {
+        const quint32 z = quint32((zone + k) % m_rec.nzones);
+        for (quint32 id = qMax<quint32>(3, z * ipz); id < (z + 1) * ipz && id <= maxId; ++id)
+            if (!used.contains(id)) return id;
     }
+    return 0;
+}
+
+bool NewMap::allocate(quint64 bytes, quint32 *id, QString *err) {
+    const quint32 bpmb = m_rec.bpmb();
+    const quint32 need = qMax<quint32>(minBits(), quint32((bytes + bpmb - 1) / bpmb));
+    QVector<QPair<int, quint32>> take;
+    if (!chooseFree(need, &take, err)) return false;
+    const quint32 got = unusedId(m_frags[take.first().first].zone);
     if (!got) { *err = "the map has no unused object id left"; return false; }
     for (const auto &t : std::as_const(take)) {
-        Fragment &f = m_frags[t.first];
-        if (t.second < f.bits) {
-            Fragment rest = f;
+        if (t.second < m_frags[t.first].bits) {
+            Fragment rest = m_frags[t.first];
             rest.bit += t.second;
             rest.bits -= t.second;
-            m_frags << rest;               // stays free; f is taken from here on (the reference is not used again)
+            m_frags << rest;               // stays free
         }
-        Fragment &g = m_frags[t.first];
-        g.bits = t.second;
-        g.free = false;
-        g.id = got;
+        Fragment &f = m_frags[t.first];
+        f.bits = t.second;
+        f.free = false;
+        f.id = got;
     }
     refresh();
     *id = got;
