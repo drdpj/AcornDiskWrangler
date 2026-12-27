@@ -592,6 +592,7 @@ void MainWindow::showCheck(const dw::fs::Report &, const QVector<dw::fs::Report>
             for (const QString &e : dr.warnings) r.warnings << m_doc.dfsDriveName(s) + ": " + e;
             r.info += dr.info;
         }
+    if (const QString sides = m_doc.disc().sameSidesWarning(); !sides.isEmpty()) r.info << sides;
     if (m_img.needsPadding())
         r.warnings << QString("the image file is %1 bytes shorter than a full disc; it will be padded with zeros when saved")
                           .arg(m_img.fullSize() - m_img.fileSize());

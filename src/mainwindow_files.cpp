@@ -465,7 +465,7 @@ QVector<dw::TransferItem> MainWindow::readToExtract(const QVector<Item> &items, 
     for (const Item &i : items) {
         QVector<dw::TransferItem> one;
         QString err;
-        if (!exportItems({i}, &one, &err)) {
+        if (!exportItems({i}, &one, &err, errors)) {
             *errors << QString("%1: %2").arg(pathShown(i.mount, i.path), err);
             continue;
         }
