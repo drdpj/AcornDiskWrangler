@@ -290,7 +290,7 @@ the load address, exec address, attributes (OS_File's, in the low byte; the rest
 - `CavePlus.ZIP` (203 entries, addresses, folders), `CPMTube.zip` (26, date-stamped types; rubbish above the low byte of the attributes), both made
   by system 13 (Acorn), and `usbfssrc060.zip`, whose field in the central directory gives its length as 24, counting its own four-byte header,
   where 20 bytes follow. Python's `zipfile` refuses that zip; we take what is there.
-- `testdata/ZIP` has more (30 Dec 2026): 10 from mdfs.net made by BBCZip and others, whole, and 6 of RISC OS Open's packages.
+- `testdata/ZIP` has more (30 Dec 2026): 9 from mdfs.net made by BBCZip and others, whole, and 6 of RISC OS Open's packages.
 - Described in J.G. Harston's *Storing Acorn/BBC metadata on other systems* (mdfs.net, `Docs/Comp/BBC/Filing/Metadata`), which agrees with all this and adds:
   - names: `/` parts folders in a zip and `.` does on a disc, so `6502-Z80/BBC` is stored as `6502-Z80.BBC`; likewise `# $ @ & %` stand for `? > = + ;`. They are turned back
     only for an entry with the field, and only that way round: an Acorn name can't hold the first five, while a `+` in a zip may be a `+`;
