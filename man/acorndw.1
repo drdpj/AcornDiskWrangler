@@ -9,7 +9,7 @@
 .ss 12 0
 .nh
 .SH NAME
-acorndw \- list, extract, add and change files on Acorn disc and tape images
+acorndw \- list, extract, add and change files on Acorn disc and tape images, and read zip files
 .SH SYNOPSIS
 .B acorndw
 .RI [ "global options" ]
@@ -62,7 +62,15 @@ Acorn DOS Plus 800K discs, the Master 512's 640K ADFS/DOS Plus hybrid (its ADFS 
 .IP \(bu
 BBC Micro and Electron cassette tapes
 .RI ( .uef ,
-compressed or not).
+compressed or not);
+.IP \(bu
+zip files
+.RI ( .zip ),
+which can only be read. Their files have the load and exec addresses and attributes RISC OS's zip programs keep, or
+those of
+.I .inf
+files or HostFS names in the zip. A path is the name in the zip, its folders parted by /; a name shown with a / that
+the zip keeps as a . can be typed either way.
 .PP
 A floppy may also be in an ImageDisk
 .RI ( .imd ),

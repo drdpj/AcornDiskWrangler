@@ -50,6 +50,12 @@ void MainWindow::droppedOnDisc(dw::ui::VolumePane *pane, QTreeWidgetItem *target
         if (!dropImages(PaneTape, paths, [this](const QStringList &r) { tapeImportPaths(r); })) tapeImportPaths(paths);
         return;
     }
+    if (pane == m_zipTree) {                     // nothing can be added to a zip; disc images open as they do on a disc
+        if (!dropImages(PaneZip, paths, [](const QStringList &) {}))
+            QMessageBox::warning(this, "Read-only", "Nothing was added: " + readOnlyReason() + ".\n\nTo open a file, drop it "
+                                                    "on the menu bar or the button bar.");
+        return;
+    }
     if (pane == m_arcTree) {                     // disc images open in their own windows; other files go in the directory
         const quint32 dir = arcTargetDir(target);
         if (!dropImages(PaneArc, paths, [this, dir](const QStringList &r) { arcImportPaths(r, dir); })) arcImportPaths(paths, dir);
@@ -90,7 +96,8 @@ bool MainWindow::dropImages(int pane, const QStringList &paths, std::function<vo
     for (const QString &p : paths) {
         if (QFileInfo(p).isDir()) continue;
         DiskInfo i = detectDisk(p);
-        if (i.kind != DiskInfo::Unknown) { images << p; kinds << i.description; }
+        // a zip dropped here goes on the disc as a file (owner, 30 Dec 2026); on the menu or button bar it opens
+        if (i.kind != DiskInfo::Unknown && i.kind != DiskInfo::Zip) { images << p; kinds << i.description; }
     }
     if (images.isEmpty()) return false;
     QTimer::singleShot(0, this, [this, pane, paths, images, kinds, importRest] {
@@ -420,10 +427,10 @@ bool MainWindow::itemsToExtract(QVector<Item> *items, QString *err) {
                 *items << Item(m_doc.dfsMount(x.side), dw::fs::Path({x.item->data(0, RoleName).toString()}));
         return true;
     }
-    const bool dos = dosActive(), tape = tapeActive(), arc = arcActive();
+    const bool dos = dosActive(), tape = tapeActive(), arc = arcActive(), zip = zipActive();
     QList<QTreeWidgetItem *> rows;
-    if (tape || arc) {
-        const auto chosen = (tape ? m_tapeTree : m_arcTree)->selectedItems();
+    if (tape || arc || zip) {
+        const auto chosen = currentTree()->selectedItems();
         for (QTreeWidgetItem *it : chosen) if (!it->data(0, RoleIsRoot).toBool()) rows << it;
     } else if (dos) {
         const auto files = dosSelected();
@@ -433,7 +440,7 @@ bool MainWindow::itemsToExtract(QVector<Item> *items, QString *err) {
         for (const Sel &x : objects) rows << x.item;
     }
     if (rows.isEmpty()) {
-        const int mount = tape ? m_doc.tapeMount() : arc ? m_doc.arcMount() : dos ? m_doc.dosMount() : m_doc.adfsMount();
+        const int mount = zip ? m_doc.zipMount() : tape ? m_doc.tapeMount() : arc ? m_doc.arcMount() : dos ? m_doc.dosMount() : m_doc.adfsMount();
         QVector<dw::fs::Entry> root;
         const dw::fs::Volume *v = m_doc.disc().volume(mount);
         if (!v || !v->list(dw::fs::Path(), &root, err)) return false;

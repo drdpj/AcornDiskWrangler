@@ -12,6 +12,12 @@ GUI test.
   fills its hooks with its own dialogs, texts and rules. The tests reach the window through the kit (`document()` typed
   as `Adfs::OpenedDisc`, `pane(group)`, `openFile`, `DiscWindow::all()`; `tests/windowhelp.h` has the casts); the
   window has no forwards for them.
+- **Zip files** (series acorn-zip). As a tape: `OpenedDisc` with one read-only mount, pane group "Zip" (`PaneZip`, `m_zipTree`,
+  `zipActive()`), nothing to stage (`Disc::staged()` is null). Its rows come from their entries alone (`decorateZipRow`); a
+  row's `RoleParent` is its folder's `ZipVolume::dirId`. What a copied file is, ADFS's, DFS's or a plain one, is its
+  item's own `sourceFs` (`Volume::sourceFsOf`), so the import needs no rule for zips. A drag to another program names one
+  source for all (`dragSpec`). A zip dropped on a list is a file for the disc (`dropImages` passes it by); on the menu
+  bar or button bar the kit opens it.
 - **Tapes** (series cfs-1, cfs-2). A tape is the same window and document as a disc: `OpenedDisc` in its tape mode, one pane
   group "Tape" (`PaneTape`, `m_tapeTree`, `tapeActive()`), columns Name Attr (P = protected) Load Exec Length Blocks
   Problem, rows in tape order by each file's own name (`RoleName` holds the unique name, which drags, Copy and the

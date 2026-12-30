@@ -441,12 +441,15 @@ void OpenedDisc::close() {
     m_cfs.reset();
     m_tape.close();
     m_tapeReadOnly.clear();
+    m_zip.reset();
 }
 
 int OpenedDisc::tapeMount() const {
     for (int i = 0; i < m_disc.mounts().size(); ++i) if (m_disc.mounts()[i].group == "Tape") return i;
     return -1;
 }
+
+int OpenedDisc::zipMount() const { return isZip() ? 0 : -1; }
 
 int OpenedDisc::arcMount() const {
     for (int i = 0; i < m_disc.mounts().size(); ++i) if (m_disc.mounts()[i].group == "Arc") return i;
@@ -496,6 +499,7 @@ bool OpenedDisc::open(const QString &path, const DiskInfo &info, QString *err) {
         m_info = DiskInfo();
         return false;
     case DiskInfo::Tape: return openTape(path, err);
+    case DiskInfo::Zip: return openZip(path, err);
     default: break;
     }
     const bool raw = kind == DiskInfo::Dfs || kind == DiskInfo::DosPc || kind == DiskInfo::DosAcorn800 ||
@@ -528,6 +532,17 @@ bool OpenedDisc::openTape(const QString &path, QString *err) {
     else if (!QFileInfo(path).isWritable()) m_tapeReadOnly = "the tape file can't be written";
     m_tape.setWritable(m_tapeReadOnly.isEmpty());
     m_disc.addMount({"tape", m_cfs, !m_tapeReadOnly.isEmpty(), m_tapeReadOnly, "Tape"});
+    return true;
+}
+
+bool OpenedDisc::openZip(const QString &path, QString *err) {
+    auto zip = std::make_shared<Acorn::ZipVolume>();
+    if (!zip->open(path, err)) { close(); return false; }
+    m_zip = zip;
+    m_disc.setStaged(nullptr);
+    m_disc.addMount({"zip", m_zip, true, Acorn::ZipVolume::readOnlyWhy(), "Zip"});
+    m_info.description = QString("Zip file: %1 file%2").arg(m_zip->files()).arg(m_zip->files() == 1 ? "" : "s");
+    if (m_zip->acornFiles()) m_info.description += ", with Acorn addresses";
     return true;
 }
 
@@ -669,6 +684,7 @@ void OpenedDisc::reloadMounts() {
 }
 
 bool OpenedDisc::save(QString *err, bool backup) {
+    if (isZip()) { *err = Acorn::ZipVolume::readOnlyWhy(); return false; }
     if (m_tape.isOpen()) {                        // the checked save (commitWith checks the tape first), read back
         if (!m_tape.hasPending()) return true;
         dw::tape::TapeFile::SaveOptions o;
@@ -693,6 +709,7 @@ bool OpenedDisc::save(QString *err, bool backup) {
 }
 
 bool OpenedDisc::saveAs(const QString &path, dw::device::Kind kind, QString *err) {
+    if (isZip()) { *err = Acorn::ZipVolume::readOnlyWhy(); return false; }
     if (m_tape.isOpen()) return saveTapeAs(path, m_tape.gzip(), err);   // UEF as it was opened (gzip or not)
     if (kind == dw::device::Kind::None || kind == m_img.containerKind()) return m_img.moveToCopy(path, err) && save(err, false);
     if (!writeCopy(path, kind, QString(), true, err)) return false;
@@ -737,7 +754,7 @@ bool OpenedDisc::saveTapeAs(const QString &path, bool gz, QString *err) {
 bool OpenedDisc::convertible(QString *why) const {
     dw::device::RawLayout l;
     QString w;
-    if (!m_img.isOpen()) w = m_tape.isOpen() ? "a tape is not a disc" : "no disc";
+    if (!m_img.isOpen()) w = m_tape.isOpen() ? "a tape is not a disc" : isZip() ? "a zip file is not a disc" : "no disc";
     else if (rawLayoutFor(m_info, &l, &w)) return true;
     if (why) *why = w;
     return false;
@@ -830,6 +847,7 @@ void OpenedDisc::revert() {
 
 QString OpenedDisc::readOnlyWhy(int mount) const {
     if (m_tape.isOpen()) return m_tapeReadOnly;
+    if (isZip()) return Acorn::ZipVolume::readOnlyWhy();
     if (!m_img.isOpen()) return "no disc";
     if (!m_img.editable())
         return m_img.isAdfs() && !m_img.openReport().ok() ? "the free space map or directories are damaged (Tools > Check disc)"

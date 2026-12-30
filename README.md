@@ -71,13 +71,22 @@ Delete work as on a disc, changing only that file on the tape. Save writes the t
 not); Save As offers both. **File > New disc image** makes an empty tape (Tape (UEF)). A file with a problem and the
 unrecognised data are kept as they are. A ZX Spectrum or Amstrad CPC tape (TZX, CDT, TAP) is named, not opened.
 
+**Zip files**: a `.zip` opens in a window with one tab, **Zip**, showing its folders and files with the load and exec
+addresses, attributes and file types they had, so that dragged (or copied and pasted) onto a disc they are what they
+were. These are read from the information RISC OS's own zip programs keep with each file, from `.inf` files in the zip
+(`GAME.inf` beside `GAME`; they aren't listed), or from RISC OS HostFS names (`Prog,ffb`). Files with none of these
+are plain files. A RISC OS name with a `/` in it, stored in the zip with a `.`, is shown with its `/` again, and a name
+longer than the disc allows is cut. Zips can only be read: nothing in one is changed. Drop a zip on the menu bar or the
+button bar to open it; dropped on the files of an open disc, the zip itself is added to the disc as a file.
+
 The format is worked out from the disc's contents, then its name and size. **File > New disc image** makes a blank
 disc of any of these types (ADFS D, E and F as RISC OS 3.11's `*Format` makes them). A new DOS Plus 640K disc needs Acorn's DOSBOOT boot code, which isn't included: point
 it at an existing Master 512 disc image or a DOSBOOT file.
 
 ## Using it
 * **One disc per window.** File > Open uses a new window if this one already has a disc. Dropping a disc image on
-  a window opens it too; on a hard disc you're asked whether to open it or copy it on as a file.
+  a window opens it too; on a hard disc you're asked whether to open it or copy it on as a file. Anything dropped on
+  the menu bar or the button bar is opened, in a new window if this one already has a disc.
 * **Copy files** by dragging them between windows, between the tabs of one window, or between the two sides of a
   DFS disc (drop them on the other drive's row), or with Copy and Paste (Ctrl+C / Ctrl+V, Cmd+C / Cmd+V on a Mac).
   Names, load/exec addresses and attributes are converted to suit the destination: a DFS file `P.GAME` dropped into

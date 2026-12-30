@@ -110,10 +110,12 @@ public:
     bool setBootOption(int opt);                     // staged like any edit; shows a message on failure
     bool save() override;
     bool dosEditable() const { return m_img.editable() && m_doc.dosOk(); }
+    dw::DragSpec dragSpec(int pane) const;          // how files copied out of a pane are written, and what they are said to be
     RetroFiles::HostNames extractNames() const;     // Tools: .inf sidecars, HostFS names or neither
     bool dosActive() const;
     bool tapeActive() const;                             // a tape is open (its pane is the only one)
     bool arcActive() const;                              // an Archimedes floppy (ADFS D, E, F) is open (its pane is the only one)
+    bool zipActive() const { return m_doc.isZip(); }     // a zip file is open (its pane is the only one)
     QString readOnlyReason() const;                      // empty if the pane in use can be changed
     using DiscWindow::readOnlyReason;
 
@@ -140,7 +142,7 @@ public:
 
 protected:
     ActionSpec actionSpec(Act a) const override;
-    QStringList paneGroups() const override { return {"ADFS", "DOS", "DFS", "Tape", "Arc"}; }
+    QStringList paneGroups() const override { return {"ADFS", "DOS", "DFS", "Tape", "Arc", "Zip"}; }
     QString paneTitle(const QString &group) const override;
     void refreshChanged(const QVector<int> &mounts) override;
     bool paneShown(const QString &group) const override;
@@ -338,6 +340,7 @@ private:
     // decorateRow's parts: a root's row, and a row of each pane (pos: its place among the rows of its directory)
     void decorateRoot(QTreeWidgetItem *it, int mount, const dw::fs::Path &path) const;
     void decorateTapeRow(QTreeWidgetItem *it, const dw::fs::Entry &entry, int pos) const;
+    void decorateZipRow(QTreeWidgetItem *it, const dw::fs::Path &path, const dw::fs::Entry &entry) const;
     void decorateArcRow(QTreeWidgetItem *it, int mount, const dw::fs::Path &path, int pos) const;
     void decorateAdfsRow(QTreeWidgetItem *it, int mount, const dw::fs::Path &path, int pos) const;
     void decorateDosRow(QTreeWidgetItem *it, int mount, const dw::fs::Path &path, int pos) const;
@@ -346,7 +349,7 @@ private:
     Adfs::OpenedDisc m_doc;
     Adfs::Image &m_img = m_doc.image();
     dw::fat::Volume &m_dos = m_doc.dos();
-    DropTree *m_tree = nullptr, *m_dosTree = nullptr, *m_dfsTree = nullptr, *m_tapeTree = nullptr, *m_arcTree = nullptr;
+    DropTree *m_tree = nullptr, *m_dosTree = nullptr, *m_dfsTree = nullptr, *m_tapeTree = nullptr, *m_arcTree = nullptr, *m_zipTree = nullptr;
     QTabWidget *m_tabs = nullptr;
     QLabel *m_status;
     QAction *m_actOpen, *m_actSave, *m_actSaveAs, *m_actRevert, *m_actClose, *m_actQuit, *m_actCopy, *m_actPaste;

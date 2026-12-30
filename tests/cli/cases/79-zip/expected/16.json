@@ -1,0 +1,166 @@
+{
+    "changes": [
+    ],
+    "command": "ls",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img3.adf",
+    "ok": true,
+    "result": {
+        "entries": [
+            {
+                "accessed": null,
+                "attrs": {
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": false,
+                    "write": false
+                },
+                "created": null,
+                "display": "$.APP",
+                "kind": "dir",
+                "modified": null,
+                "name": "APP",
+                "path": [
+                    "APP"
+                ],
+                "problem": null,
+                "size": 0,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "2006-04-04T08:38:09",
+                    "exec": "12345678",
+                    "load": "FFFFEB4E",
+                    "locked": false,
+                    "pubread": true,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FEB",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.APP.!Run",
+                "kind": "file",
+                "modified": "2006-04-04T08:38:09",
+                "name": "!Run",
+                "path": [
+                    "APP",
+                    "!Run"
+                ],
+                "problem": null,
+                "size": 7,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "00003000",
+                    "load": "00003000",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "write": true
+                },
+                "created": null,
+                "display": "$.APP.TOOLONGANA",
+                "kind": "file",
+                "modified": null,
+                "name": "TOOLONGANA",
+                "path": [
+                    "APP",
+                    "TOOLONGANA"
+                ],
+                "problem": null,
+                "size": 20,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1994-05-06T07:08:10",
+                    "exec": "5179EF28",
+                    "load": "FFFFFA45",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFA",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Code",
+                "kind": "file",
+                "modified": "1994-05-06T07:08:10",
+                "name": "Code",
+                "path": [
+                    "Code"
+                ],
+                "problem": null,
+                "size": 8,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1901-05-13T02:22:25",
+                    "exec": "FFFF8023",
+                    "load": "FFFF1900",
+                    "locked": true,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "F19",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.GAME",
+                "kind": "file",
+                "modified": "1901-05-13T02:22:25",
+                "name": "GAME",
+                "path": [
+                    "GAME"
+                ],
+                "problem": null,
+                "size": 600,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1994-05-06T07:08:10",
+                    "exec": "5179EF28",
+                    "load": "FFFFFF45",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFF",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Notes/old",
+                "kind": "file",
+                "modified": "1994-05-06T07:08:10",
+                "name": "Notes/old",
+                "path": [
+                    "Notes/old"
+                ],
+                "problem": null,
+                "size": 23,
+                "sizeExact": true
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "ADFS",
+    "warnings": [
+    ]
+}

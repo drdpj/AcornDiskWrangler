@@ -1,0 +1,139 @@
+{
+    "changes": [
+    ],
+    "command": "ls",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "hostfs.zip",
+    "ok": true,
+    "result": {
+        "entries": [
+            {
+                "accessed": null,
+                "attrs": {
+                },
+                "created": null,
+                "display": "/__",
+                "kind": "dir",
+                "modified": null,
+                "name": "__",
+                "path": [
+                    "__"
+                ],
+                "problem": null,
+                "size": 0,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "5179EF28",
+                    "execute": false,
+                    "load": "FFFFFF45",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFF",
+                    "write": true
+                },
+                "created": null,
+                "display": "/__/up",
+                "kind": "file",
+                "modified": "1994-05-06T07:08:10",
+                "name": "up",
+                "path": [
+                    "__",
+                    "up"
+                ],
+                "problem": null,
+                "size": 33,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "5179EF28",
+                    "execute": false,
+                    "load": "FFFFFA45",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFA",
+                    "write": true
+                },
+                "created": null,
+                "display": "/Code,ffa",
+                "kind": "file",
+                "label": "Code",
+                "modified": "1994-05-06T07:08:10",
+                "name": "Code,ffa",
+                "path": [
+                    "Code,ffa"
+                ],
+                "problem": null,
+                "size": 8,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "5179EF28",
+                    "execute": false,
+                    "load": "FFFFFF45",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFF",
+                    "write": true
+                },
+                "created": null,
+                "display": "/Notes.old",
+                "kind": "file",
+                "label": "Notes/old",
+                "modified": "1994-05-06T07:08:10",
+                "name": "Notes.old",
+                "path": [
+                    "Notes.old"
+                ],
+                "problem": null,
+                "size": 23,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "00008023",
+                    "execute": false,
+                    "load": "00001900",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "write": true
+                },
+                "created": null,
+                "display": "/Raw,00001900-00008023",
+                "kind": "file",
+                "label": "Raw",
+                "modified": "1994-05-06T07:08:10",
+                "name": "Raw,00001900-00008023",
+                "path": [
+                    "Raw,00001900-00008023"
+                ],
+                "problem": null,
+                "size": 4,
+                "sizeExact": true
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "zip",
+    "warnings": [
+    ]
+}

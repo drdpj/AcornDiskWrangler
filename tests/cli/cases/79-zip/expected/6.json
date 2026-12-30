@@ -1,0 +1,31 @@
+{
+    "changes": [
+    ],
+    "command": "check",
+    "dryRun": false,
+    "error": {
+        "code": 4,
+        "kind": "check",
+        "message": "1 error(s) found",
+        "path": null
+    },
+    "exit": 4,
+    "image": "bad.zip",
+    "ok": false,
+    "result": {
+        "errors": [
+            "A.PROG: its data is damaged: the checksum is wrong"
+        ],
+        "info": [
+            "3 of 4 files unpacked, each with the right checksum"
+        ],
+        "warnings": [
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": null,
+    "warnings": [
+    ]
+}

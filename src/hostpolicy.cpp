@@ -32,43 +32,61 @@
 #include <memory>
 
 // --- .inf sidecar files:  NAME LOAD EXEC [LENGTH] [ATTR|L|Locked]
-bool readInf(const QString &hostPath, InfData *out) {
+bool parseInf(const QString &text, const QString &hostName, InfData *out) {
     dw::dfs::Inf i;
-    if (!dw::dfs::readInf(hostPath, &i)) return false;
+    if (!dw::dfs::parseInfLine(text, &i)) return false;
     InfData d;
     d.name = i.name;
     d.dir = i.dir;
-    QFile f(dw::dfs::infPathFor(hostPath));
     static const QRegularExpression spaces("\\s+"), copyNumber(" \\(\\d+\\)$");     // "NAME (2)": a copy's host name
-    if (i.dir.isNull() && f.open(QIODevice::ReadOnly)) {
-        const QString line = QString::fromLatin1(f.readLine()).trimmed();
-        const bool quoted = line.startsWith('"') && line.indexOf('"', 1) > 0;
+    QString line = text.trimmed();
+    const bool quoted = line.startsWith('"') && line.indexOf('"', 1) > 0;
+    if (i.dir.isNull()) {
         const QString whole = quoted ? line.mid(1, line.indexOf('"', 1) - 1) : line.section(spaces, 0, 0);
-        QString host = QFileInfo(hostPath).fileName();
+        QString host = hostName;
         host.remove(copyNumber);
         if (whole.contains('.') && (quoted || host == whole)) d.name = whole;
     }
     d.load = i.load;
     d.exec = i.exec;
-    if (i.hasAccess)
+    if (i.hasAccess) {
         d.flags = quint8(((i.access & dw::dfs::InfR) ? Adfs::FlagR : 0) | ((i.access & dw::dfs::InfW) ? Adfs::FlagW : 0) |
                          ((i.access & dw::dfs::InfE) ? Adfs::FlagE : 0) | ((i.access & dw::dfs::InfL) ? Adfs::FlagL : 0));
-    // the core keeps only the low four access bits: RISC OS's public r and w (bits 4, 5) read from the line here, the
-    // fields as the core takes them (NAME LOAD EXEC LENGTH ACCESS, the name maybe quoted)
-    if (i.hasAccess) {
-        QFile g(dw::dfs::infPathFor(hostPath));
-        if (g.open(QIODevice::ReadOnly)) {
-            QString line = QString::fromLatin1(g.readLine()).trimmed();
-            if (line.startsWith('"') && line.indexOf('"', 1) > 0) line = line.mid(line.indexOf('"', 1) + 1);
-            else line = line.section(spaces, 1);
-            const QStringList t = line.split(spaces, Qt::SkipEmptyParts);
-            bool ok = false;
-            const uint a = t.size() > 3 ? t[3].toUInt(&ok, 16) : 0;
-            if (ok) { d.pubRead = a & 0x10; d.pubWrite = a & 0x20; }
-        }
+        // the core keeps only the low four access bits: RISC OS's public r and w (bits 4, 5) read from the line here, the
+        // fields as the core takes them (NAME LOAD EXEC LENGTH ACCESS, the name maybe quoted)
+        line = quoted ? line.mid(line.indexOf('"', 1) + 1) : line.section(spaces, 1);
+        const QStringList t = line.split(spaces, Qt::SkipEmptyParts);
+        bool ok = false;
+        const uint a = t.size() > 3 ? t[3].toUInt(&ok, 16) : 0;
+        if (ok) { d.pubRead = a & 0x10; d.pubWrite = a & 0x20; }
     }
     *out = d;
     return true;
+}
+
+bool readInf(const QString &hostPath, InfData *out) {
+    const QString p = dw::dfs::infPathFor(hostPath);
+    QFile f(p);
+    return !p.isEmpty() && f.open(QIODevice::ReadOnly) &&
+           parseInf(QString::fromLatin1(f.readLine()), QFileInfo(hostPath).fileName(), out);
+}
+
+void applyInf(const InfData &inf, dw::TransferItem *it) {
+    if (!inf.name.isEmpty()) it->name = inf.name;
+    if (!inf.dir.isNull() && dw::dfs::validDir(inf.dir)) { it->name = QString(inf.dir) + "." + it->name; it->sourceFs = "dfs"; }
+    else it->sourceFs = "adfs";
+    QJsonObject a;
+    a["load"] = RetroFiles::hex8(it->sourceFs == "dfs" ? dw::dfs::extendAddr(inf.load & 0x3FFFF) : inf.load);
+    a["exec"] = RetroFiles::hex8(it->sourceFs == "dfs" ? dw::dfs::extendAddr(inf.exec & 0x3FFFF) : inf.exec);
+    QString access;
+    if (inf.flags & Adfs::FlagL) access += 'L';
+    if (inf.flags & Adfs::FlagW) access += 'W';
+    if (inf.flags & Adfs::FlagR) access += 'R';
+    if (inf.flags & Adfs::FlagE) access += 'E';
+    if (inf.pubWrite) access += 'w';                      // RISC OS's public access (ADFS D, E, F); 8-bit ADFS ignores it
+    if (inf.pubRead) access += 'r';
+    a["access"] = access;
+    it->attrs["acorn"] = a;
 }
 
 bool takeAtomHeaderErrors(QVector<dw::TransferItem> *items, QVector<dw::xfer::HostReadError> *errors) {
@@ -170,13 +188,17 @@ static void markAtomHeader(const QString &p, bool atm, bool atomInPc, dw::Transf
 // A file with a RISC OS HostFS name (no .inf read for it): its name and addresses from the name. asText: a plain name
 // read as HostFS reads it, as Text (FFF) dated by the file's time.
 static bool readHostFsName(const QString &p, dw::TransferItem *it, bool asText) {
+    const QFileInfo fi(p);
+    if (!applyHostFsName(fi.fileName() + (asText ? ",fff" : ""), fi.lastModified().toMSecsSinceEpoch(), it)) return false;
+    it->attrs.remove("hostfs");
+    return true;
+}
+
+bool applyHostFsName(const QString &hostName, qint64 mtimeMs, dw::TransferItem *it) {
     QString name;
     quint32 load = 0, exec = 0;
-    const QFileInfo fi(p);
-    if (!RetroFiles::parseHostFsName(fi.fileName() + (asText ? ",fff" : ""), fi.lastModified().toMSecsSinceEpoch(), &name, &load, &exec))
-        return false;
+    if (!RetroFiles::parseHostFsName(hostName, mtimeMs, &name, &load, &exec)) return false;
     it->name = name;
-    it->attrs.remove("hostfs");
     it->sourceFs = "adfs";
     QJsonObject a;
     a["load"] = RetroFiles::hex8(load);
@@ -217,21 +239,7 @@ dw::xfer::HostReadOptions acornHostRead(bool useInf, bool atm, bool atomInPc) {
             else it->attrs["hostfs"] = QJsonObject{{"plain", p}};
             return true;
         }
-        if (!inf.name.isEmpty()) it->name = inf.name;
-        if (!inf.dir.isNull() && dw::dfs::validDir(inf.dir)) { it->name = QString(inf.dir) + "." + it->name; it->sourceFs = "dfs"; }
-        else it->sourceFs = "adfs";
-        QJsonObject a;
-        a["load"] = RetroFiles::hex8(it->sourceFs == "dfs" ? dw::dfs::extendAddr(inf.load & 0x3FFFF) : inf.load);
-        a["exec"] = RetroFiles::hex8(it->sourceFs == "dfs" ? dw::dfs::extendAddr(inf.exec & 0x3FFFF) : inf.exec);
-        QString access;
-        if (inf.flags & Adfs::FlagL) access += 'L';
-        if (inf.flags & Adfs::FlagW) access += 'W';
-        if (inf.flags & Adfs::FlagR) access += 'R';
-        if (inf.flags & Adfs::FlagE) access += 'E';
-        if (inf.pubWrite) access += 'w';                  // RISC OS's public access (ADFS D, E, F); 8-bit ADFS ignores it
-        if (inf.pubRead) access += 'r';
-        a["access"] = access;
-        it->attrs["acorn"] = a;
+        applyInf(inf, it);
         return true;
     };
     return o;

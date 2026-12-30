@@ -109,6 +109,39 @@ def make_tape(out):
     body += cfs_file(b'EMPTY', b'', 0, 0)
     open(os.path.join(out, 't.uef'), 'wb').write(body)     # not compressed: the same bytes whatever zlib this machine has
 
+# Zip files (series acorn-zip), one for each way a zip keeps Acorn addresses, and one that is damaged. All stored but
+# riscos.zip's Squeezed, so that the others are the same bytes whatever zlib this machine has.
+def arc0(load, exec_, attr):           # RISC OS's own extra field, as its zip programs write it
+    return struct.pack('<HH4sIIII', 0x4341, 20, b'ARC0', load, exec_, attr, 0)
+
+def make_zip(out):
+    import zipfile
+    os.makedirs(out, exist_ok=True)
+    rnd = random.Random(11)
+    def write(name, members, system):
+        with zipfile.ZipFile(os.path.join(out, name), 'w') as z:
+            for m in members:
+                i = zipfile.ZipInfo(m[0], (1994, 5, 6, 7, 8, 10))
+                i.create_system = system
+                if len(m) > 2: i.extra = m[2]
+                if len(m) > 3: i.compress_type = m[3]
+                z.writestr(i, m[1])
+    game = rnd.randbytes(600)
+    write('riscos.zip', [('APP/', b'', arc0(0xFFFFFD4E, 0x12345678, 0x13)), ('APP/!Run', b'Run me\n', arc0(0xFFFFEB4E, 0x12345678, 0x13)),
+                         ('APP/TOOLONGANAME', b'cut to ten on a disc', arc0(0x3000, 0x3000, 3)),
+                         ('6502-Z80.BBC', b'its name has a / on a disc', arc0(0xFFF1C73D, 0xC9A43150, 0x13320457)),
+                         ('GAME', game, arc0(0xFFFF1900, 0xFFFF8023, 0x0B)), ('D/DATA', b'in a folder of one letter', arc0(0x5000, 0, 3)),
+                         ('WHAT#', b'its name has a ? on a disc, and its field stops after the load address', struct.pack('<HH4sI', 0x4341, 8, b'ARC0', 0x2000)),
+                         ('Squeezed', b'over and over ' * 500, arc0(0xE00, 0xE00, 3), zipfile.ZIP_DEFLATED)], 13)
+    write('inf.zip', [('GAME', game), ('GAME.inf', b'$.GAME     FF1900 FF8023 000258 L\r\n'), ('A.PROG', b'10 PRINT'),
+                      ('A.PROG.INF', b'A.PROG 001900 008023\n'), ('README.TXT', b'no .inf of its own'), ('LONE.inf', b'nobody\'s')], 3)
+    write('hostfs.zip', [('Code,ffa', b'a module'), ('Raw,00001900-00008023', b'code'), ('Notes.old', b'Text, beside the others'),
+                         ('../up', b'its folder is not above the zip\'s')], 3)
+    d = bytearray(open(os.path.join(out, 'inf.zip'), 'rb').read())
+    d[d.index(b'10 PRINT')] ^= 0xFF
+    open(os.path.join(out, 'bad.zip'), 'wb').write(d)
+    open(os.path.join(out, 'short.zip'), 'wb').write(d[:900])
+
 def make_pc(out):
     os.makedirs(out, exist_ok=True)
     for k in (360, 720, 1200, 1440):
@@ -135,5 +168,6 @@ if __name__ == '__main__':
     elif a[0] == 'host': make_host()
     elif a[0] == 'pc': make_pc(a[1])
     elif a[0] == 'tape': make_tape(a[1])
+    elif a[0] == 'zip': make_zip(a[1])
     elif a[0] == 'mapname': set_map_name(a[1])
     else: sys.exit(__doc__)

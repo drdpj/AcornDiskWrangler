@@ -15,7 +15,7 @@ floppies, DFS (.ssd/.dsd), PC FAT floppies, Acorn DOS Plus 800K, the Acorn 640K 
 Plus partition in `$.DOS.DRIVE_C` on an ADFS hard disc, Acorn Atom DOS discs (series atom: DFS's catalogue as the Atom's
 DOS keeps it, `dw::dfs::Layout::atom`); and (series cfs-1 and cfs-2) BBC Micro and Electron cassette
 tapes in UEF files, whose files can be copied onto discs and the computer, and which can be made and changed (files
-added, replaced, renamed, removed and moved, saved as the BBC's MOS saves them). One disc per window; files can be dragged between windows.
+added, replaced, renamed, removed and moved, saved as the BBC's MOS saves them). And zip files, read only, for the load and exec addresses they keep (series acorn-zip). One disc per window; files can be dragged between windows.
 Its sibling is CP/M Disk Wrangler (github.com/drdpj/CPMDiskWrangler): the two look and behave alike and share some
 files (see Build).
 

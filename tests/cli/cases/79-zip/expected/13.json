@@ -1,0 +1,96 @@
+{
+    "changes": [
+    ],
+    "command": "ls",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img2.ssd",
+    "ok": true,
+    "result": {
+        "entries": [
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "00E00",
+                    "load": "00E00",
+                    "locked": false
+                },
+                "created": null,
+                "display": "$.Squeeze",
+                "kind": "file",
+                "modified": null,
+                "name": "$.Squeeze",
+                "path": [
+                    "$.Squeeze"
+                ],
+                "problem": null,
+                "size": 7000,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "00000",
+                    "load": "00000",
+                    "locked": false
+                },
+                "created": null,
+                "display": "$.README_",
+                "kind": "file",
+                "modified": null,
+                "name": "$.README_",
+                "path": [
+                    "$.README_"
+                ],
+                "problem": null,
+                "size": 18,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "08023",
+                    "load": "01900",
+                    "locked": false
+                },
+                "created": null,
+                "display": "A.PROG",
+                "kind": "file",
+                "modified": null,
+                "name": "A.PROG",
+                "path": [
+                    "A.PROG"
+                ],
+                "problem": null,
+                "size": 8,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "38023",
+                    "load": "31900",
+                    "locked": true
+                },
+                "created": null,
+                "display": "$.GAME",
+                "kind": "file",
+                "modified": null,
+                "name": "$.GAME",
+                "path": [
+                    "$.GAME"
+                ],
+                "problem": null,
+                "size": 600,
+                "sizeExact": true
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "drive 0",
+    "warnings": [
+    ]
+}

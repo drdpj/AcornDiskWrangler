@@ -330,7 +330,7 @@ dw::fs::Placement MainWindow::placeInAdfs(const dw::TransferItem &it, const dw::
     }
     QString name;
     const QChar letter = dfsLetter(it, m_run.internal, &name);
-    p.name = fromAdfs(it) ? name : sanitizeName(name);
+    p.name = fromAdfs(it) && isValidName(name) ? name : sanitizeName(name);     // (a zip can hold longer names)
     if (!it.isDir && fromDfs(it)) placeDfsLetter(letter, &p);
     return p;
 }

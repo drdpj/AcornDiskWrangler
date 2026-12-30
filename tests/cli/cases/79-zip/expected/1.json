@@ -1,0 +1,192 @@
+{
+    "changes": [
+    ],
+    "command": "info",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "inf.zip",
+    "ok": true,
+    "result": {
+        "app": {
+            "description": "Zip file: 4 files, with Acorn addresses",
+            "fullSize": 0,
+            "kind": "zip",
+            "notes": [
+            ],
+            "sides": {
+                "confirmed": true,
+                "doubleSided": false,
+                "forced": false,
+                "order": null
+            }
+        },
+        "candidates": [
+            {
+                "description": "Zip file",
+                "evidence": [
+                    "it begins as a zip file does"
+                ],
+                "fsId": "zip",
+                "name": "Zip",
+                "notes": [
+                ],
+                "probe": "zip",
+                "safeToWrite": true,
+                "supported": true,
+                "tier": "certain"
+            }
+        ],
+        "chosen": {
+            "description": "Zip file",
+            "evidence": [
+                "it begins as a zip file does"
+            ],
+            "fsId": "zip",
+            "name": "Zip",
+            "notes": [
+            ],
+            "probe": "zip",
+            "safeToWrite": true,
+            "supported": true,
+            "tier": "certain"
+        },
+        "container": {
+            "kind": "zip",
+            "name": "zip",
+            "readOnly": true,
+            "size": 1260
+        },
+        "owner": null,
+        "verdict": "open",
+        "volumes": [
+            {
+                "caps": {
+                    "contiguousOnly": false,
+                    "dates": true,
+                    "dirs": true,
+                    "maxEntriesPerDir": -1,
+                    "namespaces": false,
+                    "rename": false,
+                    "renameAcrossDirs": false,
+                    "settableDates": false,
+                    "title": false
+                },
+                "fileAttrSpecs": [
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": true,
+                        "editable": false,
+                        "key": "locked",
+                        "label": "Locked",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": true,
+                        "editable": false,
+                        "key": "write",
+                        "label": "Write",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": true,
+                        "editable": false,
+                        "key": "read",
+                        "label": "Read",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": true,
+                        "editable": false,
+                        "key": "execute",
+                        "label": "Execute",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": true,
+                        "editable": false,
+                        "key": "pubwrite",
+                        "label": "Public write",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": true,
+                        "editable": false,
+                        "key": "pubread",
+                        "label": "Public read",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": false,
+                        "key": "load",
+                        "label": "Load",
+                        "type": "hex"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": false,
+                        "key": "exec",
+                        "label": "Exec",
+                        "type": "hex"
+                    },
+                    {
+                        "bits": 12,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": false,
+                        "key": "type",
+                        "label": "Type",
+                        "type": "hex"
+                    }
+                ],
+                "fsId": "zip",
+                "info": {
+                    "entriesFree": -1,
+                    "free": 0,
+                    "largestFree": -1,
+                    "title": "",
+                    "total": 634
+                },
+                "label": "zip",
+                "readOnly": true,
+                "readOnlyWhy": "zip files can only be read",
+                "vol": "zip",
+                "volumeAttrSpecs": [
+                ],
+                "volumeAttrs": {
+                }
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": null,
+    "warnings": [
+    ]
+}

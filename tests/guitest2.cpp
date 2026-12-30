@@ -97,6 +97,84 @@ static void intoFolder(const QString& dir){ whenModal<QFileDialog>([dir](QFileDi
     f->findChild<QLineEdit*>("fileNameEdit")->setText(dir);
     QMetaObject::invokeMethod(f,"accept"); },"expected a folder question"); }
 static MainWindow* openWin(const QString& path){ auto* w=new MainWindow; w->resize(900,600); w->show(); if(!w->openFile(path)){ printf("open failed %s\n",qPrintable(path)); ++fails; } pump(); return w; }
+// Files from the computer let go at a point of the window, as Qt's own window gets them (it finds the widget there).
+static void dropAt(MainWindow* w,const QPoint& at,const QString& path){
+    QMimeData m; m.setUrls({QUrl::fromLocalFile(path)});
+    QDragEnterEvent en(at,Qt::CopyAction,&m,Qt::LeftButton,Qt::NoModifier); QApplication::sendEvent(static_cast<QObject*>(w->windowHandle()),&en);
+    QDragMoveEvent mv(at,Qt::CopyAction,&m,Qt::LeftButton,Qt::NoModifier); QApplication::sendEvent(static_cast<QObject*>(w->windowHandle()),&mv);
+    QDropEvent ev(QPointF(at),Qt::CopyAction,&m,Qt::LeftButton,Qt::NoModifier); QApplication::sendEvent(static_cast<QObject*>(w->windowHandle()),&ev);
+    pump(); pump();
+}
+static dw::fs::Entry onDisc(MainWindow* w,int mount,const QStringList& path){
+    dw::fs::Entry e; QString err; if(!w->document()->disc().volume(mount)->stat(dw::fs::Path(path),&e,&err)) e.problem="none"; return e; }
+
+// A zip opens in a window of its own, read-only; its files go onto ADFS and DFS discs with their addresses; dropped on a
+// disc's list the zip itself is added, dropped on the menu bar or the button bar it opens
+static void zipFiles(const QString& d){
+    using Act=dw::ui::DiscWindow::Act;
+    MainWindow* Z=openWin(d+"/riscos.zip");
+    auto* zt=static_cast<DropTree*>(Z->pane("Zip"));
+    CHECK(Z->document()->isZip() && Z->tabWidget()->count()==1 && Z->tabWidget()->tabText(0)=="Zip" && Z->windowTitle().startsWith("riscos.zip - "));
+    CHECK(Z->readOnlyReason()=="zip files can only be read" && !Z->paneEditable(PaneZip));
+    QTreeWidgetItem* game=find(zt,"GAME"); CHECK(game);
+    if(game) CHECK(game->text(1)=="LWR" && game->text(2).trimmed()=="FFFF1900" && game->text(3).trimmed()=="FFFF8023" && game->text(4).trimmed()=="600"
+                   && game->text(5).trimmed()=="1994-05-06 07:08");
+    QTreeWidgetItem* bbc=find(zt,"6502-Z80.BBC"); CHECK(bbc && bbc->text(0)=="6502-Z80/BBC" && bbc->text(5).startsWith("1C7   1984-02-04"));
+    zt->clearSelection(); if(game) game->setSelected(true); pump();
+    for(Act a : {Act::Copy,Act::View,Act::Extract}) CHECK(Z->action(a)->isEnabled());
+    for(Act a : {Act::AddFiles,Act::AddFolder,Act::NewDirectory,Act::Paste,Act::Delete,Act::Rename,Act::Properties,Act::Save,Act::SaveAs,Act::Revert,Act::DiscMap})
+        CHECK(!Z->action(a)->isEnabled());
+
+    // onto ADFS: addresses and the lock kept, a folder with what is in it, a long name cut to ADFS's ten
+    QString e; const QString adl=d+"/zip.adl", ssd=d+"/zip.ssd";
+    CHECK(NewDisc::create(adl,NewDisc::AdfsL,"ZIPS",false,&e) && NewDisc::create(ssd,NewDisc::DfsSs80,"ZIPS",false,&e));
+    MainWindow *A=openWin(adl), *S=openWin(ssd);
+    drag(*Z,zt,{"GAME","APP","6502-Z80.BBC"},*A,wt::adfsTree(A));
+    const int am=A->document()->adfsMount(), sm=S->document()->dfsMount(0);
+    dw::fs::Entry g=onDisc(A,am,{"GAME"});
+    CHECK(g.size==600 && g.attrs["load"].toUInt()==0xFFFF1900 && g.attrs["exec"].toUInt()==0xFFFF8023 && g.attrs["locked"].toBool());
+    CHECK(onDisc(A,am,{"APP","!Run"}).attrs["load"].toUInt()==0xFFFFEB4E && onDisc(A,am,{"APP","TOOLONGANA"}).size==20);
+    CHECK(onDisc(A,am,{"6502-Z80/B"}).size==26);
+    QByteArray one,two; CHECK(Z->document()->zip()->read(dw::fs::Path({"GAME"}),&one,&e) &&
+                              A->document()->disc().volume(am)->read(dw::fs::Path({"GAME"}),&two,&e) && one==two && one.size()==600);
+    // onto DFS by Copy and Paste
+    zt->clearSelection(); if((game=find(zt,"GAME"))) game->setSelected(true); pump();
+    Z->copySelected(); pump(); S->paste(); pump();
+    g=onDisc(S,sm,{"$.GAME"}); CHECK(g.size==600 && (g.attrs["load"].toUInt()&0x3FFFF)==0x31900 && g.attrs["locked"].toBool());
+
+    // .inf files: DFS files, their letters directories on ADFS as from a DFS disc; the .inf files aren't listed
+    MainWindow* I=openWin(d+"/inf.zip"); auto* it=static_cast<DropTree*>(I->pane("Zip"));
+    CHECK(!find(it,"GAME.inf") && !find(it,"A.PROG.INF") && find(it,"LONE.inf") && find(it,"GAME") && find(it,"GAME")->text(0)=="$.GAME");
+    drag(*I,it,{"A.PROG","README.TXT"},*S,wt::dfsTree(S));
+    CHECK(onDisc(S,sm,{"A.PROG"}).attrs["load"].toUInt()==0x1900 && onDisc(S,sm,{"$.README"}).problem.isEmpty() + onDisc(S,sm,{"$.README/"}).problem.isEmpty()
+          + onDisc(S,sm,{"$.README_"}).problem.isEmpty()>=1);
+    drag(*I,it,{"A.PROG"},*A,wt::adfsTree(A)); CHECK(onDisc(A,am,{"A","PROG"}).size==8);
+
+    // a zip let go on the disc's list is a file for the disc; on the menu bar and the button bar it opens
+    auto centre=[](MainWindow* w,QWidget* x){ return x->mapTo(w,x->rect().center()); };
+    int n=wt::windows().size();
+    dropAt(A,centre(A,wt::adfsTree(A)),d+"/hostfs.zip");
+    CHECK(wt::windows().size()==n && onDisc(A,am,{"hostfs_zip"}).size==QFileInfo(d+"/hostfs.zip").size());
+    for(QWidget* bar : {static_cast<QWidget*>(A->menuBar()),static_cast<QWidget*>(A->findChild<QToolBar*>())}){
+        const QList<MainWindow*> before=wt::windows();
+        dropAt(A,centre(A,bar),d+"/hostfs.zip");
+        QList<MainWindow*> made; for(MainWindow* w : wt::windows()) if(!before.contains(w)) made<<w;
+        CHECK(made.size()==1 && made[0]->document()->isZip());
+        for(MainWindow* w : made){
+            auto* t=static_cast<DropTree*>(w->pane("Zip"));
+            CHECK(find(t,"Code,ffa") && find(t,"Code,ffa")->text(0)=="Code" && find(t,"Raw,00001900-00008023")->text(2).trimmed()=="00001900"
+                  && find(t,"Notes.old")->text(0)=="Notes/old" && find(t,"__"));
+            w->close(); pump(); } }
+    // nothing goes into a zip, and one that is cut short isn't opened
+    whenModal<QMessageBox>([](QMessageBox* mb){ CHECK(mb->text().contains("zip files can only be read")); mb->accept(); },"no read-only message");
+    dropAt(Z,centre(Z,zt),d+"/hostfs.zip");
+    auto* bad=new MainWindow; bad->show(); pump();
+    whenModal<QMessageBox>([](QMessageBox* mb){ CHECK(mb->text().contains("damaged or cut short")); mb->accept(); },"no message for a zip cut short");
+    CHECK(!bad->openFile(d+"/short.zip")); delete bad;
+    CHECK(A->save() && S->save());
+    for(MainWindow* w : {Z,I,A,S}) delete w;
+}
+
 // A file and its .inf written where broken symbolic links have their names: the links are replaced (deliberate
 // change 24)
 static void overBrokenLinks(){
@@ -917,6 +995,9 @@ int main(int argc,char**argv){
         autoYes(); W->action(Act::Revert)->trigger(); pump(); W->close(); pump();
         dw::ui::DiscWindow::autoAnswer=before;
     }
+
+    // ---------------------------------------------------------------- zip files (series acorn-zip)
+    zipFiles(d);
 
     // ---------------------------------------------------------------- files already there: Extract, New disc image
     extractAsks();

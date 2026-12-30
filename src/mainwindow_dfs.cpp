@@ -67,6 +67,7 @@ int MainWindow::dropPane(const DropTree *t, QTreeWidgetItem *it) const {
 bool MainWindow::paneEditable(int pane) const {
     switch (pane) {
     case PaneTape: return m_doc.isTape() && m_doc.readOnlyWhy(m_doc.tapeMount()).isEmpty();
+    case PaneZip: return false;
     case PaneArc: return m_doc.arcMount() >= 0 && m_doc.readOnlyWhy(m_doc.arcMount()).isEmpty();
     case PaneAdfs: return m_img.editable() && m_img.isAdfs() && !m_img.adfsLocked();
     case PaneDos: return m_dos.attached() && dosEditable();

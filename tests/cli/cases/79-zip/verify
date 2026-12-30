@@ -1,0 +1,22 @@
+#!/bin/bash
+# The DFS disc read here from its own catalogue, against the zips as Python reads them; and the zips unchanged
+python3 -I - <<'PY'
+import zipfile
+d = open('img2.ssd', 'rb').read()
+got = {}
+for k in range(d[0x105] // 8):
+    n, a = d[8 + 8 * k:16 + 8 * k], d[0x108 + 8 * k:0x110 + 8 * k]
+    top, start = a[6], (a[6] & 3) << 8 | a[7]
+    load = a[0] | a[1] << 8 | (top >> 2 & 3) << 16
+    exec_ = a[2] | a[3] << 8 | (top >> 6) << 16
+    size = a[4] | a[5] << 8 | (top >> 4 & 3) << 16
+    got[chr(n[7] & 127) + '.' + n[:7].decode().rstrip()] = (load, exec_, n[7] >> 7, d[start * 256:start * 256 + size])
+i, r = zipfile.ZipFile('inf.zip'), zipfile.ZipFile('riscos.zip')
+assert got.pop('$.GAME') == (0x31900, 0x38023, 1, i.read('GAME'))
+assert got.pop('A.PROG') == (0x1900, 0x8023, 0, i.read('A.PROG'))
+squeezed = [v for k, v in got.items() if k.lower().startswith('$.squeez')]
+assert squeezed == [(0xE00, 0xE00, 0, r.read('Squeezed'))]
+assert i.read('README.TXT') in [v[3] for v in got.values()] and len(got) == 2
+PY
+python3 -I "$TESTS/make_testdata.py" zip again
+for z in riscos inf hostfs bad short; do cmp $z.zip again/$z.zip; done

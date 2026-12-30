@@ -1,0 +1,47 @@
+{
+    "changes": [
+        {
+            "from": "Code",
+            "note": null,
+            "op": "add",
+            "path": "Code,ffa",
+            "vol": "zip"
+        },
+        {
+            "from": "Raw",
+            "note": null,
+            "op": "add",
+            "path": "Raw,00001900-00008023",
+            "vol": "zip"
+        }
+    ],
+    "command": "get",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "hostfs.zip",
+    "ok": true,
+    "result": {
+        "manifest": null,
+        "written": [
+            {
+                "from": "Code",
+                "host": "Code,ffa",
+                "sidecar": false,
+                "size": 8
+            },
+            {
+                "from": "Raw",
+                "host": "Raw,00001900-00008023",
+                "sidecar": false,
+                "size": 4
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "zip",
+    "warnings": [
+    ]
+}

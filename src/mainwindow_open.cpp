@@ -68,8 +68,8 @@ void MainWindow::openDialog() {
     AppSettings s;
     QString p = QFileDialog::getOpenFileName(
         this, "Open disc image", s.value("lastDir").toString(),
-        "Disc and tape images (" + dw::anyCase("*.dat *.img *.ima *.dsk *.hdf *.adf *.adl *.adm *.ads *.ssd *.dsd *.bin *.imd *.td0 *.uef") +
-            ");;Tape images (" + dw::anyCase("*.uef") + ");;All files (*)");
+        "Disc and tape images and zip files (" + dw::anyCase("*.dat *.img *.ima *.dsk *.hdf *.adf *.adl *.adm *.ads *.ssd *.dsd *.bin *.imd *.td0 *.uef *.zip") +
+            ");;Tape images (" + dw::anyCase("*.uef") + ");;Zip files (" + dw::anyCase("*.zip") + ");;All files (*)");
     if (p.isEmpty()) return;
     openInWindow(p);                            // each disc lives in its own window, so they can be dragged between
 }
@@ -187,6 +187,11 @@ void MainWindow::afterOpen(const QString &path) {
                                      (bad ? QString(", %1 with problems - see Tools > Check.").arg(bad) : QString(".")) +
                                      (ro.isEmpty() ? QString("  Files dropped on it are added at the end; drag them to change the order.")
                                                    : "  Read-only: " + ro + "."), 15000);
+        return;
+    }
+    if (m_doc.isZip()) {
+        statusBar()->showMessage("Opened " + path + " - " + m_doc.info().description + ".  Drag its files onto a disc or into a folder; "
+                                 "nothing in the zip is changed.", 15000);
         return;
     }
     if (m_img.isAdfs() && !r.ok()) {

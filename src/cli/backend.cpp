@@ -47,6 +47,7 @@ static QString kindId(const DiskInfo &i) {
     case DiskInfo::AcornCpm: return "acorn-cpm";
     case DiskInfo::TorchCpn: return "torch-cpn";
     case DiskInfo::Tape: return "tape";
+    case DiskInfo::Zip: return "zip";
     case DiskInfo::ForeignTape: return "foreign-tape";
     case DiskInfo::Arc:                           // an Archimedes floppy: "adfs-d", "adfs-e", "adfs-f"
         return i.arcFormat == Arc::Format::D ? "adfs-d" : i.arcFormat == Arc::Format::F ? "adfs-f" : "adfs-e";
@@ -84,6 +85,7 @@ public:
 
     bool convertSides(const QString &toSides, QString *err, int *exit) override {
         if (od.isTape()) { *err = "a tape has no sides"; *exit = ExitUnsupported; return false; }
+        if (od.isZip()) { *err = "a zip file has no sides"; *exit = ExitUnsupported; return false; }
         if (od.info().kind == DiskInfo::Arc && toSides == "sequential") {
             *err = "an Archimedes floppy image is always in disc-address order, its sides interleaved";
             *exit = ExitUnsupported;
@@ -98,6 +100,7 @@ public:
         using dw::device::Kind;
         const DiskInfo &info = od.info();
         if (od.isTape()) { *err = "a tape can't be converted into a disc image: copy its files instead"; *exit = ExitUnsupported; return false; }
+        if (od.isZip()) { *err = "a zip file can't be converted into a disc image: copy its files instead"; *exit = ExitUnsupported; return false; }
         const Kind from = od.image().container().kind();
         Kind to = from;
         if (o.container == "raw") to = Kind::Raw;
@@ -155,6 +158,8 @@ OpenOutcome Backend::open(const QString &path, const OpenOptions &o) {
             out.container = k;
         }
     }
+    if (best.kind == DiskInfo::Zip)
+        out.container = QJsonObject{{"kind", "zip"}, {"name", "zip"}, {"size", double(QFileInfo(path).size())}, {"readOnly", true}};
     resolveVerdict(v, o.fs, &out);
     if (out.status != OpenOutcome::Ok) return out;
     const dw::fs::Candidate &cand = v.ranked[out.chosen];

@@ -60,6 +60,7 @@ bool MainWindow::refItems(int pane, const QVector<DragRef> &refs, QVector<Item> 
         }
         QTreeWidget *t = pane == PaneDos ? static_cast<QTreeWidget *>(m_dosTree)
                        : pane == PaneTape ? static_cast<QTreeWidget *>(m_tapeTree)
+                       : pane == PaneZip ? static_cast<QTreeWidget *>(m_zipTree)
                        : pane == PaneArc ? static_cast<QTreeWidget *>(m_arcTree) : static_cast<QTreeWidget *>(m_tree);
         QList<QTreeWidgetItem *> todo;
         for (int i = 0; i < t->topLevelItemCount(); ++i) todo << t->topLevelItem(i);
@@ -134,6 +135,12 @@ void MainWindow::onInternalDrop(int pane, quint32 dir, const QByteArray &payload
 
 // ================================================ copy and paste
 
+dw::DragSpec MainWindow::dragSpec(int pane) const {
+    dw::DragSpec s = RetroFiles::dragSpec(extractNames(), QFileInfo(m_doc.path()).fileName(), pane);
+    if (pane == PaneZip && m_doc.isZip()) s.filesystem = m_doc.zip()->acornFiles() ? m_doc.zip()->mainFs() : QString("zip");
+    return s;
+}
+
 // Edit > Copy takes a copy of the selection there and then (the kit's publishCopy: a paste in this program gets exactly
 // those; the desktop and other programs get the files).
 void MainWindow::copySelected() {
@@ -148,7 +155,7 @@ void MainWindow::copySelected() {
     bool ok = refItems(pane, refs, &picked, &err) && exportForCopy(picked, &copied, &err);
     QApplication::restoreOverrideCursor();
     if (!ok) { QMessageBox::warning(this, "Copy", err); return; }
-    const int n = publishCopy(copied, RetroFiles::dragSpec(extractNames(), QFileInfo(m_doc.path()).fileName(), pane));
+    const int n = publishCopy(copied, dragSpec(pane));
     statusBar()->showMessage(QString("Copied %1 file%2 - Edit > Paste puts %3 into another disc, a folder on the desktop "
                                      "or another program.").arg(n).arg(n == 1 ? "" : "s").arg(n == 1 ? "it" : "them"), 8000);
 }

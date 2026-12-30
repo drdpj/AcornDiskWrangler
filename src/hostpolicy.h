@@ -44,6 +44,11 @@ struct InfData {
 // quotes it (as Extract writes a tape name with a '.' or a space) or it is the host file's own name (less the " (2)"
 // a repeated name was given on the host).
 bool readInf(const QString &hostPath, InfData *out);
+// The line itself, for the file of that host name (a zip's .inf files: zipvolume.h).
+bool parseInf(const QString &line, const QString &hostName, InfData *out);
+// The item named, and given its load, exec and access, as an .inf says; so by a HostFS name (below; false: a plain name).
+void applyInf(const InfData &inf, dw::TransferItem *it);
+bool applyHostFsName(const QString &hostName, qint64 mtimeMs, dw::TransferItem *it);
 
 // How both of this program's readers of host files (the window's Add files, drops and pastes, and acorndw put) use the
 // core's one host reader (dw::xfer::readHost, step 5l). With .inf files read (Tools > Read .inf files, acorndw's

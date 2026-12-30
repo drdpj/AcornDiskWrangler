@@ -1,0 +1,25 @@
+$TOOL info inf.zip --json
+$TOOL ls riscos.zip -R --json
+$TOOL ls inf.zip -R --json
+$TOOL ls hostfs.zip -R --json
+$TOOL check riscos.zip --json
+$TOOL check bad.zip --json
+$TOOL info short.zip --json
+# onto discs: every file with its addresses; a name typed as it is listed
+$TOOL copy riscos.zip img.adl GAME 6502-Z80/BBC APP D Squeezed --json
+$TOOL copy inf.zip img.adl GAME A.PROG README.TXT --into=APP --json
+$TOOL ls img.adl -R --json
+$TOOL copy inf.zip img2.ssd GAME A.PROG README.TXT --json
+$TOOL copy riscos.zip img2.ssd Squeezed --json
+$TOOL ls img2.ssd --json
+$TOOL copy hostfs.zip img3.adf Code,ffa Notes.old --json
+$TOOL copy riscos.zip img3.adf APP GAME --json
+$TOOL ls img3.adf -R --json
+# onto the host, with .inf files and with HostFS names
+$TOOL get riscos.zip 6502-Z80.BBC GAME out/inf --sidecars=inf --json
+$TOOL get hostfs.zip Code,ffa Raw,00001900-00008023 out/hostfs --sidecars=hostfs --json
+# one damaged file is refused, the others read; nothing can be changed
+$TOOL get bad.zip A.PROG GAME out --json
+$TOOL put riscos.zip x --json
+$TOOL rm riscos.zip GAME --json
+$TOOL convert riscos.zip out.imd --container=imd --json

@@ -1,0 +1,52 @@
+{
+    "changes": [
+        {
+            "from": "/GAME",
+            "note": null,
+            "op": "add",
+            "path": "$.APP.GAME",
+            "vol": "ADFS"
+        },
+        {
+            "from": null,
+            "note": null,
+            "op": "mkdir",
+            "path": "$.APP.A",
+            "vol": "ADFS"
+        },
+        {
+            "from": "/A.PROG",
+            "note": null,
+            "op": "add",
+            "path": "$.APP.A.PROG",
+            "vol": "ADFS"
+        },
+        {
+            "from": "/README.TXT",
+            "note": null,
+            "op": "add",
+            "path": "$.APP.README_TXT",
+            "vol": "ADFS"
+        }
+    ],
+    "command": "copy",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img.adl",
+    "ok": true,
+    "result": {
+        "added": 3,
+        "dirs": 1,
+        "renamed": [
+        ],
+        "replaced": 0,
+        "skipped": 0
+    },
+    "saved": true,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "ADFS",
+    "warnings": [
+    ]
+}

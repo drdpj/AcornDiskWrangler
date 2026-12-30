@@ -1,0 +1,9 @@
+#!/bin/bash
+# Zip files (series acorn-zip): RISC OS's own extra field, .inf files, HostFS names and plain files, read as the discs
+# would have them; copied to ADFS and DFS discs and to the host. bad.zip has one damaged file, short.zip lacks its end.
+python3 -I "$TESTS/make_testdata.py" zip .
+$TOOL new img.adl --format=adfs-l --title=ZIPCOPY --quiet
+$TOOL new img2.ssd --format=dfs-ss80 --title=ZIPCOPY --quiet
+$TOOL new img3.adf --format=adfs-e --title=ZIPCOPY --quiet
+mkdir out out/inf out/hostfs
+echo x > x

@@ -1,0 +1,73 @@
+{
+    "changes": [
+        {
+            "from": "6502-Z80/BBC",
+            "note": null,
+            "op": "add",
+            "path": "6502-Z80.BBC",
+            "vol": "zip"
+        },
+        {
+            "from": null,
+            "note": "sidecar",
+            "op": "add",
+            "path": "6502-Z80.BBC.inf",
+            "vol": "zip"
+        },
+        {
+            "from": "GAME",
+            "note": null,
+            "op": "add",
+            "path": "GAME",
+            "vol": "zip"
+        },
+        {
+            "from": null,
+            "note": "sidecar",
+            "op": "add",
+            "path": "GAME.inf",
+            "vol": "zip"
+        }
+    ],
+    "command": "get",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "riscos.zip",
+    "ok": true,
+    "result": {
+        "manifest": null,
+        "written": [
+            {
+                "from": "6502-Z80/BBC",
+                "host": "6502-Z80.BBC",
+                "sidecar": false,
+                "size": 26
+            },
+            {
+                "from": null,
+                "host": "6502-Z80.BBC.inf",
+                "sidecar": true,
+                "size": 43
+            },
+            {
+                "from": "GAME",
+                "host": "GAME",
+                "sidecar": false,
+                "size": 600
+            },
+            {
+                "from": null,
+                "host": "GAME.inf",
+                "sidecar": true,
+                "size": 41
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "zip",
+    "warnings": [
+    ]
+}

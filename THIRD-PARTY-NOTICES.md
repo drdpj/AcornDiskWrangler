@@ -49,6 +49,7 @@ These were read for facts about formats or behaviour. No code or text was copied
 
 | Source | Used for | Terms |
 |---|---|---|
+| J.G. Harston, *Storing Acorn/BBC metadata on other systems* (<https://mdfs.net/Docs/Comp/BBC/Filing/Metadata>) | the Acorn field of a zip file's entries, and how names are written there | facts only |
 | Acorn's ADFS 1.30 ROM, as disassembled in Dominic Beesley's ADFS-multi-target (<https://github.com/dominicbeesley/ADFS-multi-target>, `src/adfs.asm`, `src/floppy.asm`) | the free space map checksum routine; how ADFS numbers an L disc's sectors (side 0 first) | facts only (the ROM is Acorn's) |
 | b-em (<https://github.com/stardot/b-em>, `src/sdf-geo.c`) | the file layout of ADFS and DFS images (interleaved / sequential sides); its map checksum routine agrees with Acorn's | GPL v2 |
 | RISC OS Open wiki, "FileCore Disc Map Old" | the old map layout and check bytes | facts only |

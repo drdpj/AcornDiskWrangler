@@ -116,8 +116,7 @@ QMimeData *DropTree::makeMime(const QList<QTreeWidgetItem *> &items) const {
         if (!win) { *err = "the disc's window was closed during the drag"; return false; }
         return win->exportRefs(pane, refs, out, err);
     };
-    auto *m = new dw::DragOutMime(exporter, RetroFiles::dragSpec(win ? win->extractNames() : RetroFiles::HostNames::Plain,
-                                  win ? QFileInfo(win->document()->path()).fileName() : QString(), pane));
+    auto *m = new dw::DragOutMime(exporter, win ? win->dragSpec(pane) : RetroFiles::dragSpec(RetroFiles::HostNames::Plain, QString(), pane));
     m->setData(DW_MIME_ITEMS, payload);
     m->setData(DW_MIME_SOURCE, sourceTag());
     return m;
@@ -199,7 +198,7 @@ dw::ui::DiscWindow::ActionSpec MainWindow::actionSpec(Act a) const {
 // keyboard focus (which pane has it when the window opens) follows it.
 dw::ui::VolumePane *MainWindow::createPane(const QString &group) {
     auto *t = new DropTree(group == "ADFS" ? this : nullptr);
-    t->setDragSource(id(), group == "ADFS" ? PaneAdfs : group == "DOS" ? PaneDos : group == "Tape" ? PaneTape : group == "Arc" ? PaneArc : PaneDfs0);
+    t->setDragSource(id(), group == "ADFS" ? PaneAdfs : group == "DOS" ? PaneDos : group == "Tape" ? PaneTape : group == "Arc" ? PaneArc : group == "Zip" ? PaneZip : PaneDfs0);
     return t;
 }
 
@@ -220,6 +219,7 @@ dw::ui::PaneLayout MainWindow::paneLayout(const QString &group) const {
     else if (group == "DOS") l.columns = {name, attr, size, cluster, modified};
     else if (group == "Tape") l.columns = {name, attr, load, exec, length, blocks, problem};   // in tape order, never sorted
     else if (group == "Arc") l.columns = {name, attr, load, exec, length, address, typeDate};  // address: the disc address
+    else if (group == "Zip") l.columns = {name, attr, load, exec, length, typeDate, problem};
     else l.columns = {name, attr, load, exec, length, sector};       // both sides of a DFS disc, one root row each
     if (group == "DFS") {
         l.keepCurrent = true;
@@ -234,6 +234,7 @@ QString MainWindow::paneTitle(const QString &group) const {
     if (group == "ADFS") return m_img.adfsLocked() ? "ADFS (read-only)" : "ADFS";
     if (group == "DFS") return atomDisc() ? "Atom DOS" : "DFS";
     if (group == "Tape") return "Tape";
+    if (group == "Zip") return "Zip";
     if (group == "Arc") {
         const QString n = Arc::formatName(m_doc.arc().format());
         return paneEditable(PaneArc) ? n : n + " (read-only)";
@@ -251,6 +252,7 @@ bool MainWindow::paneShown(const QString &group) const {
     if (group == "DOS") return m_doc.dosMount() >= 0;
     if (group == "Tape") return m_doc.tapeMount() >= 0;
     if (group == "Arc") return m_doc.arcMount() >= 0;
+    if (group == "Zip") return m_doc.isZip();
     return m_doc.dfsMount(0) >= 0 || m_doc.dfsMount(1) >= 0;
 }
 
@@ -273,7 +275,7 @@ MainWindow::MainWindow(QWidget *parent) : DiscWindow(parent) {
     ButtonBar::makeButtonBar(addToolBar("Main"), {m_actView, m_actExtract, m_actAddFiles, m_actAddFolder, m_actNewDir,
                                                   m_actRename, m_actProps, m_actDelete});
     connectActions();
-    for (DropTree *t : {m_tree, m_dosTree, m_dfsTree, m_tapeTree, m_arcTree}) connectPane(t);
+    for (DropTree *t : {m_tree, m_dosTree, m_dfsTree, m_tapeTree, m_arcTree, m_zipTree}) connectPane(t);
     updateUi();
 }
 
@@ -283,6 +285,7 @@ void MainWindow::takePanes() {
     m_dfsTree = static_cast<DropTree *>(pane("DFS"));
     m_tapeTree = static_cast<DropTree *>(pane("Tape"));
     m_arcTree = static_cast<DropTree *>(pane("Arc"));
+    m_zipTree = static_cast<DropTree *>(pane("Zip"));
     m_tabs = tabWidget();
     m_tabs->tabBar()->hide();                   // no tab until a disc is open (the ADFS pane stays, to take drops)
 }
@@ -575,6 +578,13 @@ void MainWindow::showCheck(const dw::fs::Report &, const QVector<dw::fs::Report>
         showReport("Tape check", r.warnings.isEmpty() ? "Every file on the tape was read with good CRCs."
                                                       : "Some files on the tape have problems - see details. They can't be copied whole.",
                    r, !r.warnings.isEmpty());
+        return;
+    }
+    if (m_doc.isZip()) {
+        r = of(PaneZip);
+        const bool fine = r.ok() && r.warnings.isEmpty();
+        showReport("Zip check", fine ? "Every file in the zip unpacks, with the right checksum."
+                                     : "Some files in the zip can't be read - see details.", r, !fine);
         return;
     }
     if (m_doc.adfsMount() >= 0) r = of(PaneAdfs);

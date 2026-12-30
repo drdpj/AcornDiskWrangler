@@ -1,0 +1,281 @@
+{
+    "changes": [
+    ],
+    "command": "ls",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img.adl",
+    "ok": true,
+    "result": {
+        "entries": [
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "C9A43150",
+                    "execute": true,
+                    "load": "FFF1C73D",
+                    "locked": false,
+                    "read": true,
+                    "type": "1C7",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.6502-Z80/B",
+                "kind": "file",
+                "modified": "1984-02-04T19:31:00",
+                "name": "6502-Z80/B",
+                "path": [
+                    "6502-Z80/B"
+                ],
+                "problem": null,
+                "size": 26,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "locked": false
+                },
+                "created": null,
+                "display": "$.APP",
+                "kind": "dir",
+                "modified": null,
+                "name": "APP",
+                "path": [
+                    "APP"
+                ],
+                "problem": null,
+                "size": 0,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "12345678",
+                    "execute": false,
+                    "load": "FFFFEB4E",
+                    "locked": false,
+                    "read": true,
+                    "type": "FEB",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.APP.!Run",
+                "kind": "file",
+                "modified": "2006-04-04T08:38:09",
+                "name": "!Run",
+                "path": [
+                    "APP",
+                    "!Run"
+                ],
+                "problem": null,
+                "size": 7,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "locked": false
+                },
+                "created": null,
+                "display": "$.APP.A",
+                "kind": "dir",
+                "modified": null,
+                "name": "A",
+                "path": [
+                    "APP",
+                    "A"
+                ],
+                "problem": null,
+                "size": 0,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "00008023",
+                    "execute": false,
+                    "load": "00001900",
+                    "locked": false,
+                    "read": true,
+                    "write": true
+                },
+                "created": null,
+                "display": "$.APP.A.PROG",
+                "kind": "file",
+                "modified": null,
+                "name": "PROG",
+                "path": [
+                    "APP",
+                    "A",
+                    "PROG"
+                ],
+                "problem": null,
+                "size": 8,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "FFFF8023",
+                    "execute": false,
+                    "load": "FFFF1900",
+                    "locked": true,
+                    "read": false,
+                    "type": "F19",
+                    "write": false
+                },
+                "created": null,
+                "display": "$.APP.GAME",
+                "kind": "file",
+                "modified": "1901-05-13T02:22:25",
+                "name": "GAME",
+                "path": [
+                    "APP",
+                    "GAME"
+                ],
+                "problem": null,
+                "size": 600,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "00000000",
+                    "execute": false,
+                    "load": "00000000",
+                    "locked": false,
+                    "read": true,
+                    "write": true
+                },
+                "created": null,
+                "display": "$.APP.README_TXT",
+                "kind": "file",
+                "modified": null,
+                "name": "README_TXT",
+                "path": [
+                    "APP",
+                    "README_TXT"
+                ],
+                "problem": null,
+                "size": 18,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "00003000",
+                    "execute": false,
+                    "load": "00003000",
+                    "locked": false,
+                    "read": true,
+                    "write": true
+                },
+                "created": null,
+                "display": "$.APP.TOOLONGANA",
+                "kind": "file",
+                "modified": null,
+                "name": "TOOLONGANA",
+                "path": [
+                    "APP",
+                    "TOOLONGANA"
+                ],
+                "problem": null,
+                "size": 20,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "locked": false
+                },
+                "created": null,
+                "display": "$.D",
+                "kind": "dir",
+                "modified": null,
+                "name": "D",
+                "path": [
+                    "D"
+                ],
+                "problem": null,
+                "size": 0,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "00000000",
+                    "execute": false,
+                    "load": "00005000",
+                    "locked": false,
+                    "read": true,
+                    "write": true
+                },
+                "created": null,
+                "display": "$.D.DATA",
+                "kind": "file",
+                "modified": null,
+                "name": "DATA",
+                "path": [
+                    "D",
+                    "DATA"
+                ],
+                "problem": null,
+                "size": 25,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "FFFF8023",
+                    "execute": false,
+                    "load": "FFFF1900",
+                    "locked": true,
+                    "read": true,
+                    "type": "F19",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.GAME",
+                "kind": "file",
+                "modified": "1901-05-13T02:22:25",
+                "name": "GAME",
+                "path": [
+                    "GAME"
+                ],
+                "problem": null,
+                "size": 600,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "00000E00",
+                    "execute": false,
+                    "load": "00000E00",
+                    "locked": false,
+                    "read": true,
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Squeezed",
+                "kind": "file",
+                "modified": null,
+                "name": "Squeezed",
+                "path": [
+                    "Squeezed"
+                ],
+                "problem": null,
+                "size": 7000,
+                "sizeExact": true
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "ADFS",
+    "warnings": [
+    ]
+}

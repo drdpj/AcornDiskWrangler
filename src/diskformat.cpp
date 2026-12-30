@@ -20,6 +20,7 @@
 #include <QFile>
 #include <QFileInfo>
 
+#include <diskwrangler/archive/zipfile.h>
 #include <diskwrangler/fs/dfs/dfsprobe.h>
 #include <diskwrangler/fs/fat/fatprobe.h>
 #include <diskwrangler/tape/records.h>
@@ -405,12 +406,31 @@ static bool detectTape(const QString &path, dw::fs::Verdict *v) {
     return true;
 }
 
+// A zip file, by its first bytes. false: not one.
+static bool detectZip(const QString &path, dw::fs::Verdict *v) {
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly) || !dw::archive::ZipFile::looksLikeZip(f.read(4))) return false;
+    DiskInfo info;
+    info.kind = DiskInfo::Zip;
+    info.description = "Zip file";
+    Candidate c;
+    c.probe = "zip";
+    c.fsId = "zip";
+    c.name = "Zip";
+    c.tier = dw::fs::Tier::Certain;
+    c.evidence << "it begins as a zip file does";
+    c.description = info.description;
+    c.data = info;
+    *v = dw::fs::decide({c});
+    return true;
+}
+
 dw::fs::Verdict detectCandidates(const QString &path, int force, DiskInfo *unknown) {
     DiskInfo u;
-    dw::fs::Verdict tape;
-    if (detectTape(path, &tape)) {
+    dw::fs::Verdict other;
+    if (detectTape(path, &other) || detectZip(path, &other)) {
         if (unknown) *unknown = DiskInfo();
-        return tape;
+        return other;
     }
     return detectAll(path, force, unknown ? unknown : &u);
 }

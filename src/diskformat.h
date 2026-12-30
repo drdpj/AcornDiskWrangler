@@ -43,6 +43,7 @@ struct DiskInfo {
         TorchCpn,       // a Torch CP/N disc (CP/M files in Torch's own filesystem); refused, CP/M Disk Wrangler opens it
         Tape,           // a UEF tape image: the BBC Micro's and Electron's cassette filing system (src/cfs.h)
         ForeignTape,    // a TZX, CDT or TAP tape (ZX Spectrum, Amstrad CPC): recognised, refused (no program of the family takes it yet)
+        Zip,            // a zip file: its files, with the Acorn addresses they carry (src/zipvolume.h), read only
         Arc             // an Archimedes ADFS floppy, D, E or F (src/arcfs.h; arcFormat says which)
     };
     Kind kind = Unknown;
@@ -63,7 +64,8 @@ struct DiskInfo {
 
 // A tape image is recognised by its contents before anything else (dw::tape::TapeFile::identify): a UEF file (gzip or
 // not) is Tape, Certain when its data holds cassette filing system blocks whose header CRC agrees, Likely when it holds
-// none (opened, everything "unrecognised"); TZX, CDT and TAP are ForeignTape, not supported.
+// none (opened, everything "unrecognised"); TZX, CDT and TAP are ForeignTape, not supported. So is a zip file (Zip), by its
+// first bytes: one that is damaged is still a zip, and opening it says what is wrong.
 //
 // What a disc is, found by DiskWranglerCore's detection by tiers (core/diskwrangler/fs/detection.h): a probe for each
 // filesystem - ADFS (here), FAT and DFS (the core's modules) - and one for the CP/M discs that are CP/M Disk

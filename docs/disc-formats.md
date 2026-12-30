@@ -284,6 +284,22 @@ real tapes (17 Nov 2026). The Electron's OS 1.00 has **not** been checked (no co
 - **Not yet**: the Electron's OS; the Atom's tapes; tapes recorded at the pulse level (UEF `&0102` is framed into
   bytes here; TZX and WAV aren't Acorn's).
 
+## Zip files (series acorn-zip)
+RISC OS's zip programs keep a file's catalogue information in an extra field of its entry, ID 0x4341 ("AC"): `ARC0`, then
+the load address, exec address, attributes (OS_File's, in the low byte; the rest can be junk) and a zero word, four bytes each, low byte first. Seen in:
+- `CavePlus.ZIP` (203 entries, addresses, folders), `CPMTube.zip` (26, date-stamped types; rubbish above the low byte of the attributes), both made
+  by system 13 (Acorn), and `usbfssrc060.zip`, whose field in the central directory gives its length as 24, counting its own four-byte header,
+  where 20 bytes follow. Python's `zipfile` refuses that zip; we take what is there.
+- `testdata/ZIP` has more (30 Dec 2026): 10 from mdfs.net made by BBCZip and others, whole, and 6 of RISC OS Open's packages.
+- Described in J.G. Harston's *Storing Acorn/BBC metadata on other systems* (mdfs.net, `Docs/Comp/BBC/Filing/Metadata`), which agrees with all this and adds:
+  - names: `/` parts folders in a zip and `.` does on a disc, so `6502-Z80/BBC` is stored as `6502-Z80.BBC`; likewise `# $ @ & %` stand for `? > = + ;`. They are turned back
+    only for an entry with the field, and only that way round: an Acorn name can't hold the first five, while a `+` in a zip may be a `+`;
+  - the field may stop early: the exec address is then the load address, and the access WRwr (&33).
+- mdfs.net's `DFS.zip` is cut short on the server itself (kept as `DFS-cut-short.bin`), so it isn't opened; `unzip` refuses it too.
+
+The `.inf` and HostFS rules are the ones for files on the computer (`hostpolicy.h`), but a zip's times have no zone and are taken as RISC OS would show them.
+An `.atm` file's header isn't read in a zip. Files packed by the methods of old zip programs (shrink, reduce, implode) are listed but can't be read.
+
 ## Behaviour that follows from the formats
 User-visible behaviour the README doesn't spell out:
 

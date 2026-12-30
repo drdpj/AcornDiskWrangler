@@ -1,0 +1,101 @@
+{
+    "changes": [
+    ],
+    "command": "ls",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "inf.zip",
+    "ok": true,
+    "result": {
+        "entries": [
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "FFFF8023",
+                    "execute": false,
+                    "load": "FFFF1900",
+                    "locked": true,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": false,
+                    "write": false
+                },
+                "created": null,
+                "display": "/GAME",
+                "kind": "file",
+                "label": "$.GAME",
+                "modified": "1994-05-06T07:08:10",
+                "name": "GAME",
+                "path": [
+                    "GAME"
+                ],
+                "problem": null,
+                "size": 600,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "00008023",
+                    "execute": false,
+                    "load": "00001900",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "write": true
+                },
+                "created": null,
+                "display": "/A.PROG",
+                "kind": "file",
+                "modified": "1994-05-06T07:08:10",
+                "name": "A.PROG",
+                "path": [
+                    "A.PROG"
+                ],
+                "problem": null,
+                "size": 8,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                },
+                "created": null,
+                "display": "/LONE.inf",
+                "kind": "file",
+                "modified": "1994-05-06T07:08:10",
+                "name": "LONE.inf",
+                "path": [
+                    "LONE.inf"
+                ],
+                "problem": null,
+                "size": 8,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                },
+                "created": null,
+                "display": "/README.TXT",
+                "kind": "file",
+                "modified": "1994-05-06T07:08:10",
+                "name": "README.TXT",
+                "path": [
+                    "README.TXT"
+                ],
+                "problem": null,
+                "size": 18,
+                "sizeExact": true
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "zip",
+    "warnings": [
+    ]
+}

@@ -30,6 +30,7 @@ for p in "$S"/tests/*.pro "$S"/core/tests/settingstest.pro "$S"/core/tests/xfert
 done
 python3 -I "$S/tests/make_testdata.py" all "$T" >/dev/null       # also makes /tmp/drop/proj: guitest2 needs it
 python3 -I "$S/tests/make_testdata.py" tape "$W/tp" >/dev/null   # a tape, apart: detecttest and agreetest take every file of $T
+python3 -I "$S/tests/make_testdata.py" zip "$W/tp" >/dev/null
 "$B/mkimg/mkimg" "$T" >/dev/null; "$B/floptest/floptest" acorn800 "$T/g.a800" >/dev/null; "$B/floptest/floptest" hybrid640 "$T/f.hybrid" >/dev/null
 export QT_QPA_PLATFORM=offscreen
 run() { n=$1; shift; timeout 900 "$@" >"$W/$n.log" 2>&1; e=$?
@@ -61,7 +62,7 @@ run dostest "$B/dostest/dostest" "$(cpy "$R/scsi0.dat" hd.dat)"; rm -f "$W/t/hd.
 run guitest "$B/guitest/guitest" "$(cpy "$R/scsi0.dat" hd.dat)"; rm -f "$W/t/hd.dat"
 G=$W/g2; mkdir -p "$G"; cp "$T/blank40.dsd" "$G/a.dsd"; cp "$T/adfs_l.adl" "$G/b.adl"; mkfs.fat -C "$G/c.img" 720 >/dev/null
 cp "$R/scsi0.dat" "$G/d.dat"; cp "$T/trunc40.ssd" "$G/e.ssd"; cp "$T/f.hybrid" "$G/f.hybrid"; cp "$T/g.a800" "$G/g.a800"; cp "$R/M512_1.ADL" "$G/real640.adl"
-cp "$W/tp/t.uef" "$G/h.uef"
+cp "$W/tp/t.uef" "$G/h.uef"; cp "$W/tp/"*.zip "$G"
 run guitest2 "$B/guitest2/guitest2" "$G" "$G/real640.adl"; rm -rf "$G"
 mkdir -p "$W/side"; run sidetest "$B/sidetest/sidetest" "$W/side" "$(cpy "$R/M512_1.ADL" s640.adl)" "$(cpy "$R/M512_3.IMG" s800.img)"
 python3 -I "$S/tests/sidecheck.py" "$W/side" >"$W/sidecheck.log" 2>&1 && echo "pass sidecheck" || fail+=(sidecheck)
@@ -92,6 +93,12 @@ run cfstest "$B/cfstest/cfstest" "$U"
 mkdir -p "$W/tapes"; "$B/cfstest/cfstest" --write-samples "$W/tapes"
 timeout 600 python3 -I "$S/tests/cfs_check.py" "$B/cfstest/cfstest" "$W/tapes" "$U" >"$W/cfscheck.log" 2>&1 \
   && tail -1 "$W/cfscheck.log" | grep -qE "^([0-9]+) of \1 tapes" && echo "pass cfs_check ($(tail -1 "$W/cfscheck.log"))" || { echo "FAIL cfs_check (see $W/cfscheck.log)"; fail+=(cfs_check); }
+# zip files (series acorn-zip): the real ones, each file unpacked and checked, with Acorn addresses found
+if ls "$R"/ZIP/*.[zZ][iI][pP] >/dev/null 2>&1; then
+  n=0; for z in "$R"/ZIP/*.[zZ][iI][pP] "$R"/ZIP/*/*.zip; do
+    "$B/acorndw/acorndw" check "$z" >"$W/zip.log" 2>&1 && "$B/acorndw/acorndw" info "$z" --json | grep -q "with Acorn addresses" && n=$((n+1)) || { echo "FAIL zip $z"; fail+=(zip); }
+  done; echo "pass real zips ($n)"
+fi
 # Archimedes floppies (series arc-1, arc-2): ADFS D, E and F read as RISC OS 3.11 reads them (the owner's discs and discs
 # made in Arculator, each with RISC OS's own manifest), written (blanks as RISC OS's, names, round trips, a seeded run
 # of changes on each disc, kept in $W/arcout), and the independent reader (arccheck.py) on both

@@ -1,0 +1,38 @@
+{
+    "changes": [
+        {
+            "from": "/Code,ffa",
+            "note": null,
+            "op": "add",
+            "path": "$.Code",
+            "vol": "ADFS"
+        },
+        {
+            "from": "/Notes.old",
+            "note": null,
+            "op": "add",
+            "path": "$.Notes/old",
+            "vol": "ADFS"
+        }
+    ],
+    "command": "copy",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img3.adf",
+    "ok": true,
+    "result": {
+        "added": 2,
+        "dirs": 0,
+        "renamed": [
+        ],
+        "replaced": 0,
+        "skipped": 0
+    },
+    "saved": true,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "ADFS",
+    "warnings": [
+    ]
+}

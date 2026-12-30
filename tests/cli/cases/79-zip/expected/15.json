@@ -1,0 +1,52 @@
+{
+    "changes": [
+        {
+            "from": "/APP",
+            "note": null,
+            "op": "mkdir",
+            "path": "$.APP",
+            "vol": "ADFS"
+        },
+        {
+            "from": "/APP/!Run",
+            "note": null,
+            "op": "add",
+            "path": "$.APP.!Run",
+            "vol": "ADFS"
+        },
+        {
+            "from": "/APP/TOOLONGANAME",
+            "note": null,
+            "op": "add",
+            "path": "$.APP.TOOLONGANA",
+            "vol": "ADFS"
+        },
+        {
+            "from": "/GAME",
+            "note": null,
+            "op": "add",
+            "path": "$.GAME",
+            "vol": "ADFS"
+        }
+    ],
+    "command": "copy",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img3.adf",
+    "ok": true,
+    "result": {
+        "added": 3,
+        "dirs": 1,
+        "renamed": [
+        ],
+        "replaced": 0,
+        "skipped": 0
+    },
+    "saved": true,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "ADFS",
+    "warnings": [
+    ]
+}

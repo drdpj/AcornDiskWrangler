@@ -1,0 +1,80 @@
+{
+    "changes": [
+        {
+            "from": "/GAME",
+            "note": null,
+            "op": "add",
+            "path": "$.GAME",
+            "vol": "ADFS"
+        },
+        {
+            "from": "/6502-Z80.BBC",
+            "note": null,
+            "op": "add",
+            "path": "$.6502-Z80/B",
+            "vol": "ADFS"
+        },
+        {
+            "from": "/APP",
+            "note": null,
+            "op": "mkdir",
+            "path": "$.APP",
+            "vol": "ADFS"
+        },
+        {
+            "from": "/APP/!Run",
+            "note": null,
+            "op": "add",
+            "path": "$.APP.!Run",
+            "vol": "ADFS"
+        },
+        {
+            "from": "/APP/TOOLONGANAME",
+            "note": null,
+            "op": "add",
+            "path": "$.APP.TOOLONGANA",
+            "vol": "ADFS"
+        },
+        {
+            "from": "/D",
+            "note": null,
+            "op": "mkdir",
+            "path": "$.D",
+            "vol": "ADFS"
+        },
+        {
+            "from": "/D/DATA",
+            "note": null,
+            "op": "add",
+            "path": "$.D.DATA",
+            "vol": "ADFS"
+        },
+        {
+            "from": "/Squeezed",
+            "note": null,
+            "op": "add",
+            "path": "$.Squeezed",
+            "vol": "ADFS"
+        }
+    ],
+    "command": "copy",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img.adl",
+    "ok": true,
+    "result": {
+        "added": 6,
+        "dirs": 2,
+        "renamed": [
+        ],
+        "replaced": 0,
+        "skipped": 0
+    },
+    "saved": true,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "ADFS",
+    "warnings": [
+    ]
+}
