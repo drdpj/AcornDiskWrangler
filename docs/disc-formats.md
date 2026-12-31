@@ -1,7 +1,8 @@
 # Disc formats - Acorn Disk Wrangler
 
-The facts the code relies on for each disc format, how sure we are of each, and how they were found. Read this
-before changing `src/adfs`, `src/diskformat`, `src/newdisc` or DiskWranglerCore's DFS and FAT modules (`core/diskwrangler/fs/dfs`, `fs/fat`). The design rules (staged
+The facts the code relies on for each disc, tape and archive format, how sure we are of each, and how they were found.
+Read this before changing `src/adfs`, `src/arcfs`, `src/cfs`, `src/diskformat`, `src/newdisc`, `src/zipvolume`,
+`src/riscos*` or DiskWranglerCore's DFS and FAT modules (`core/diskwrangler/fs/dfs`, `fs/fat`). The design rules (staged
 writes, validation, atomic edits) are in [AGENTS.md](../AGENTS.md); the tests named here are described in
 [testing.md](testing.md).
 

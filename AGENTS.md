@@ -3,19 +3,28 @@
 Read this before changing code: what the program is, where things are, the rules that must not be broken, how
 the window works and how to build and test. Three companion documents hold the detail you only need for some work:
 
-* **[docs/disc-formats.md](docs/disc-formats.md)** - the facts about each disc format, how sure we are of each, side
-  order, and how they were checked. Read it before touching `adfs`, `dfs`, `dosfs`, `diskformat` or `newdisc`.
+* **[docs/disc-formats.md](docs/disc-formats.md)** - the facts about each disc, tape and archive format, how sure we are of
+  each, side order, and how they were checked. Read it before touching `adfs`, `arcfs`, `cfs`, `diskformat`, `newdisc`,
+  `zipvolume` or the `riscos*` files.
 * **[docs/gui.md](docs/gui.md)** - how the window works, its layout rules and the traps in testing GUI code. Read it
   before changing `mainwindow*`, a dialog, a pane or a GUI test.
 * **[docs/testing.md](docs/testing.md)** - every test, what it needs, the test data and the independent checks.
 
 ## What this is
-A Qt 6 / Qt 5.15 (C++17) desktop tool for editing Acorn 8-bit disc images: ADFS old-map hard discs and S/M/L
-floppies, DFS (.ssd/.dsd), PC FAT floppies, Acorn DOS Plus 800K, the Acorn 640K ADFS/DOS hybrid, and the FAT16 DOS
-Plus partition in `$.DOS.DRIVE_C` on an ADFS hard disc, Acorn Atom DOS discs (series atom: DFS's catalogue as the Atom's
-DOS keeps it, `dw::dfs::Layout::atom`); and (series cfs-1 and cfs-2) BBC Micro and Electron cassette
-tapes in UEF files, whose files can be copied onto discs and the computer, and which can be made and changed (files
-added, replaced, renamed, removed and moved, saved as the BBC's MOS saves them). And zip files, read only, for the load and exec addresses they keep (series acorn-zip), and RISC OS's Spark and ArcFS archives (series acorn-archives). One disc per window; files can be dragged between windows.
+A Qt 6 / Qt 5.15 (C++17) desktop tool for the discs, tapes and archives of Acorn's machines. One disc per window; files
+can be dragged between windows. It opens:
+
+* **8-bit discs:** ADFS old-map hard discs and S/M/L floppies, DFS (.ssd/.dsd), and Acorn Atom DOS discs (series atom:
+  DFS's catalogue as the Atom's DOS keeps it, `dw::dfs::Layout::atom`);
+* **DOS discs:** PC FAT floppies, Acorn DOS Plus 800K, the Acorn 640K ADFS/DOS hybrid, and the FAT16 DOS Plus partition in
+  `$.DOS.DRIVE_C` on an ADFS hard disc;
+* **Archimedes floppies:** ADFS D, E and F (series arc-1 and arc-2);
+* **tapes** (series cfs-1 and cfs-2): BBC Micro and Electron cassettes in UEF files, whose files can be copied onto discs
+  and the computer, and which can be made and changed (files added, replaced, renamed, removed and moved, saved as the
+  BBC's MOS saves them);
+* **archives**, read only: zip files, for the load and exec addresses they keep (series acorn-zip), and RISC OS's Spark and
+  ArcFS archives (series acorn-archives).
+
 Its sibling is CP/M Disk Wrangler (github.com/drdpj/CPMDiskWrangler): the two look and behave alike and share some
 files (see Build).
 

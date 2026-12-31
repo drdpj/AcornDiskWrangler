@@ -2,7 +2,7 @@
 .\" Copyright (C) 2026 Daniel Jameson. GPL v3 or later.
 .\" Checked against the program by core/ci/check-manpage.sh (tests/run_all.sh): every command has a .SS of its own,
 .\" and every option the program takes, and only those, is named here.
-.TH ACORNDW 1 2026-12-23 "Acorn Disk Wrangler" "User Commands"
+.TH ACORNDW 1 2026-12-31 "Acorn Disk Wrangler" "User Commands"
 .\" left-aligned (no stretched spaces), one space after a full stop, no hyphenation
 .ds AD l
 .ad l
@@ -172,7 +172,7 @@ expand in
 and
 .BR ls .
 .SS Sidecar files
-Files extracted from ADFS, DFS and tapes get an
+Files extracted from ADFS, DFS and tapes, and those of an archive that have Acorn addresses, get an
 .I .inf
 file beside them holding the name, load and exec addresses and attributes, and
 .B put
@@ -218,7 +218,10 @@ Which volume of the image:
 and
 .B drive2
 (the two sides of a double-sided DFS disc),
-.BR tape .
+.BR tape ,
+.BR zip ,
+.BR spark ,
+.BR arcfs .
 .B all
 lists every volume, for
 .B ls
@@ -831,6 +834,10 @@ acorndw get game.uef \(aq#3\(aq out/
 
 # a tape file onto a disc
 acorndw copy game.uef games.ssd GAME
+
+# what is in a Spark or ArcFS archive, and an application out of it onto a disc
+acorndw ls \-R apps.arc
+acorndw copy apps.arc riscos.adf \(aq$.!Edit\(aq
 
 # Atom files with AtomInPC headers onto a new Atom disc
 acorndw new atom.ssd \-\-format=atom\-ss40

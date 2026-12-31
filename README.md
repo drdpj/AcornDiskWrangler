@@ -2,10 +2,13 @@
 
 # Acorn Disk Wrangler
 
-View and edit disc images from Acorn's machines - the BBC Micro, Master and Master 512, the Acorn Atom, and the
+View and edit disc images from Acorn's machines: the BBC Micro, Master and Master 512, the Acorn Atom, and the
 Archimedes and Risc PC's floppies. It opens ADFS hard discs and floppies, DFS floppies, Acorn Atom DOS floppies, RISC
-OS's ADFS D, E and F floppies, Acorn DOS Plus discs, PC floppies and the DOS Plus partition inside an ADFS hard disc. You can add, extract, rename and delete files, set attributes and boot options, read BASIC programs and text,
-and make new blank discs. Files drag between discs, to and from your desktop, and to and from
+OS's ADFS D, E and F floppies, Acorn DOS Plus discs, PC floppies and the DOS Plus partition inside an ADFS hard disc. It
+also opens cassette tapes, and reads zip files and RISC OS's Spark and ArcFS archives.
+
+You can add, extract, rename and delete files, set attributes and boot options, read BASIC programs and text, and make
+new blank discs. Files drag between discs, to and from your desktop, and to and from
 [CP/M Disk Wrangler](https://github.com/drdpj/CPMDiskWrangler) and other tools that speak
 [retro-files](https://github.com/drdpj/DiskWranglerCore/blob/main/docs/retro-files-format.md).
 
@@ -29,9 +32,12 @@ None of the builds are signed, so your system may warn you the first time you ru
 Help > About shows the version; Help > Licences shows the licences of the program and everything shipped with it.
 
 ## What it opens
+What a file is, is worked out from its contents, then its name and size.
+
+### Discs
 | Disc | Files | Notes |
 |---|---|---|
-| ADFS hard disc (old map) | BeebSCSI `scsi0.dat` and similar | Unzip a zipped image first. A DOS Plus partition (`$.DOS.DRIVE_C`) opens in a second tab. |
+| ADFS hard disc (old map) | BeebSCSI `scsi0.dat` and similar | Extract a zipped image from its zip first. A DOS Plus partition (`$.DOS.DRIVE_C`) opens in a second tab. |
 | ADFS S / M / L floppy (160K, 320K, 640K) | `.ads` `.adm` `.adl` | |
 | DFS, single- or double-sided, 40 or 80 track | `.ssd` `.dsd` | The two sides of a `.dsd` are separate discs, shown in one tree as **Drive 0** and **Drive 2**. |
 | Acorn Atom DOS, single- or double-sided, 40 or 80 track | `.ssd` `.dsd` | Read as the Atom's DOS keeps it: files in its default directory (a space) are listed by name alone, others as `Q.NAME`, 16-bit load and exec addresses, no boot option. A disc with such a file is recognised by itself; a blank one looks like a blank DFS disc, so use Tools > *Read as Acorn Atom DOS* (new Atom discs open that way). |
@@ -53,47 +59,54 @@ junk tracks at the end of the file.
 opened as (a TeleDisk file included); the file type chosen in the dialog decides the kind, not the name you type.
 A hard disc is saved as a same-kind copy.
 
-**Cassette tapes**: a BBC Micro or Electron tape image (`.uef`, compressed or not) opens in a window with one tab,
-**Tape**: its files in the order they are on the tape (two files may share a name; both show it), with their load and
-exec addresses, length, number of blocks, **P** for a protected file and any problem (a bad CRC, a missing block).
-Data a game's own loader wrote in a format of its own shows as *unrecognised data* and is kept as it is. Dragged to
-another tape, unrecognised data and damaged files go on its end exactly as they were, errors and all; dragged
-anywhere else they become files of their bytes, to look at. Drag the files
-onto a disc window or out to the computer, or Copy, Paste and Extract them, as from a disc (load and exec go with
-them; a disc copy drops the protected flag; a second `GAME` arrives on the computer as `GAME (2)`, its `.inf` saying
-`GAME`). Files dropped on a tape (from the computer, a disc or another tape), Add files and Paste go on its end,
-saved as the BBC Micro saves them (the MOS's leader, its gaps between blocks, 256-byte blocks), even when a file of
-that name is on the tape already (a tape can hold many); only a file identical to one there (the same name, addresses
-and contents) is asked about: add another copy, or skip it. Onto a disc, a name already there is a clash as always.
-Drag rows up and down
-to change the order (`CHAIN ""` loads the next file on the tape); Rename, Properties (load, exec, protected) and
-Delete work as on a disc, changing only that file on the tape. Save writes the tape back as it came (compressed or
-not); Save As offers both. **File > New disc image** makes an empty tape (Tape (UEF)). A file with a problem and the
-unrecognised data are kept as they are. A ZX Spectrum or Amstrad CPC tape (TZX, CDT, TAP) is named, not opened.
+**File > New disc image** makes a blank disc of any of these types except a hard disc (ADFS D, E and F as RISC OS
+3.11's `*Format` makes them), or an empty tape. A new DOS Plus 640K disc needs Acorn's DOSBOOT boot code, which isn't
+included: point it at an existing Master 512 disc image or a DOSBOOT file.
 
-**Zip files**: a `.zip` opens in a window with one tab, **Zip**, showing its folders and files with the load and exec
-addresses, attributes and file types they had, so that dragged (or copied and pasted) onto a disc they are what they
-were. These are read from the information RISC OS's own zip programs keep with each file, from `.inf` files in the zip
-(`GAME.inf` beside `GAME`; they aren't listed), or from RISC OS HostFS names (`Prog,ffb`). Files with none of these
-are plain files. A RISC OS name with a `/` in it, stored in the zip with a `.`, is shown with its `/` again, and a name
-longer than the disc allows is cut. Zips can only be read: nothing in one is changed. Drop a zip on the menu bar or the
-button bar to open it; dropped on the files of an open disc, the zip itself is added to the disc as a file.
+### Cassette tapes
+A BBC Micro or Electron tape image (`.uef`, compressed or not) opens in a window with one tab, **Tape**: its files in the
+order they are on the tape (two files may share a name; both show it), with their load and exec addresses, length, number
+of blocks, **P** for a protected file and any problem (a bad CRC, a missing block).
 
-**Spark and ArcFS archives**: the archives RISC OS's own archivers made (!Spark and SparkFS; ArcFS), whatever they are
-called, open in the same way, in a tab named **Spark** or **ArcFS**, with the addresses, attributes and file types they
-hold. They too can only be read. An archive inside an archive is a file, to copy out. If some files don't unpack, you
-are asked for a password: an archive doesn't say that it has one, so a damaged one asks too. **Cancel** opens it without,
-with those files marked. (`acorndw` takes it as `--password=...`.) Files packed by the oldest methods of the PC's Arc are
-listed but can't be read.
+* **Copying off a tape** works as from a disc: drag the files onto a disc window or out to the computer, or Copy, Paste
+  and Extract them. Load and exec go with them; a disc copy drops the protected flag; a second `GAME` arrives on the
+  computer as `GAME (2)`, its `.inf` saying `GAME`. Onto a disc, a name already there is a clash as always.
+* **Adding to a tape:** files dropped on it (from the computer, a disc or another tape), Add files and Paste go on its
+  end, saved as the BBC Micro saves them (the MOS's leader, its gaps between blocks, 256-byte blocks), even when a file of
+  that name is there already (a tape can hold many). Only a file identical to one there (the same name, addresses and
+  contents) is asked about: add another copy, or skip it.
+* **Changing a tape:** drag rows up and down to change the order (`CHAIN ""` loads the next file on the tape). Rename,
+  Properties (load, exec, protected) and Delete work as on a disc, changing only that file on the tape. Save writes the
+  tape back as it came (compressed or not); Save As offers both.
+* **Unrecognised data**, listed as that, is what a game's own loader wrote in its own format. It and damaged files are kept as
+  they are. Dragged to another tape, they go on its end exactly as they were, errors and all; dragged anywhere else they
+  become files of their bytes, to look at.
 
-The format is worked out from the disc's contents, then its name and size. **File > New disc image** makes a blank
-disc of any of these types (ADFS D, E and F as RISC OS 3.11's `*Format` makes them). A new DOS Plus 640K disc needs Acorn's DOSBOOT boot code, which isn't included: point
-it at an existing Master 512 disc image or a DOSBOOT file.
+A ZX Spectrum or Amstrad CPC tape (TZX, CDT, TAP) is named, not opened.
+
+### Zip files and archives
+Zip files, and the archives RISC OS's own archivers made (!Spark and SparkFS; ArcFS), open in a window with one tab, named
+**Zip**, **Spark** or **ArcFS**. It shows their folders and files with the load and exec addresses, attributes and file
+types they had, so that dragged (or copied and pasted) onto a disc they are what they were. A name longer than the disc
+allows is cut.
+
+They can only be read: nothing in one is changed. Drop one on the menu bar or the button bar to open it; dropped on the
+files of an open disc, the zip or archive itself is added to the disc as a file. One inside another is a file too, to
+copy out.
+
+* **Zip files** (`.zip`): the addresses are read from the information RISC OS's own zip programs keep with each file, from
+  `.inf` files in the zip (`GAME.inf` beside `GAME`; they aren't listed), or from RISC OS HostFS names (`Prog,ffb`).
+  Files with none of these are plain files. A RISC OS name with a `/` in it, stored in the zip with a `.`, is shown with
+  its `/` again.
+* **Spark and ArcFS archives** are recognised whatever they are called; both kinds are often `.arc`.
+* **Passwords:** if some files in a Spark or ArcFS archive don't unpack, you are asked for a password. An archive doesn't
+  say that it has one, so a damaged one asks too. **Cancel** opens it without, with those files marked.
 
 ## Using it
 * **One disc per window.** File > Open uses a new window if this one already has a disc. Dropping a disc image on
   a window opens it too; on a hard disc you're asked whether to open it or copy it on as a file. Anything dropped on
-  the menu bar or the button bar is opened, in a new window if this one already has a disc.
+  the menu bar or the button bar is opened, in a new window if this one already has a disc. (A zip or an archive
+  dropped on a disc's files is added to the disc; see [Zip files and archives](#zip-files-and-archives).)
 * **Copy files** by dragging them between windows, between the tabs of one window, or between the two sides of a
   DFS disc (drop them on the other drive's row), or with Copy and Paste (Ctrl+C / Ctrl+V, Cmd+C / Cmd+V on a Mac).
   Names, load/exec addresses and attributes are converted to suit the destination: a DFS file `P.GAME` dropped into
@@ -108,15 +121,16 @@ it at an existing Master 512 disc image or a DOSBOOT file.
   when they go onto an Atom disc and Tools > *Read AtomInPC headers when adding to an Atom disc* is on. A file
   with no `.inf` whose name ends as RPCEmu's and Arculator's HostFS writes it (`Name,ffb`,
   `Name,00001900-00008023`) gets its type and date, or its addresses, from the name, which loses the suffix (see
-  [Files for RPCEmu and Arculator](#files-for-rpcemu-and-arculator)). The
-  window and `acorndw put` read host files the same way, so a file or folder added in one is read just as in the
-  other; a file that can't be read or is too large is reported and the rest are still added.
+  [Files for RPCEmu and Arculator](#files-for-rpcemu-and-arculator)). The window and `acorndw put` read host files the
+  same way, so a file or folder added in one is read just as in the other; a file that can't be read or is too large is
+  reported and the rest are still added.
 * **Discs that belong to CP/M Disk Wrangler.** If you open a disc the other program owns and it can't be found,
   the message has a **Locate...** button: pick the program once and it is remembered for next time.
 * **Extract files** by dragging them out, by copying and pasting them into another program, or with Extract
   (Ctrl+E), which asks before it overwrites a file. A tool that supports retro-files receives their addresses and
-  attributes too. `.inf` sidecars are written if Tools > *Write .inf sidecar files when extracting* is on; with Tools > *Write RISC OS HostFS names when
-  extracting* on instead, the files are named as HostFS names them, with no `.inf`.
+  attributes too. `.inf` sidecars are written if Tools > *Write .inf sidecar files when extracting* is on; with
+  Tools > *Write RISC OS HostFS names when extracting* on instead, the files are named as HostFS names them, with no
+  `.inf`.
 * **View** (double-click or F3) shows text, hex, or a listing of a BBC BASIC program; the text can be copied or
   saved.
 * **Rename** (F2) files, directories and the disc itself. **Properties** (Alt+Enter) sets access attributes and
@@ -167,8 +181,8 @@ An ordinary drag between programs carries only a file's name and contents, but a
 matters: an Acorn file's load and execution addresses (without them a program may not run), its access bits and DFS
 directory letter, DOS attributes, a CP/M user number, a FLEX file's protection, a UniFLEX file's owner and access.
 The Disk Wranglers implement
-**[retro-files](https://github.com/drdpj/DiskWranglerCore/blob/main/docs/retro-files-format.md)** (`application/x-retro-files+json`), an open format that carries these
-too:
+**[retro-files](https://github.com/drdpj/DiskWranglerCore/blob/main/docs/retro-files-format.md)**
+(`application/x-retro-files+json`), an open format that carries these too:
 
 * **Nothing is lost between disc tools.** Drag a file between Acorn Disk Wrangler, CP/M Disk Wrangler and FLEX Disk
   Wrangler, between two copies of one, or to any other tool that adopts the format, and its attributes go with it.
@@ -218,6 +232,13 @@ extracts the third file on the tape (a second file called `GAME` is also `'GAME 
 empty tape; `put` adds files to its end, and `rm`, `mv` and `attr` change them, as on a disc. A file `put` or `copy`
 onto a tape under a name already there is added too; only a file identical to one there is a clash (`--skip` skips
 it); `--replace` replaces the first file of that name.
+
+Zip files and Spark and ArcFS archives are read with `ls`, `get`, `copy`, `info` and `check`; `--password=...` gives an
+archive's password:
+
+    acorndw ls -R apps.arc                               # what is in the archive, folders and all
+    acorndw copy apps.arc riscos.adf '$.!Edit'           # an application out of it onto a disc
+    acorndw --password=secret get apps.arc '$.Notes' out/
 
 `acorndw new --list` lists the formats that `--format` takes.
 
@@ -295,7 +316,8 @@ for it, and a typed file's date is only in the host file's time, so copy such fi
   its disc id (RISC OS gives it a new one). Discs written here were checked by RISC OS in emulators (Arculator,
   RPCEmu), not yet on a real machine.
 * ADFS (8-bit: S, M, L and hard discs): names of up to 10 characters, at most 47 entries in a directory, and each
-  file needs a contiguous run of free space (an Archimedes disc takes 77 entries, and its files may be in pieces). It can't compact a fragmented disc (`*COMPACT` on the machine can).
+  file needs a contiguous run of free space (an Archimedes disc takes 77 entries, and its files may be in pieces). It
+  can't compact a fragmented disc (`*COMPACT` on the machine can).
 * DFS: at most 31 files per side (62 on a Watford 62-file disc), names of 7 characters plus a directory letter.
   Watford's double-density DDFS isn't supported.
 * Atom discs: an `.inf` file names a file in the default directory `$.NAME`, as other tools expect, and one with a real
@@ -308,6 +330,11 @@ for it, and a typed file's date is only in the host file's time, so copy such fi
   against the BBC's (the Electron tapes tried read the same). Tapes written here were checked by loading them on a
   BBC Micro's MOS 1.20 in an emulator (jsbeeb), not on a real cassette recorder. `acorndw` has no command to change
   the order of a tape's files (the window does it).
+* Zip files: those packed by very old zip programs (shrink, reduce, implode) or encrypted are listed but can't be read;
+  ZIP64 files and zips in several parts aren't opened.
+* Spark and ArcFS archives: files packed by the oldest methods of the PC's Arc are listed but can't be read. A file
+  stored with a password but no checksum can't be told from a sound one. Passwords were tried on real ArcFS archives, but
+  on Spark ones made for the purpose only. PackDir, CFS and Squash files aren't unpacked.
 * A new DOS Plus 640K disc hasn't yet been tried on a real Master 512.
 
 ## Building from source

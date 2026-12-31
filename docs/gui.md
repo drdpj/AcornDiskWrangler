@@ -12,12 +12,6 @@ GUI test.
   fills its hooks with its own dialogs, texts and rules. The tests reach the window through the kit (`document()` typed
   as `Adfs::OpenedDisc`, `pane(group)`, `openFile`, `DiscWindow::all()`; `tests/windowhelp.h` has the casts); the
   window has no forwards for them.
-- **Zip files, Spark and ArcFS archives** (series acorn-zip, acorn-archives). `Acorn::ArchiveVolume` for all three; `archive()->shortName()` is the tab's title. As a tape: `OpenedDisc` with one read-only mount, pane group "Zip" (`PaneZip`, `m_archiveTree`,
-  `archiveActive()`: the group is called "Zip" whatever the kind), nothing to stage (`Disc::staged()` is null). Its rows come from their entries alone (`decorateArchiveRow`); a
-  row's `RoleParent` is its folder's `ArchiveVolume::dirId`. What a copied file is, ADFS's, DFS's or a plain one, is its
-  item's own `sourceFs` (`Volume::sourceFsOf`), so the import needs no rule for zips. A drag to another program names one
-  source for all (`dragSpec`). A zip dropped on a list is a file for the disc (`dropImages` passes it by); on the menu
-  bar or button bar the kit opens it.
 - **Tapes** (series cfs-1, cfs-2). A tape is the same window and document as a disc: `OpenedDisc` in its tape mode, one pane
   group "Tape" (`PaneTape`, `m_tapeTree`, `tapeActive()`), columns Name Attr (P = protected) Load Exec Length Blocks
   Problem, rows in tape order by each file's own name (`RoleName` holds the unique name, which drags, Copy and the
@@ -39,6 +33,14 @@ GUI test.
   the import hooks) and drops the protected flag (owner's rule; `acorndw` does the same in
   `Backend::prepareIncoming`); tape to tape keeps it. A TZX / CDT / TAP file is named and not opened. File > New
   image's "Tape (UEF)" (`NewDisc::Uef`, preset `uef`) makes an empty gzip UEF.
+- **Zip files, Spark and ArcFS archives** (series acorn-zip, acorn-archives). `Acorn::ArchiveVolume` for all three, in one
+  pane group called "Zip" whatever the kind (`PaneZip`, `m_archiveTree`, `archiveActive()`); `archive()->shortName()` is the
+  tab's title. As for a tape, `OpenedDisc` has one mount, but read-only, with nothing to stage (`Disc::staged()` is null). Its
+  rows come from their entries alone (`decorateArchiveRow`); a row's `RoleParent` is its folder's `ArchiveVolume::dirId`.
+  What a copied file is, ADFS's, DFS's or a plain one, is its item's own `sourceFs` (`Volume::sourceFsOf`), so the import
+  needs no rule for archives. A drag to another program names one source for all (`dragSpec`). An archive dropped on a list
+  is a file for the disc (`dropImages` passes it by); on the menu bar or button bar the kit opens it. When files don't
+  unpack, `openDocument` asks for a password (`askPassword`) until they all do or Cancel is chosen: it is open either way.
 - **The disc map** (series map-acorn; core v1.7.0, `core/diskwrangler/fs/usage.h`, `ui/discmap.h`): Tools > *Disc map...*
   and *Clear unused space...* are the kit's `Act::DiscMap` / `Act::ClearUnused` (texts in `actionSpec`, placed after
   Check disc: CP/M and FLEX Disk Wrangler put them in the same place). `AdfsVolume::usage` reports the map (sectors
@@ -51,7 +53,7 @@ GUI test.
   gives the map the disc's own (side order's tracks; DFS 10, ADFS 16 sectors of 256; a PC disc's BPB; sector IDs
   from 0, a PC's from 1); a hard disc is the core's rows of 16, drawn as a strip with its runs listed under it (`map` gives runs too). A tape has
   none (the actions grey: the kit sets them in `updateUi`, after this program's own `updateActions`).
-- **Panes.** `paneGroups()` = "ADFS", "DOS", "DFS", "Tape", shown as tabs that come and go with the disc (`paneShown`,
+- **Panes.** `paneGroups()` = "ADFS", "DOS", "DFS", "Tape", "Arc" (an Archimedes floppy), "Zip" (any archive), shown as tabs that come and go with the disc (`paneShown`,
   `paneTitle`; with no disc the tab bar is hidden and only the empty ADFS pane shows, to take drops); each mount of
   the document is in one group (`paneOf(mount)` / `mountOf(pane)`, never `if (pane == ...)` in the kit). `refresh()` follows `$.DOS.DRIVE_C` (`OpenedDisc::followDriveC`) and makes every pane again;
   `refreshChanged` after a change remakes every pane for an ADFS change (it may move DRIVE_C) and only its own pane
