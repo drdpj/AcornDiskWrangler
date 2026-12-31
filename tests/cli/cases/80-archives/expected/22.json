@@ -1,0 +1,190 @@
+{
+    "changes": [
+    ],
+    "command": "ls",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img3.adf",
+    "ok": true,
+    "result": {
+        "entries": [
+            {
+                "accessed": null,
+                "attrs": {
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": false,
+                    "write": false
+                },
+                "created": null,
+                "display": "$.APP",
+                "kind": "dir",
+                "modified": null,
+                "name": "APP",
+                "path": [
+                    "APP"
+                ],
+                "problem": null,
+                "size": 0,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "2006-04-04T08:38:09",
+                    "exec": "12345678",
+                    "load": "FFFFEB4E",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FEB",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.APP.!Run",
+                "kind": "file",
+                "modified": "2006-04-04T08:38:09",
+                "name": "!Run",
+                "path": [
+                    "APP",
+                    "!Run"
+                ],
+                "problem": null,
+                "size": 7,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "2006-04-04T08:38:09",
+                    "exec": "12345678",
+                    "load": "FFFFFF4E",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFF",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.APP.Empty",
+                "kind": "file",
+                "modified": "2006-04-04T08:38:09",
+                "name": "Empty",
+                "path": [
+                    "APP",
+                    "Empty"
+                ],
+                "problem": null,
+                "size": 0,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": false,
+                    "write": false
+                },
+                "created": null,
+                "display": "$.APP.Sub",
+                "kind": "dir",
+                "modified": null,
+                "name": "Sub",
+                "path": [
+                    "APP",
+                    "Sub"
+                ],
+                "problem": null,
+                "size": 0,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "00003000",
+                    "load": "00003000",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "write": true
+                },
+                "created": null,
+                "display": "$.APP.Sub.Deep",
+                "kind": "file",
+                "modified": null,
+                "name": "Deep",
+                "path": [
+                    "APP",
+                    "Sub",
+                    "Deep"
+                ],
+                "problem": null,
+                "size": 8,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "2006-04-04T08:38:09",
+                    "exec": "12345678",
+                    "load": "FFFFFF4E",
+                    "locked": false,
+                    "pubread": true,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFF",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Crunched",
+                "kind": "file",
+                "modified": "2006-04-04T08:38:09",
+                "name": "Crunched",
+                "path": [
+                    "Crunched"
+                ],
+                "problem": null,
+                "size": 161333,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "date": "1901-05-13T02:22:25",
+                    "exec": "FFFF8023",
+                    "load": "FFFF1900",
+                    "locked": true,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "F19",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.GAME",
+                "kind": "file",
+                "modified": "1901-05-13T02:22:25",
+                "name": "GAME",
+                "path": [
+                    "GAME"
+                ],
+                "problem": null,
+                "size": 600,
+                "sizeExact": true
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "ADFS",
+    "warnings": [
+    ]
+}

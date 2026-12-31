@@ -32,6 +32,7 @@
 #include "adfs.h"
 #include "arcvolume.h"
 #include "cfsvolume.h"
+#include "riscosvolume.h"
 #include "zipvolume.h"
 #include "diskformat.h"
 
@@ -106,8 +107,8 @@ private:
 // and "drive 2" (DFS); "DOS" alone for a FAT floppy; "tape" alone for a tape image (DiskInfo::Tape: the Disc's
 // staging is the TapeFile, not a container; read-only when its end is damaged, it holds data but no BBC Micro file, or
 // the file can't be written); "ADFS" alone in group "Arc" for an Archimedes floppy (DiskInfo::Arc: ADFS D, E or F,
-// Arc::Disc on the raw-opened image); "zip" alone for a zip file (DiskInfo::Zip: always read-only, nothing to stage).
-// Groups (the window's tabs): "ADFS", "DOS", "DFS", "Tape", "Arc", "Zip".
+// Arc::Disc on the raw-opened image); "zip", "spark" or "arcfs" alone for an archive (always read-only, nothing to stage).
+// Groups (the window's tabs): "ADFS", "DOS", "DFS", "Tape", "Arc", "Zip" (any archive).
 class OpenedDisc : public dw::app::Document {
 public:
     OpenedDisc();
@@ -147,10 +148,12 @@ public:
     bool isTape() const { return m_tape.isOpen(); }
     const dw::tape::TapeFile &tape() const { return m_tape; }
     Acorn::CfsVolume *cfs() const { return m_cfs.get(); }
-    // A zip file (DiskInfo::Zip): its volume (null when none is open).
-    bool isZip() const { return m_zip != nullptr; }
-    Acorn::ZipVolume *zip() const { return m_zip.get(); }
-    int zipMount() const;
+    // An archive (DiskInfo::isArchive: a zip, Spark or ArcFS file): its volume (null when none is open).
+    bool isArchive() const { return m_archive != nullptr; }
+    Acorn::ArchiveVolume *archive() const { return m_archive.get(); }
+    int archiveMount() const;
+    bool isZip() const { return m_info.kind == DiskInfo::Zip && isArchive(); }
+    Acorn::ArchiveVolume *zip() const { return isZip() ? archive() : nullptr; }
     // The tape into another file, UEF compressed (gz) or not, with its staged changes, through the checked save; the
     // document goes on with the new file.
     bool saveTapeAs(const QString &path, bool gz, QString *err);
@@ -165,8 +168,8 @@ public:
     bool followDriveC();
 
     // dw::app::Document
-    bool isOpen() const override { return m_img.isOpen() || m_tape.isOpen() || isZip(); }
-    QString path() const override { return isZip() ? m_zip->file() : m_tape.isOpen() ? m_tape.path() : m_img.path(); }
+    bool isOpen() const override { return m_img.isOpen() || m_tape.isOpen() || isArchive(); }
+    QString path() const override { return isArchive() ? m_archive->file() : m_tape.isOpen() ? m_tape.path() : m_img.path(); }
     bool dirty() const override { return m_tape.isOpen() ? m_tape.hasPending() : m_img.dirty(); }
     bool save(bool backup, QString *err) override { return save(err, backup); }
     // The disc into another file. Of the same kind (or Kind::None): Image::moveToCopy, then the checked save into it.
@@ -207,7 +210,7 @@ private:
     QStringList copyErrors(Image &saved) const;
     bool attachDosCopy(Image &saved, dw::fat::Volume *v, QString *err) const;
     bool openTape(const QString &path, QString *err);    // open()'s steps
-    bool openZip(const QString &path, QString *err);
+    bool openArchive(DiskInfo::Kind kind, const QString &path, QString *err);
     bool mountVolumes(DiskInfo::Kind kind, QString *err);
     void mountDos(bool attached, bool nested);
     bool mountDfs(QString *err);
@@ -218,7 +221,7 @@ private:
     Image m_img;
     dw::tape::TapeFile m_tape;
     std::shared_ptr<Acorn::CfsVolume> m_cfs;
-    std::shared_ptr<Acorn::ZipVolume> m_zip;
+    std::shared_ptr<Acorn::ArchiveVolume> m_archive;
     DiskInfo m_info;
     bool m_window = false;
     QString m_tapeReadOnly;                              // why the tape can't be changed (empty: it can)

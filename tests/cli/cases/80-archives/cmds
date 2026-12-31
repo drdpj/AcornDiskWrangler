@@ -1,0 +1,43 @@
+$TOOL info spark.arc --json
+$TOOL info arcfs.arc --json
+$TOOL ls spark.arc -R --json
+$TOOL ls arcfs0a.arc -R --json
+$TOOL ls squeezed.arc --json
+$TOOL check spark.arc --json
+$TOOL check arcfs.arc --json
+$TOOL check arcfs0a.arc --json
+$TOOL check squeezed.arc --json
+# damaged, cut short, with a password, and what isn't opened
+$TOOL check bad.arc --json
+$TOOL check short.arc --json
+$TOOL check arcshort.arc --json
+$TOOL check garbled.arc --json
+$TOOL info arcfs11.arc --json
+$TOOL info pc.arc --json
+# onto discs, with addresses and access
+$TOOL copy spark.arc img.adl APP GAME Nested README/TXT --json
+$TOOL copy arcfs.arc img.adl APP.Sub Packed --json
+$TOOL ls img.adl -R --json
+$TOOL copy spark.arc img2.ssd GAME OldStored --json
+$TOOL ls img2.ssd --json
+$TOOL copy arcfs.arc img3.adf APP GAME Crunched --json
+$TOOL ls img3.adf -R --json
+# onto the host; one damaged file is refused, the others read
+$TOOL get spark.arc GAME APP.6502-Z80/BBC out/inf --sidecars=inf --json
+$TOOL get spark.arc GAME APP.!Run out/hostfs --sidecars=hostfs --json
+$TOOL get spark.arc Packed Crunched Squashed Compressed Nested out/packed --sidecars=none --json
+$TOOL get arcfs.arc Packed Crunched Compressed Nested out/arcfs --sidecars=none --json
+$TOOL get bad.arc GAME Packed out --json
+# nothing can be changed
+$TOOL put spark.arc x --json
+$TOOL rm arcfs.arc GAME --json
+$TOOL convert spark.arc out.imd --container=imd --json
+# with their password; a wrong one; two passwords in one archive; and one that isn't needed
+$TOOL check garbled.arc --password=acorn --json
+$TOOL ls arcgarbled.arc --json
+$TOOL check arcgarbled.arc --password=acorn --json
+$TOOL get arcgarbled.arc Crunched Stored out/locked --password=acorn --sidecars=none --json
+$TOOL copy garbled.arc img.adl Compressed --password=acorn --json
+$TOOL check garbled.arc --password=Acorn --json
+$TOOL check garbled2.arc --password=Electron --json
+$TOOL info spark.arc --password=acorn --json

@@ -1,0 +1,47 @@
+{
+    "changes": [
+        {
+            "from": "Crunched",
+            "note": null,
+            "op": "add",
+            "path": "Crunched",
+            "vol": "arcfs"
+        },
+        {
+            "from": "Stored",
+            "note": null,
+            "op": "add",
+            "path": "Stored",
+            "vol": "arcfs"
+        }
+    ],
+    "command": "get",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "arcgarbled.arc",
+    "ok": true,
+    "result": {
+        "manifest": null,
+        "written": [
+            {
+                "from": "Crunched",
+                "host": "Crunched",
+                "sidecar": false,
+                "size": 2000
+            },
+            {
+                "from": "Stored",
+                "host": "Stored",
+                "sidecar": false,
+                "size": 2000
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "arcfs",
+    "warnings": [
+    ]
+}

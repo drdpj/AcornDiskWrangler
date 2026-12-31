@@ -1,0 +1,64 @@
+{
+    "changes": [
+    ],
+    "command": "info",
+    "dryRun": false,
+    "error": {
+        "code": 1,
+        "kind": "failed",
+        "message": "this ArcFS archive is of a newer kind (11), which can't be read",
+        "path": null
+    },
+    "exit": 1,
+    "image": "arcfs11.arc",
+    "ok": false,
+    "result": {
+        "app": null,
+        "candidates": [
+            {
+                "description": "ArcFS archive",
+                "evidence": [
+                    "it begins as an ArcFS archive does"
+                ],
+                "fsId": "arcfs",
+                "name": "ArcFS",
+                "notes": [
+                ],
+                "probe": "arcfs",
+                "safeToWrite": true,
+                "supported": true,
+                "tier": "certain"
+            }
+        ],
+        "chosen": {
+            "description": "ArcFS archive",
+            "evidence": [
+                "it begins as an ArcFS archive does"
+            ],
+            "fsId": "arcfs",
+            "name": "ArcFS",
+            "notes": [
+            ],
+            "probe": "arcfs",
+            "safeToWrite": true,
+            "supported": true,
+            "tier": "certain"
+        },
+        "container": {
+            "kind": "arcfs",
+            "name": "arcfs",
+            "readOnly": true,
+            "size": 42806
+        },
+        "owner": null,
+        "verdict": "open",
+        "volumes": [
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": null,
+    "warnings": [
+    ]
+}

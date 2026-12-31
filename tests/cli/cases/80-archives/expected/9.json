@@ -1,0 +1,26 @@
+{
+    "changes": [
+    ],
+    "command": "check",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "squeezed.arc",
+    "ok": true,
+    "result": {
+        "errors": [
+        ],
+        "info": [
+            "1 of 2 files unpacked, each with the right checksum"
+        ],
+        "warnings": [
+            "Old: packed by a method that can't be read (4)"
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": null,
+    "warnings": [
+    ]
+}

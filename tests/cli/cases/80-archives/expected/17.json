@@ -1,0 +1,45 @@
+{
+    "changes": [
+        {
+            "from": "$.APP.Sub",
+            "note": null,
+            "op": "mkdir",
+            "path": "$.Sub",
+            "vol": "ADFS"
+        },
+        {
+            "from": "$.APP.Sub/Deep",
+            "note": null,
+            "op": "add",
+            "path": "$.Sub.Deep",
+            "vol": "ADFS"
+        },
+        {
+            "from": "$.Packed",
+            "note": null,
+            "op": "add",
+            "path": "$.Packed",
+            "vol": "ADFS"
+        }
+    ],
+    "command": "copy",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img.adl",
+    "ok": true,
+    "result": {
+        "added": 2,
+        "dirs": 1,
+        "renamed": [
+        ],
+        "replaced": 0,
+        "skipped": 0
+    },
+    "saved": true,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "ADFS",
+    "warnings": [
+    ]
+}

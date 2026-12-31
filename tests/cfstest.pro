@@ -4,10 +4,10 @@ QT = core
 CONFIG += c++17 console
 TARGET = cfstest
 INCLUDEPATH += ../src
-SOURCES += cfstest.cpp ../src/adfsvolume.cpp ../src/cfs.cpp ../src/cfsvolume.cpp ../src/zipvolume.cpp ../src/hostpolicy.cpp ../src/diskformat.cpp \
+SOURCES += cfstest.cpp ../src/adfsvolume.cpp ../src/cfs.cpp ../src/cfsvolume.cpp ../src/zipvolume.cpp ../src/archivevolume.cpp ../src/riscosvolume.cpp ../src/riscosarchive.cpp ../src/riscosunpack.cpp ../src/hostpolicy.cpp ../src/diskformat.cpp \
     ../src/adfs.cpp ../src/arcfs.cpp ../src/arcfs_dir.cpp ../src/arcfs_map.cpp ../src/arcfs_write.cpp \
     ../src/arcvolume.cpp ../src/newdisc.cpp
-HEADERS += ../src/adfsvolume.h ../src/cfs.h ../src/cfsvolume.h ../src/zipvolume.h ../src/diskformat.h ../src/adfs.h ../src/arcfs.h \
+HEADERS += ../src/adfsvolume.h ../src/cfs.h ../src/cfsvolume.h ../src/zipvolume.h ../src/archivevolume.h ../src/riscosvolume.h ../src/riscosarchive.h ../src/riscosunpack.h ../src/diskformat.h ../src/adfs.h ../src/arcfs.h \
     ../src/arcfs_p.h ../src/arcvolume.h ../src/newdisc.h
 !include(../core/diskwrangler-dfs.pri): error("core/ is empty: run 'git submodule update --init'")   # DFS and FAT: DiskWranglerCore modules on its device layer
 include(../core/diskwrangler-fat.pri)

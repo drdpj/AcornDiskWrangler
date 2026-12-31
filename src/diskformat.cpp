@@ -27,6 +27,7 @@
 #include <diskwrangler/tape/tapefile.h>
 
 #include "cfs.h"
+#include "riscosarchive.h"
 
 using namespace Adfs;
 using dw::fs::Candidate;
@@ -406,19 +407,30 @@ static bool detectTape(const QString &path, dw::fs::Verdict *v) {
     return true;
 }
 
-// A zip file, by its first bytes. false: not one.
-static bool detectZip(const QString &path, dw::fs::Verdict *v) {
+// An archive, by its first bytes: a zip, Spark or ArcFS file. false: not one.
+static bool detectArchive(const QString &path, dw::fs::Verdict *v) {
     QFile f(path);
-    if (!f.open(QIODevice::ReadOnly) || !dw::archive::ZipFile::looksLikeZip(f.read(4))) return false;
+    if (!f.open(QIODevice::ReadOnly)) return false;
     DiskInfo info;
-    info.kind = DiskInfo::Zip;
-    info.description = "Zip file";
     Candidate c;
-    c.probe = "zip";
-    c.fsId = "zip";
-    c.name = "Zip";
+    const Acorn::RiscosArchive::Kind riscos = Acorn::RiscosArchive::identify(path);
+    if (dw::archive::ZipFile::looksLikeZip(f.read(4))) {
+        info.kind = DiskInfo::Zip;
+        info.description = "Zip file";
+        c.probe = c.fsId = "zip";
+        c.name = "Zip";
+        c.evidence << "it begins as a zip file does";
+    } else if (riscos != Acorn::RiscosArchive::None) {
+        const bool spark = riscos == Acorn::RiscosArchive::Spark;
+        info.kind = spark ? DiskInfo::SparkArchive : DiskInfo::ArcFsArchive;
+        c.name = spark ? "Spark" : "ArcFS";
+        info.description = c.name + " archive";
+        c.probe = c.fsId = c.name.toLower();
+        c.evidence << QString("it begins as %1 archive does").arg(spark ? "a Spark" : "an ArcFS");
+    } else {
+        return false;
+    }
     c.tier = dw::fs::Tier::Certain;
-    c.evidence << "it begins as a zip file does";
     c.description = info.description;
     c.data = info;
     *v = dw::fs::decide({c});
@@ -428,7 +440,7 @@ static bool detectZip(const QString &path, dw::fs::Verdict *v) {
 dw::fs::Verdict detectCandidates(const QString &path, int force, DiskInfo *unknown) {
     DiskInfo u;
     dw::fs::Verdict other;
-    if (detectTape(path, &other) || detectZip(path, &other)) {
+    if (detectTape(path, &other) || detectArchive(path, &other)) {
         if (unknown) *unknown = DiskInfo();
         return other;
     }

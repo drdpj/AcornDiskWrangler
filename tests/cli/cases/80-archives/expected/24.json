@@ -1,0 +1,47 @@
+{
+    "changes": [
+        {
+            "from": "!Run",
+            "note": null,
+            "op": "add",
+            "path": "!Run,feb",
+            "vol": "spark"
+        },
+        {
+            "from": "GAME",
+            "note": null,
+            "op": "add",
+            "path": "GAME,ffff1900-ffff8023",
+            "vol": "spark"
+        }
+    ],
+    "command": "get",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "spark.arc",
+    "ok": true,
+    "result": {
+        "manifest": null,
+        "written": [
+            {
+                "from": "!Run",
+                "host": "!Run,feb",
+                "sidecar": false,
+                "size": 7
+            },
+            {
+                "from": "GAME",
+                "host": "GAME,ffff1900-ffff8023",
+                "sidecar": false,
+                "size": 600
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "spark",
+    "warnings": [
+    ]
+}

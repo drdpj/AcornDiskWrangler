@@ -9,7 +9,7 @@
 .ss 12 0
 .nh
 .SH NAME
-acorndw \- list, extract, add and change files on Acorn disc and tape images, and read zip files
+acorndw \- list, extract, add and change files on Acorn disc and tape images, and read zip files and archives
 .SH SYNOPSIS
 .B acorndw
 .RI [ "global options" ]
@@ -71,6 +71,11 @@ those of
 .I .inf
 files or HostFS names in the zip. A path is the name in the zip, its folders parted by /; a name shown with a / that
 the zip keeps as a . can be typed either way.
+.IP \(bu
+Spark and ArcFS archives, whatever their names, which can only be read. A path is as on an ADFS disc
+.RI ( $.Folder.File ).
+Files packed with a password need
+.BR \-\-password .
 .PP
 A floppy may also be in an ImageDisk
 .RI ( .imd ),
@@ -232,6 +237,10 @@ when saving.
 .TP
 .BR \-q ", " \-\-quiet
 No output on success.
+.TP
+.BI \-\-password= TEXT
+The password of the files in a Spark or ArcFS archive. An archive with files that don't unpack isn't opened if it opens none of
+them; one with none is opened as usual. Other people on the computer may see it in the list of running programs.
 .TP
 .BI \-\-sides= auto | interleaved | sequential
 The side order of a double-sided image: track by track, both sides

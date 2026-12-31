@@ -1,0 +1,31 @@
+{
+    "changes": [
+    ],
+    "command": "check",
+    "dryRun": false,
+    "error": {
+        "code": 4,
+        "kind": "check",
+        "message": "1 error(s) found",
+        "path": null
+    },
+    "exit": 4,
+    "image": "garbled2.arc",
+    "ok": false,
+    "result": {
+        "errors": [
+            "One: damaged, or packed with a password"
+        ],
+        "info": [
+            "2 of 3 files unpacked, each with the right checksum"
+        ],
+        "warnings": [
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": null,
+    "warnings": [
+    ]
+}

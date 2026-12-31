@@ -79,6 +79,13 @@ are plain files. A RISC OS name with a `/` in it, stored in the zip with a `.`, 
 longer than the disc allows is cut. Zips can only be read: nothing in one is changed. Drop a zip on the menu bar or the
 button bar to open it; dropped on the files of an open disc, the zip itself is added to the disc as a file.
 
+**Spark and ArcFS archives**: the archives RISC OS's own archivers made (!Spark and SparkFS; ArcFS), whatever they are
+called, open in the same way, in a tab named **Spark** or **ArcFS**, with the addresses, attributes and file types they
+hold. They too can only be read. An archive inside an archive is a file, to copy out. If some files don't unpack, you
+are asked for a password: an archive doesn't say that it has one, so a damaged one asks too. **Cancel** opens it without,
+with those files marked. (`acorndw` takes it as `--password=...`.) Files packed by the oldest methods of the PC's Arc are
+listed but can't be read.
+
 The format is worked out from the disc's contents, then its name and size. **File > New disc image** makes a blank
 disc of any of these types (ADFS D, E and F as RISC OS 3.11's `*Format` makes them). A new DOS Plus 640K disc needs Acorn's DOSBOOT boot code, which isn't included: point
 it at an existing Master 512 disc image or a DOSBOOT file.

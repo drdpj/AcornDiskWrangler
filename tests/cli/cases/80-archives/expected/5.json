@@ -1,0 +1,69 @@
+{
+    "changes": [
+    ],
+    "command": "ls",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "squeezed.arc",
+    "ok": true,
+    "result": {
+        "entries": [
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "00000000",
+                    "execute": false,
+                    "load": "00000000",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "write": true
+                },
+                "created": null,
+                "display": "$.GAME",
+                "kind": "file",
+                "modified": "1994-05-06T07:08:10",
+                "name": "GAME",
+                "path": [
+                    "GAME"
+                ],
+                "problem": null,
+                "size": 600,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "12345678",
+                    "execute": false,
+                    "load": "FFFFFF4E",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFF",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Old",
+                "kind": "file",
+                "modified": "2006-04-04T08:38:09",
+                "name": "Old",
+                "path": [
+                    "Old"
+                ],
+                "problem": "packed by a method that can't be read (4)",
+                "size": 39,
+                "sizeExact": true
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "spark",
+    "warnings": [
+    ]
+}

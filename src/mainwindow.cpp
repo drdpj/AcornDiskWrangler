@@ -234,7 +234,7 @@ QString MainWindow::paneTitle(const QString &group) const {
     if (group == "ADFS") return m_img.adfsLocked() ? "ADFS (read-only)" : "ADFS";
     if (group == "DFS") return atomDisc() ? "Atom DOS" : "DFS";
     if (group == "Tape") return "Tape";
-    if (group == "Zip") return "Zip";
+    if (group == "Zip") return archiveActive() ? m_doc.archive()->shortName() : QString("Zip");      // any archive
     if (group == "Arc") {
         const QString n = Arc::formatName(m_doc.arc().format());
         return paneEditable(PaneArc) ? n : n + " (read-only)";
@@ -252,7 +252,7 @@ bool MainWindow::paneShown(const QString &group) const {
     if (group == "DOS") return m_doc.dosMount() >= 0;
     if (group == "Tape") return m_doc.tapeMount() >= 0;
     if (group == "Arc") return m_doc.arcMount() >= 0;
-    if (group == "Zip") return m_doc.isZip();
+    if (group == "Zip") return m_doc.isArchive();
     return m_doc.dfsMount(0) >= 0 || m_doc.dfsMount(1) >= 0;
 }
 
@@ -275,7 +275,7 @@ MainWindow::MainWindow(QWidget *parent) : DiscWindow(parent) {
     ButtonBar::makeButtonBar(addToolBar("Main"), {m_actView, m_actExtract, m_actAddFiles, m_actAddFolder, m_actNewDir,
                                                   m_actRename, m_actProps, m_actDelete});
     connectActions();
-    for (DropTree *t : {m_tree, m_dosTree, m_dfsTree, m_tapeTree, m_arcTree, m_zipTree}) connectPane(t);
+    for (DropTree *t : {m_tree, m_dosTree, m_dfsTree, m_tapeTree, m_arcTree, m_archiveTree}) connectPane(t);
     updateUi();
 }
 
@@ -285,7 +285,7 @@ void MainWindow::takePanes() {
     m_dfsTree = static_cast<DropTree *>(pane("DFS"));
     m_tapeTree = static_cast<DropTree *>(pane("Tape"));
     m_arcTree = static_cast<DropTree *>(pane("Arc"));
-    m_zipTree = static_cast<DropTree *>(pane("Zip"));
+    m_archiveTree = static_cast<DropTree *>(pane("Zip"));
     m_tabs = tabWidget();
     m_tabs->tabBar()->hide();                   // no tab until a disc is open (the ADFS pane stays, to take drops)
 }
@@ -580,11 +580,12 @@ void MainWindow::showCheck(const dw::fs::Report &, const QVector<dw::fs::Report>
                    r, !r.warnings.isEmpty());
         return;
     }
-    if (m_doc.isZip()) {
+    if (m_doc.isArchive()) {
         r = of(PaneZip);
         const bool fine = r.ok() && r.warnings.isEmpty();
-        showReport("Zip check", fine ? "Every file in the zip unpacks, with the right checksum."
-                                     : "Some files in the zip can't be read - see details.", r, !fine);
+        const QString in = m_doc.isZip() ? QString("zip") : QString("archive");
+        showReport(m_doc.archive()->shortName() + " check", fine ? QString("Every file in the %1 unpacks, with the right checksum.").arg(in)
+                                                                 : QString("Some files in the %1 can't be read - see details.").arg(in), r, !fine);
         return;
     }
     if (m_doc.adfsMount() >= 0) r = of(PaneAdfs);

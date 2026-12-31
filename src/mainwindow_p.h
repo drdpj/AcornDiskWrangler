@@ -53,7 +53,7 @@ inline QString fmtSectors(quint32 s) {
 
 // ------------------------------------------------------------- panes and cross-disc copying
 
-enum Pane { PaneAdfs = 0, PaneDos = 1, PaneDfs0 = 2, PaneDfs1 = 3, PaneTape = 4, PaneArc = 5, PaneZip = 6 };   // PaneArc: ADFS D, E, F
+enum Pane { PaneAdfs = 0, PaneDos = 1, PaneDfs0 = 2, PaneDfs1 = 3, PaneTape = 4, PaneArc = 5, PaneZip = 6 };   // Arc: ADFS D, E, F; Zip: any archive
 
 // One dragged item as identified inside its source window (parent dir sector/cluster + name).
 struct DragRef {

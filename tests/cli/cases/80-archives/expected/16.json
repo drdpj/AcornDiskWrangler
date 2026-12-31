@@ -1,0 +1,73 @@
+{
+    "changes": [
+        {
+            "from": "$.APP",
+            "note": null,
+            "op": "mkdir",
+            "path": "$.APP",
+            "vol": "ADFS"
+        },
+        {
+            "from": "$.APP/!Run",
+            "note": null,
+            "op": "add",
+            "path": "$.APP.!Run",
+            "vol": "ADFS"
+        },
+        {
+            "from": "$.APP/6502-Z80/BBC",
+            "note": null,
+            "op": "add",
+            "path": "$.APP.6502-Z80/B",
+            "vol": "ADFS"
+        },
+        {
+            "from": "$.APP/Empty",
+            "note": null,
+            "op": "mkdir",
+            "path": "$.APP.Empty",
+            "vol": "ADFS"
+        },
+        {
+            "from": "$.GAME",
+            "note": null,
+            "op": "add",
+            "path": "$.GAME",
+            "vol": "ADFS"
+        },
+        {
+            "from": "$.Nested",
+            "note": null,
+            "op": "add",
+            "path": "$.Nested",
+            "vol": "ADFS"
+        },
+        {
+            "from": "$.README/TXT",
+            "note": null,
+            "op": "add",
+            "path": "$.README/TXT",
+            "vol": "ADFS"
+        }
+    ],
+    "command": "copy",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img.adl",
+    "ok": true,
+    "result": {
+        "added": 5,
+        "dirs": 2,
+        "renamed": [
+        ],
+        "replaced": 0,
+        "skipped": 0
+    },
+    "saved": true,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "ADFS",
+    "warnings": [
+    ]
+}

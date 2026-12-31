@@ -1,0 +1,25 @@
+{
+    "changes": [
+    ],
+    "command": "check",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "arcfs0a.arc",
+    "ok": true,
+    "result": {
+        "errors": [
+        ],
+        "info": [
+            "9 of 9 files unpacked, each with the right checksum, but for 1 that the archive has no checksum for"
+        ],
+        "warnings": [
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": null,
+    "warnings": [
+    ]
+}

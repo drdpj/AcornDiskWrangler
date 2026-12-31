@@ -1,0 +1,28 @@
+{
+    "changes": [
+    ],
+    "command": "check",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "arcshort.arc",
+    "ok": true,
+    "result": {
+        "errors": [
+        ],
+        "info": [
+            "5 of 8 files unpacked, each with the right checksum"
+        ],
+        "warnings": [
+            "Crunched: the archive is cut short: this file's data is missing",
+            "Compressed: the archive is cut short: this file's data is missing",
+            "Nested: the archive is cut short: this file's data is missing"
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": null,
+    "warnings": [
+    ]
+}

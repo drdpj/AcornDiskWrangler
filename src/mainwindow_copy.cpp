@@ -60,7 +60,7 @@ bool MainWindow::refItems(int pane, const QVector<DragRef> &refs, QVector<Item> 
         }
         QTreeWidget *t = pane == PaneDos ? static_cast<QTreeWidget *>(m_dosTree)
                        : pane == PaneTape ? static_cast<QTreeWidget *>(m_tapeTree)
-                       : pane == PaneZip ? static_cast<QTreeWidget *>(m_zipTree)
+                       : pane == PaneZip ? static_cast<QTreeWidget *>(m_archiveTree)
                        : pane == PaneArc ? static_cast<QTreeWidget *>(m_arcTree) : static_cast<QTreeWidget *>(m_tree);
         QList<QTreeWidgetItem *> todo;
         for (int i = 0; i < t->topLevelItemCount(); ++i) todo << t->topLevelItem(i);
@@ -137,7 +137,10 @@ void MainWindow::onInternalDrop(int pane, quint32 dir, const QByteArray &payload
 
 dw::DragSpec MainWindow::dragSpec(int pane) const {
     dw::DragSpec s = RetroFiles::dragSpec(extractNames(), QFileInfo(m_doc.path()).fileName(), pane);
-    if (pane == PaneZip && m_doc.isZip()) s.filesystem = m_doc.zip()->acornFiles() ? m_doc.zip()->mainFs() : QString("zip");
+    if (pane == PaneZip && m_doc.isArchive()) {
+        const Acorn::ArchiveVolume *archive = m_doc.archive();
+        s.filesystem = archive->acornFiles() ? archive->mainFs() : archive->fsId();
+    }
     return s;
 }
 

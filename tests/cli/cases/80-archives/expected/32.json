@@ -1,0 +1,120 @@
+{
+    "changes": [
+    ],
+    "command": "ls",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "arcgarbled.arc",
+    "ok": true,
+    "result": {
+        "entries": [
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "12345678",
+                    "execute": false,
+                    "load": "FFFFFF4E",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFF",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Compressed",
+                "kind": "file",
+                "modified": "2006-04-04T08:38:09",
+                "name": "Compressed",
+                "path": [
+                    "Compressed"
+                ],
+                "problem": "damaged, or packed with a password",
+                "size": 2000,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "12345678",
+                    "execute": false,
+                    "load": "FFFFFF4E",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFF",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Crunched",
+                "kind": "file",
+                "modified": "2006-04-04T08:38:09",
+                "name": "Crunched",
+                "path": [
+                    "Crunched"
+                ],
+                "problem": "damaged, or packed with a password",
+                "size": 2000,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "12345678",
+                    "execute": false,
+                    "load": "FFFFFF4E",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFF",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Packed",
+                "kind": "file",
+                "modified": "2006-04-04T08:38:09",
+                "name": "Packed",
+                "path": [
+                    "Packed"
+                ],
+                "problem": "damaged, or packed with a password",
+                "size": 2000,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "12345678",
+                    "execute": false,
+                    "load": "FFFFFF4E",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFF",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Stored",
+                "kind": "file",
+                "modified": "2006-04-04T08:38:09",
+                "name": "Stored",
+                "path": [
+                    "Stored"
+                ],
+                "problem": "damaged, or packed with a password",
+                "size": 2000,
+                "sizeExact": true
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "arcfs",
+    "warnings": [
+    ]
+}

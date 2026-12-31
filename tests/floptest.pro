@@ -6,9 +6,9 @@ TARGET = floptest
 INCLUDEPATH += ../src
 SOURCES += floptest.cpp ../src/adfs.cpp ../src/arcfs.cpp ../src/arcfs_dir.cpp ../src/arcfs_map.cpp \
     ../src/arcfs_write.cpp \
-    ../src/diskformat.cpp ../src/cfs.cpp \
+    ../src/diskformat.cpp ../src/riscosarchive.cpp ../src/riscosunpack.cpp ../src/cfs.cpp \
     ../src/cfsvolume.cpp
-HEADERS += ../src/adfs.h ../src/arcfs.h ../src/arcfs_p.h ../src/diskformat.h
+HEADERS += ../src/adfs.h ../src/arcfs.h ../src/arcfs_p.h ../src/diskformat.h ../src/riscosarchive.h ../src/riscosunpack.h
 !include(../core/diskwrangler-dfs.pri): error("core/ is empty: run 'git submodule update --init'")   # DFS and FAT: DiskWranglerCore modules on its device layer
 include(../core/diskwrangler-fat.pri)
 include(../core/diskwrangler-tape.pri)               # tape images (UEF): the cassette filing system

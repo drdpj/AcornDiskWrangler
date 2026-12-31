@@ -1,0 +1,9 @@
+#!/bin/bash
+# Spark and ArcFS archives (series acorn-archives): every packing method, folders, an archive in an archive (a file), a PC's
+# entry, a password, damaged and cut short; copied to ADFS and DFS discs and to the host. pc.arc is Arc's own: not opened.
+python3 -I "$TESTS/make_testdata.py" archives .
+$TOOL new img.adl --format=adfs-l --title=ARCCOPY --quiet
+$TOOL new img2.ssd --format=dfs-ss80 --title=ARCCOPY --quiet
+$TOOL new img3.adf --format=adfs-e --title=ARCCOPY --quiet
+mkdir -p out/inf out/hostfs out/packed out/arcfs out/locked
+echo x > x

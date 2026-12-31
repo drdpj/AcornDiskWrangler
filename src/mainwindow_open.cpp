@@ -34,6 +34,7 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFormLayout>
+#include <QInputDialog>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
@@ -68,8 +69,8 @@ void MainWindow::openDialog() {
     AppSettings s;
     QString p = QFileDialog::getOpenFileName(
         this, "Open disc image", s.value("lastDir").toString(),
-        "Disc and tape images and zip files (" + dw::anyCase("*.dat *.img *.ima *.dsk *.hdf *.adf *.adl *.adm *.ads *.ssd *.dsd *.bin *.imd *.td0 *.uef *.zip") +
-            ");;Tape images (" + dw::anyCase("*.uef") + ");;Zip files (" + dw::anyCase("*.zip") + ");;All files (*)");
+        "Disc and tape images, zip files and archives (" + dw::anyCase("*.dat *.img *.ima *.dsk *.hdf *.adf *.adl *.adm *.ads *.ssd *.dsd *.bin *.imd *.td0 *.uef *.zip *.arc *.spk") +
+            ");;Tape images (" + dw::anyCase("*.uef") + ");;Zip files and Spark and ArcFS archives (" + dw::anyCase("*.zip *.arc *.spk *,ddc") + ");;All files (*)");
     if (p.isEmpty()) return;
     openInWindow(p);                            // each disc lives in its own window, so they can be dragged between
 }
@@ -124,6 +125,24 @@ dw::ui::DiscWindow::NotOpened MainWindow::handOverMessage(const QString &, const
     return m;
 }
 
+// An archive doesn't say that it has a password: some of its files just don't unpack. Asked until they all do, or Cancel:
+// it is open either way, with the ones that don't marked in the list.
+void MainWindow::askPassword() {
+    Acorn::ArchiveVolume *archive = m_doc.archive();
+    QString before;
+    while (const int locked = archive->lockedFiles()) {
+        const QString some = locked == archive->files() ? QString(locked == 1 ? "Its one file doesn't" : "None of its files")
+                                                        : QString("%1 of its %2 files don't").arg(locked).arg(archive->files());
+        const QString text = before + some + " unpack: damaged, or packed with a password.\n\nPassword (Cancel opens it without):";
+        bool ok = false;
+        const QString password = QInputDialog::getText(this, archive->shortName() + " archive", text, QLineEdit::Normal, QString(), &ok);
+        if (!ok) return;
+        const int opened = archive->unlock(password);
+        before = opened == 0 ? QString("That password opens none of them.\n\n")
+                             : QString("That password opened %1.\n\n").arg(opened);
+    }
+}
+
 bool MainWindow::openDocument(const QString &path, const dw::fs::Verdict &, const dw::fs::Candidate *pick, int force) {
     const DiskInfo info = pick ? diskInfo(*pick) : m_unknown;
     // the contents can't always tell (e.g. a blank disc): then detection uses the format's usual order
@@ -146,6 +165,7 @@ bool MainWindow::openDocument(const QString &path, const dw::fs::Verdict &, cons
         refresh(); updateUi();
         return false;
     }
+    if (m_doc.isArchive()) askPassword();
     m_opened = info;
     m_sidesHow = info.sides.doubleSided() ? sidesHow : QString();
     AppSettings().setValue("lastDir", QFileInfo(path).absolutePath());
@@ -189,9 +209,9 @@ void MainWindow::afterOpen(const QString &path) {
                                                    : "  Read-only: " + ro + "."), 15000);
         return;
     }
-    if (m_doc.isZip()) {
+    if (m_doc.isArchive()) {
         statusBar()->showMessage("Opened " + path + " - " + m_doc.info().description + ".  Drag its files onto a disc or into a folder; "
-                                 "nothing in the zip is changed.", 15000);
+                                 "nothing in the " + (m_doc.isZip() ? "zip" : "archive") + " is changed.", 15000);
         return;
     }
     if (m_img.isAdfs() && !r.ok()) {

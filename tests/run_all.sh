@@ -31,6 +31,7 @@ done
 python3 -I "$S/tests/make_testdata.py" all "$T" >/dev/null       # also makes /tmp/drop/proj: guitest2 needs it
 python3 -I "$S/tests/make_testdata.py" tape "$W/tp" >/dev/null   # a tape, apart: detecttest and agreetest take every file of $T
 python3 -I "$S/tests/make_testdata.py" zip "$W/tp" >/dev/null
+python3 -I "$S/tests/make_testdata.py" archives "$W/tp" >/dev/null
 "$B/mkimg/mkimg" "$T" >/dev/null; "$B/floptest/floptest" acorn800 "$T/g.a800" >/dev/null; "$B/floptest/floptest" hybrid640 "$T/f.hybrid" >/dev/null
 export QT_QPA_PLATFORM=offscreen
 run() { n=$1; shift; timeout 900 "$@" >"$W/$n.log" 2>&1; e=$?
@@ -62,7 +63,7 @@ run dostest "$B/dostest/dostest" "$(cpy "$R/scsi0.dat" hd.dat)"; rm -f "$W/t/hd.
 run guitest "$B/guitest/guitest" "$(cpy "$R/scsi0.dat" hd.dat)"; rm -f "$W/t/hd.dat"
 G=$W/g2; mkdir -p "$G"; cp "$T/blank40.dsd" "$G/a.dsd"; cp "$T/adfs_l.adl" "$G/b.adl"; mkfs.fat -C "$G/c.img" 720 >/dev/null
 cp "$R/scsi0.dat" "$G/d.dat"; cp "$T/trunc40.ssd" "$G/e.ssd"; cp "$T/f.hybrid" "$G/f.hybrid"; cp "$T/g.a800" "$G/g.a800"; cp "$R/M512_1.ADL" "$G/real640.adl"
-cp "$W/tp/t.uef" "$G/h.uef"; cp "$W/tp/"*.zip "$G"
+cp "$W/tp/t.uef" "$G/h.uef"; cp "$W/tp/"*.zip "$W/tp/"*.arc "$G"
 run guitest2 "$B/guitest2/guitest2" "$G" "$G/real640.adl"; rm -rf "$G"
 mkdir -p "$W/side"; run sidetest "$B/sidetest/sidetest" "$W/side" "$(cpy "$R/M512_1.ADL" s640.adl)" "$(cpy "$R/M512_3.IMG" s800.img)"
 python3 -I "$S/tests/sidecheck.py" "$W/side" >"$W/sidecheck.log" 2>&1 && echo "pass sidecheck" || fail+=(sidecheck)
@@ -98,6 +99,17 @@ if ls "$R"/ZIP/*.[zZ][iI][pP] >/dev/null 2>&1; then
   n=0; for z in "$R"/ZIP/*.[zZ][iI][pP] "$R"/ZIP/*/*.zip; do
     "$B/acorndw/acorndw" check "$z" >"$W/zip.log" 2>&1 && "$B/acorndw/acorndw" info "$z" --json | grep -q "with Acorn addresses" && n=$((n+1)) || { echo "FAIL zip $z"; fail+=(zip); }
   done; echo "pass real zips ($n)"
+fi
+# Spark and ArcFS archives (series acorn-archives): the real ones, likewise. Those with a password (nspark's, "james") open
+# without it, none of their files taken as read, and unpack whole with it
+if [ -d "$R/ARCHIVES" ]; then
+  n=0; for a in "$R"/ARCHIVES/*/*.[aA][rR][cC]; do
+    "$B/acorndw/acorndw" check "$a" >"$W/archive.log" 2>&1 && "$B/acorndw/acorndw" info "$a" --json | grep -q "with Acorn addresses" && n=$((n+1)) || { echo "FAIL archive $a"; fail+=(archive); }
+  done; echo "pass real archives ($n)"
+  n=0; for a in "$R"/ARCHIVES/nspark/*,3fb; do
+    "$B/acorndw/acorndw" check "$a" --json 2>/dev/null | grep -q '"0 of 6 files unpacked' \
+      && "$B/acorndw/acorndw" --password=james check "$a" --json | grep -q '"6 of 6 files unpacked' && n=$((n+1)) || { echo "FAIL garbled archive $a"; fail+=(archive); }
+  done; echo "pass garbled archives ($n)"
 fi
 # Archimedes floppies (series arc-1, arc-2): ADFS D, E and F read as RISC OS 3.11 reads them (the owner's discs and discs
 # made in Arculator, each with RISC OS's own manifest), written (blanks as RISC OS's, names, round trips, a seeded run

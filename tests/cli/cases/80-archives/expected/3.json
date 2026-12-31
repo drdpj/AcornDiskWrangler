@@ -1,0 +1,305 @@
+{
+    "changes": [
+    ],
+    "command": "ls",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "spark.arc",
+    "ok": true,
+    "result": {
+        "entries": [
+            {
+                "accessed": null,
+                "attrs": {
+                    "execute": false,
+                    "locked": false,
+                    "pubread": true,
+                    "pubwrite": true,
+                    "read": false,
+                    "write": false
+                },
+                "created": null,
+                "display": "$.APP",
+                "kind": "dir",
+                "modified": "2006-04-04T08:38:09",
+                "name": "APP",
+                "path": [
+                    "APP"
+                ],
+                "problem": null,
+                "size": 0,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "12345678",
+                    "execute": false,
+                    "load": "FFFFEB4E",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FEB",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.APP.!Run",
+                "kind": "file",
+                "modified": "2006-04-04T08:38:09",
+                "name": "!Run",
+                "path": [
+                    "APP",
+                    "!Run"
+                ],
+                "problem": null,
+                "size": 7,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "C9A43150",
+                    "execute": false,
+                    "load": "FFF1C73D",
+                    "locked": false,
+                    "pubread": true,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "1C7",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.APP.6502-Z80/BBC",
+                "kind": "file",
+                "modified": "1984-02-04T19:31:00",
+                "name": "6502-Z80/BBC",
+                "path": [
+                    "APP",
+                    "6502-Z80/BBC"
+                ],
+                "problem": null,
+                "size": 26,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "execute": false,
+                    "locked": false,
+                    "pubread": true,
+                    "pubwrite": true,
+                    "read": false,
+                    "write": false
+                },
+                "created": null,
+                "display": "$.APP.Empty",
+                "kind": "dir",
+                "modified": "2006-04-04T08:38:09",
+                "name": "Empty",
+                "path": [
+                    "APP",
+                    "Empty"
+                ],
+                "problem": null,
+                "size": 0,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "12345678",
+                    "execute": false,
+                    "load": "FFFFFF4E",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFF",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Compressed",
+                "kind": "file",
+                "modified": "2006-04-04T08:38:09",
+                "name": "Compressed",
+                "path": [
+                    "Compressed"
+                ],
+                "problem": null,
+                "size": 161333,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "12345678",
+                    "execute": false,
+                    "load": "FFFFFF4E",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFF",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Crunched",
+                "kind": "file",
+                "modified": "2006-04-04T08:38:09",
+                "name": "Crunched",
+                "path": [
+                    "Crunched"
+                ],
+                "problem": null,
+                "size": 161333,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "FFFF8023",
+                    "execute": false,
+                    "load": "FFFF1900",
+                    "locked": true,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "write": true
+                },
+                "created": null,
+                "display": "$.GAME",
+                "kind": "file",
+                "modified": "1994-05-06T07:08:10",
+                "name": "GAME",
+                "path": [
+                    "GAME"
+                ],
+                "problem": null,
+                "size": 600,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "12345678",
+                    "execute": false,
+                    "load": "FFFDDC4E",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "DDC",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Nested",
+                "kind": "file",
+                "modified": "2006-04-04T08:38:09",
+                "name": "Nested",
+                "path": [
+                    "Nested"
+                ],
+                "problem": null,
+                "size": 77,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "00000000",
+                    "execute": false,
+                    "load": "00005000",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "write": true
+                },
+                "created": null,
+                "display": "$.OldStored",
+                "kind": "file",
+                "modified": "1994-05-06T07:08:10",
+                "name": "OldStored",
+                "path": [
+                    "OldStored"
+                ],
+                "problem": null,
+                "size": 15,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "00000E00",
+                    "execute": false,
+                    "load": "00000E00",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Packed",
+                "kind": "file",
+                "modified": "1994-05-06T07:08:10",
+                "name": "Packed",
+                "path": [
+                    "Packed"
+                ],
+                "problem": null,
+                "size": 306,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                },
+                "created": null,
+                "display": "$.README/TXT",
+                "kind": "file",
+                "modified": "1994-05-06T07:08:10",
+                "name": "README/TXT",
+                "path": [
+                    "README/TXT"
+                ],
+                "problem": null,
+                "size": 3000,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "12345678",
+                    "execute": false,
+                    "load": "FFFFFF4E",
+                    "locked": false,
+                    "pubread": false,
+                    "pubwrite": false,
+                    "read": true,
+                    "type": "FFF",
+                    "write": true
+                },
+                "created": null,
+                "display": "$.Squashed",
+                "kind": "file",
+                "modified": "2006-04-04T08:38:09",
+                "name": "Squashed",
+                "path": [
+                    "Squashed"
+                ],
+                "problem": null,
+                "size": 161333,
+                "sizeExact": true
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "spark",
+    "warnings": [
+    ]
+}

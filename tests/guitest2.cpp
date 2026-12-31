@@ -175,6 +175,67 @@ static void zipFiles(const QString& d){
     for(MainWindow* w : {Z,I,A,S}) delete w;
 }
 
+// Spark and ArcFS archives (series acorn-archives) are as zips are: a window of their own, read-only, their files dragged
+// onto discs with their addresses; dropped on a disc's list the archive itself is added, on the menu bar it opens
+static void archives(const QString& d){
+    using Act=dw::ui::DiscWindow::Act;
+    struct Kind{ const char *file,*tab,*why; };
+    QString e; const QString adl=d+"/arc.adl";
+    CHECK(NewDisc::create(adl,NewDisc::AdfsL,"ARCS",false,&e));
+    MainWindow* A=openWin(adl); const int am=A->document()->adfsMount();
+    for(const Kind& k : {Kind{"spark.arc","Spark","Spark archives can only be read"},Kind{"arcfs.arc","ArcFS","ArcFS archives can only be read"}}){
+        MainWindow* W=openWin(d+"/"+k.file); auto* t=static_cast<DropTree*>(W->pane("Zip"));
+        CHECK(W->document()->isArchive() && !W->document()->isZip() && W->tabWidget()->count()==1 && W->tabWidget()->tabText(0)==k.tab);
+        CHECK(W->readOnlyReason()==k.why && !W->paneEditable(PaneZip));
+        QTreeWidgetItem* game=find(t,"GAME");
+        CHECK(game && game->text(1)=="LWR" && game->text(2).trimmed()=="FFFF1900" && game->text(3).trimmed()=="FFFF8023" && game->text(4).trimmed()=="600");
+        QTreeWidgetItem* nested=find(t,"Nested"); CHECK(nested && nested->childCount()==0 && nested->text(5).startsWith("DDC"));
+        t->clearSelection(); if(game) game->setSelected(true); pump();
+        for(Act a : {Act::Copy,Act::View,Act::Extract}) CHECK(W->action(a)->isEnabled());
+        for(Act a : {Act::AddFiles,Act::NewDirectory,Act::Paste,Act::Delete,Act::Rename,Act::Properties,Act::Save,Act::SaveAs,Act::DiscMap})
+            CHECK(!W->action(a)->isEnabled());
+        drag(*W,t,{"GAME","APP"},*A,wt::adfsTree(A));
+        const dw::fs::Entry g=onDisc(A,am,{"GAME"});
+        CHECK(g.size==600 && g.attrs["load"].toUInt()==0xFFFF1900 && g.attrs["exec"].toUInt()==0xFFFF8023 && g.attrs["locked"].toBool());
+        CHECK(onDisc(A,am,{"APP","!Run"}).attrs["load"].toUInt()==0xFFFFEB4E);
+        CHECK(QString(k.tab)=="Spark" ? onDisc(A,am,{"APP","6502-Z80/B"}).size==26 : onDisc(A,am,{"APP","Sub","Deep"}).size==8);
+        A->document()->revert(); pump();
+        delete W; }
+    delete A;
+    A=openWin(adl);
+    auto centre=[](MainWindow* w,QWidget* x){ return x->mapTo(w,x->rect().center()); };
+    const int n=wt::windows().size();
+    dropAt(A,centre(A,wt::adfsTree(A)),d+"/squeezed.arc");
+    CHECK(wt::windows().size()==n && onDisc(A,am,{"squeezed_a"}).size + onDisc(A,am,{"squeezed_arc"}).size==QFileInfo(d+"/squeezed.arc").size());
+    const QList<MainWindow*> before=wt::windows();
+    dropAt(A,centre(A,A->menuBar()),d+"/squeezed.arc");
+    MainWindow* made=nullptr; for(MainWindow* w : wt::windows()) if(!before.contains(w)) made=w;
+    CHECK(made && made->document()->isArchive());
+    if(made){ auto* t=static_cast<DropTree*>(made->pane("Zip")); CHECK(find(t,"Old") && find(t,"Old")->text(6).contains("can't be read")); made->close(); pump(); }
+    auto* bad=new MainWindow; bad->show(); pump();
+    whenModal<QMessageBox>([](QMessageBox* mb){ CHECK(mb->text().contains("newer kind")); mb->accept(); },"no message for a newer ArcFS archive");
+    CHECK(!bad->openFile(d+"/arcfs11.arc")); delete bad;
+    CHECK(A->save()); delete A;
+
+    // files with a password: asked for on opening, again after a wrong one, and Cancel opens it with them marked
+    auto answer=[](const QString& shown,const QString& password){ whenModal<QInputDialog>([shown,password](QInputDialog* q){
+        CHECK(q->labelText().contains(shown)); if(password.isEmpty()) q->reject(); else { q->setTextValue(password); q->accept(); } },"no password asked for"); };
+    auto marked=[](MainWindow* w){ int k=0; auto* t=static_cast<DropTree*>(w->pane("Zip"));
+        for(const char* f : {"One","Two","Plain"}) if(find(t,f) && find(t,f)->text(6).contains("password")) ++k;
+        return k; };
+    answer("2 of its 3 files don't",QString());
+    MainWindow* G=openWin(d+"/garbled2.arc"); CHECK(G->document()->isArchive() && marked(G)==2); delete G;
+    whenModal<QInputDialog>([answer](QInputDialog* wrong){                    // wrong, then one file's, then the other's
+        whenModal<QInputDialog>([answer](QInputDialog* q){
+            CHECK(q->labelText().contains("That password opens none")); answer("That password opened 1","Electron");
+            q->setTextValue("acorn"); q->accept(); },"not asked again after a wrong password");
+        wrong->setTextValue("wrong"); wrong->accept(); },"no password asked for");
+    G=openWin(d+"/garbled2.arc"); CHECK(marked(G)==0);
+    QByteArray one,two; CHECK(G->document()->archive()->read(dw::fs::Path({"One"}),&one,&e) && G->document()->archive()->read(dw::fs::Path({"Two"}),&two,&e)
+                              && one.size()==2000 && one==two);
+    delete G;
+}
+
 // A file and its .inf written where broken symbolic links have their names: the links are replaced (deliberate
 // change 24)
 static void overBrokenLinks(){
@@ -998,6 +1059,7 @@ int main(int argc,char**argv){
 
     // ---------------------------------------------------------------- zip files (series acorn-zip)
     zipFiles(d);
+    archives(d);
 
     // ---------------------------------------------------------------- files already there: Extract, New disc image
     extractAsks();

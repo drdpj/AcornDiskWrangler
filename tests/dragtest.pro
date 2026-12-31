@@ -11,7 +11,7 @@ SOURCES += dragtest.cpp ../src/mainwindow.cpp ../src/mainwindow_dos.cpp ../src/m
            ../src/diskformat.cpp ../src/adfs.cpp ../src/arcfs.cpp ../src/arcfs_dir.cpp ../src/arcfs_map.cpp \
            ../src/arcfs_write.cpp \
            ../src/arcvolume.cpp \
-           ../src/adfsvolume.cpp ../src/cfs.cpp ../src/cfsvolume.cpp ../src/zipvolume.cpp ../src/newdisc.cpp ../src/dragout.cpp \
+           ../src/adfsvolume.cpp ../src/cfs.cpp ../src/cfsvolume.cpp ../src/zipvolume.cpp ../src/archivevolume.cpp ../src/riscosvolume.cpp ../src/riscosarchive.cpp ../src/riscosunpack.cpp ../src/newdisc.cpp ../src/dragout.cpp \
            ../src/hostpolicy.cpp \
            ../src/cli/backend.cpp                    # acorndw's own backend: its put, run in-process (step 5l's check)
 HEADERS += ../src/mainwindow.h ../src/mainwindow_p.h ../src/viewer.h ../src/viewtext.h ../src/diskformat.h \

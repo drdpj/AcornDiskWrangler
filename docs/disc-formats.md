@@ -300,6 +300,30 @@ the load address, exec address, attributes (OS_File's, in the low byte; the rest
 The `.inf` and HostFS rules are the ones for files on the computer (`hostpolicy.h`), but a zip's times have no zone and are taken as RISC OS would show them.
 An `.atm` file's header isn't read in a zip. Files packed by the methods of old zip programs (shrink, reduce, implode) are listed but can't be read.
 
+## Spark and ArcFS archives (series acorn-archives)
+The archives of RISC OS's own archivers, both of file type &DDC, so told apart by their first bytes (`src/riscosarchive.h`). From nspark's manual pages
+`spark(5)` and `arcfs(5)`, corrected by 16 real archives from arcarc.nl and nspark's own four (`testdata/ARCHIVES`); nspark, the
+independent reader, gets the same files, bytes, addresses and access from all of them (`design/test-scripts/archives-nspark.py`).
+- **Spark:** a run of entries: &1A, method, name (13 bytes, zero ended), packed length (4), date, time, CRC (2 each), full length (4, not for method 1), and with bit 7 of
+  the method set load, exec and attributes (4 each); the data. What the real ones show that the description doesn't:
+  - they end with &1A &80, not &1A 0, and can have a few bytes after that;
+  - a folder is an archive stored in the archive with type &DDC, and so can a file be. **The checksum tells them apart:** a stored file's is right, a folder's is never
+    worked out (&600B from one program, 0 from others). nspark takes every such file for a folder.
+  - PC entries (bit 7 clear) can be mixed in. An archive with nothing else is Arc's own, not Spark's, and isn't opened. We have no real mixed one: made ones only.
+- **ArcFS:** `Archive` and a zero, the length of the headers, where the data starts, the versions needed, the format (0 or 10), 96 bytes in all; then a 36-byte header for each object:
+  method, name (11), full length, load, exec, attributes, packed length, information word. Method 0 ends a folder, 1 is a deleted object. Beyond the description:
+  - the information word's top bit doesn't make a folder: empty files have it too (`ROT13.ARC`). A folder also has &FFFFFFFF for both lengths;
+  - the checksum (top half of the attributes) can be 0 for want of one, for a file or for all of them (`STARTUP.ARC`). Such a file is only checked for its length, and `check` says how many;
+  - packed data can end in zeros that aren't part of it, which unpack to a few zeros too many;
+  - an LZW file's longest code is in the attributes' second byte, where Spark has it as the first byte of the data;
+  - format 10 has a second copy of each header before its data. We have no real one marked so, but archives marked 0 have those copies as well.
+- **Packing** (the method's low 7 bits): 1 and 2 stored; 3 runs (&90 n); 8 LZW of the runs, 12 bits; 9 LZW, 13 bits; &7F LZW as Unix compress, 16 bits. Real archives here use 2, 3, 8 and &7F; 1 and 9
+  are checked by nspark on made ones. 4 to 7 are old Arc's: listed, can't be read.
+- **Passwords:** the packed data exclusive-or'd with the password, over and over from its first byte for each file (ArcFS's LZW from its second: the first went with the byte for the longest code, which
+  ArcFS keeps elsewhere). In Spark that byte is taken as garbled too, or, as nspark has it, not: whichever gives the right checksum. We have no real garbled Spark archive. Nothing in an archive says that a file
+  has a password; it just doesn't unpack to its checksum. So opening one unpacks its files (up to 64 MB of them), and those that fail are marked "damaged, or packed with a password"
+  and a password asked for. Files can have different ones. A stored file with no checksum can't be told: it is given as it is.
+
 ## Behaviour that follows from the formats
 User-visible behaviour the README doesn't spell out:
 

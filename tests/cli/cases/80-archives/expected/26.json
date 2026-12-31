@@ -1,0 +1,73 @@
+{
+    "changes": [
+        {
+            "from": "Compressed",
+            "note": null,
+            "op": "add",
+            "path": "Compressed",
+            "vol": "arcfs"
+        },
+        {
+            "from": "Crunched",
+            "note": null,
+            "op": "add",
+            "path": "Crunched",
+            "vol": "arcfs"
+        },
+        {
+            "from": "Nested",
+            "note": null,
+            "op": "add",
+            "path": "Nested",
+            "vol": "arcfs"
+        },
+        {
+            "from": "Packed",
+            "note": null,
+            "op": "add",
+            "path": "Packed",
+            "vol": "arcfs"
+        }
+    ],
+    "command": "get",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "arcfs.arc",
+    "ok": true,
+    "result": {
+        "manifest": null,
+        "written": [
+            {
+                "from": "Compressed",
+                "host": "Compressed",
+                "sidecar": false,
+                "size": 161333
+            },
+            {
+                "from": "Crunched",
+                "host": "Crunched",
+                "sidecar": false,
+                "size": 161333
+            },
+            {
+                "from": "Nested",
+                "host": "Nested",
+                "sidecar": false,
+                "size": 216
+            },
+            {
+                "from": "Packed",
+                "host": "Packed",
+                "sidecar": false,
+                "size": 305
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "arcfs",
+    "warnings": [
+    ]
+}

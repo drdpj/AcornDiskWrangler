@@ -84,7 +84,7 @@ int MainWindow::paneOf(int mount) const {
     if (mount == m_doc.dfsMount(0)) return PaneDfs0;
     if (mount == m_doc.tapeMount()) return PaneTape;
     if (mount == m_doc.arcMount()) return PaneArc;
-    if (mount == m_doc.zipMount()) return PaneZip;
+    if (mount == m_doc.archiveMount()) return PaneZip;
     return -1;
 }
 
@@ -95,7 +95,7 @@ int MainWindow::mountOf(int pane) const {
     case PaneDfs1: return m_doc.dfsMount(1);
     case PaneTape: return m_doc.tapeMount();
     case PaneArc: return m_doc.arcMount();
-    case PaneZip: return m_doc.zipMount();
+    case PaneZip: return m_doc.archiveMount();
     default: return m_doc.dfsMount(0);
     }
 }
@@ -113,7 +113,7 @@ QString MainWindow::rootLabel(int mount) const {
     case PaneDfs0: return dw::rootLabel("Drive 0", m_doc.dfs(0).title());
     case PaneTape: return dw::rootLabel("Tape", QFileInfo(m_doc.path()).fileName());
     case PaneArc: return dw::rootLabel("$", m_doc.arc().discName());
-    case PaneZip: return dw::rootLabel("Zip", QFileInfo(m_doc.path()).fileName());
+    case PaneZip: return dw::rootLabel(m_doc.archive()->shortName(), QFileInfo(m_doc.path()).fileName());
     }
     return QString();
 }
@@ -155,7 +155,7 @@ void MainWindow::decorateRow(QTreeWidgetItem *it, int mount, const dw::fs::Path 
     switch (paneOf(mount)) {
     case PaneTape: decorateTapeRow(it, *entry, pos); break;
     case PaneArc: decorateArcRow(it, mount, path, pos); break;
-    case PaneZip: decorateZipRow(it, path, *entry); break;
+    case PaneZip: decorateArchiveRow(it, path, *entry); break;
     case PaneAdfs: decorateAdfsRow(it, mount, path, pos); break;
     case PaneDos: decorateDosRow(it, mount, path, pos); break;
     case PaneDfs1: decorateDfsRow(it, 1, *entry); break;
@@ -216,13 +216,13 @@ static QString typeAndDate(const dw::fs::Entry &e) {
     return e.modified.isValid() ? "      " + e.modified.toString("yyyy-MM-dd hh:mm") : QString();
 }
 
-// A zip's file or folder: all from its entry. Only a file with Acorn's addresses shows any.
-void MainWindow::decorateZipRow(QTreeWidgetItem *it, const dw::fs::Path &path, const dw::fs::Entry &entry) const {
+// An archive's file or folder: all from its entry. Only a file with Acorn's addresses shows any.
+void MainWindow::decorateArchiveRow(QTreeWidgetItem *it, const dw::fs::Path &path, const dw::fs::Entry &entry) const {
     static const struct { const char *key; char letter; } access[] = {{"locked", 'L'}, {"write", 'W'}, {"read", 'R'},
                                                                       {"execute", 'E'}, {"pubwrite", 'w'}, {"pubread", 'r'}};
-    const Acorn::ZipVolume *zip = m_doc.zip();
+    const Acorn::ArchiveVolume *archive = m_doc.archive();
     it->setIcon(0, style()->standardIcon(entry.isDir() ? QStyle::SP_DirIcon : QStyle::SP_FileIcon));
-    setRowRoles(it, zip->dirId(path.parent()), entry.name, entry.isDir(), entry.isDir() ? zip->dirId(path) : 0);
+    setRowRoles(it, archive->dirId(path.parent()), entry.name, entry.isDir(), entry.isDir() ? archive->dirId(path) : 0);
     it->setText(0, entry.shown());
     QString attr = entry.isDir() ? "D" : "";
     for (const auto &a : access) if (entry.attrs.value(a.key).toBool()) attr += QChar(a.letter);
@@ -431,7 +431,7 @@ QString MainWindow::title() const {                // as CP/M Disk Wrangler: "<f
 // The pane in use's reason (the document's words): the DOS or DFS volume shown, else the image and the ADFS side
 QString MainWindow::readOnlyReason() const {
     if (m_doc.isTape()) return m_doc.readOnlyWhy(m_doc.tapeMount());
-    if (zipActive()) return m_doc.readOnlyWhy(m_doc.zipMount());
+    if (archiveActive()) return m_doc.readOnlyWhy(m_doc.archiveMount());
     if (!m_img.isOpen()) return "no disc";
     if (arcActive()) return m_doc.readOnlyWhy(m_doc.arcMount());
     int ds = dfsSide();
@@ -442,7 +442,7 @@ QString MainWindow::readOnlyReason() const {
 
 void MainWindow::updateActions() {
     const bool tape = tapeActive(), arc = arcActive();
-    bool has = m_doc.isOpen(), ed = has && !zipActive() && (tape ? paneEditable(PaneTape) : arc ? paneEditable(PaneArc) : m_img.editable());
+    bool has = m_doc.isOpen(), ed = has && !archiveActive() && (tape ? paneEditable(PaneTape) : arc ? paneEditable(PaneArc) : m_img.editable());
     int ds = dfsSide();
     bool dosPane = dosActive();
     bool canEdit = tape ? paneEditable(PaneTape) : arc ? paneEditable(PaneArc) : dosPane ? dosEditable() : (ds >= 0 ? dfsEditable(ds) : (ed && m_img.isAdfs() && !m_img.adfsLocked()));
@@ -453,10 +453,10 @@ void MainWindow::updateActions() {
     m_actAddFiles->setEnabled(canEdit);
     m_actAddFolder->setEnabled(canEdit && !tape);    // a tape has no folders
     m_actNewDir->setEnabled(canEdit && ds < 0 && !tape);      // DFS and tapes have no directories
-    m_actSaveAs->setEnabled(!zipActive());
+    m_actSaveAs->setEnabled(!archiveActive());
     m_actCheck->setEnabled(has);
     m_actExtract->setEnabled(has);
-    bool sel = tape || zipActive() ? !ct->selectedItems().isEmpty() : arc ? !m_arcTree->selectedItems().isEmpty()
+    bool sel = tape || archiveActive() ? !ct->selectedItems().isEmpty() : arc ? !m_arcTree->selectedItems().isEmpty()
                     : dosPane ? !dosSelected().isEmpty() : (ds >= 0 ? !dfsSelected().isEmpty() : !selectedObjects().isEmpty());
     m_actCopy->setEnabled(has && sel);
     m_actPaste->setEnabled(canEdit && clipboardUsable());
@@ -502,7 +502,7 @@ QStringList MainWindow::statusVariants() const {
         if (!readOnlyReason().isEmpty()) s += "  -  read-only: " + readOnlyReason();
         return {s};
     }
-    if (zipActive()) return {m_doc.info().description + "  -  read-only: " + readOnlyReason()};
+    if (archiveActive()) return {m_doc.info().description + "  -  read-only: " + readOnlyReason()};
     if (arcActive()) {
         const Arc::Disc &a = m_doc.arc();
         QString s = QString("%1 - %2 free of %3 (largest block %4), boot %5")
@@ -551,7 +551,7 @@ void MainWindow::presentStatus(const QStringList &variants) { m_status->setText(
 
 QTreeWidget *MainWindow::currentTree() const {
     if (tapeActive()) return m_tapeTree;
-    if (zipActive()) return m_zipTree;
+    if (archiveActive()) return m_archiveTree;
     if (arcActive()) return m_arcTree;
     if (dosActive()) return m_dosTree;
     if (dfsSide() >= 0) return m_dfsTree;

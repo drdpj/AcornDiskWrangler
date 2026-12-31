@@ -48,6 +48,8 @@ static QString kindId(const DiskInfo &i) {
     case DiskInfo::TorchCpn: return "torch-cpn";
     case DiskInfo::Tape: return "tape";
     case DiskInfo::Zip: return "zip";
+    case DiskInfo::SparkArchive: return "spark";
+    case DiskInfo::ArcFsArchive: return "arcfs";
     case DiskInfo::ForeignTape: return "foreign-tape";
     case DiskInfo::Arc:                           // an Archimedes floppy: "adfs-d", "adfs-e", "adfs-f"
         return i.arcFormat == Arc::Format::D ? "adfs-d" : i.arcFormat == Arc::Format::F ? "adfs-f" : "adfs-e";
@@ -85,7 +87,7 @@ public:
 
     bool convertSides(const QString &toSides, QString *err, int *exit) override {
         if (od.isTape()) { *err = "a tape has no sides"; *exit = ExitUnsupported; return false; }
-        if (od.isZip()) { *err = "a zip file has no sides"; *exit = ExitUnsupported; return false; }
+        if (od.isArchive()) { *err = od.archive()->aKind() + " has no sides"; *exit = ExitUnsupported; return false; }
         if (od.info().kind == DiskInfo::Arc && toSides == "sequential") {
             *err = "an Archimedes floppy image is always in disc-address order, its sides interleaved";
             *exit = ExitUnsupported;
@@ -100,7 +102,11 @@ public:
         using dw::device::Kind;
         const DiskInfo &info = od.info();
         if (od.isTape()) { *err = "a tape can't be converted into a disc image: copy its files instead"; *exit = ExitUnsupported; return false; }
-        if (od.isZip()) { *err = "a zip file can't be converted into a disc image: copy its files instead"; *exit = ExitUnsupported; return false; }
+        if (od.isArchive()) {
+            *err = od.archive()->aKind() + " can't be converted into a disc image: copy its files instead";
+            *exit = ExitUnsupported;
+            return false;
+        }
         const Kind from = od.image().container().kind();
         Kind to = from;
         if (o.container == "raw") to = Kind::Raw;
@@ -158,8 +164,8 @@ OpenOutcome Backend::open(const QString &path, const OpenOptions &o) {
             out.container = k;
         }
     }
-    if (best.kind == DiskInfo::Zip)
-        out.container = QJsonObject{{"kind", "zip"}, {"name", "zip"}, {"size", double(QFileInfo(path).size())}, {"readOnly", true}};
+    if (best.isArchive())
+        out.container = QJsonObject{{"kind", kindId(best)}, {"name", kindId(best)}, {"size", double(QFileInfo(path).size())}, {"readOnly", true}};
     resolveVerdict(v, o.fs, &out);
     if (out.status != OpenOutcome::Ok) return out;
     const dw::fs::Candidate &cand = v.ranked[out.chosen];
@@ -168,6 +174,12 @@ OpenOutcome Backend::open(const QString &path, const OpenOptions &o) {
     if (force >= 0 && info.sides.doubleSided()) info.sidesForced = true;
     std::unique_ptr<Image> img(new Image(path));
     if (!img->od.open(path, info, &err)) { out.status = OpenOutcome::Failed; out.message = err; return out; }
+    Acorn::ArchiveVolume *archive = img->od.archive();
+    if (!o.password.isEmpty() && archive && archive->lockedFiles() > 0 && archive->unlock(o.password) == 0) {
+        out.status = OpenOutcome::Failed;
+        out.message = "--password: it opens none of the files that don't unpack";
+        return out;
+    }
     out.image = std::move(img);
     return out;
 }

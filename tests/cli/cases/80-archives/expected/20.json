@@ -1,0 +1,58 @@
+{
+    "changes": [
+    ],
+    "command": "ls",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img2.ssd",
+    "ok": true,
+    "result": {
+        "entries": [
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "00000",
+                    "load": "05000",
+                    "locked": false
+                },
+                "created": null,
+                "display": "$.OldStor",
+                "kind": "file",
+                "modified": null,
+                "name": "$.OldStor",
+                "path": [
+                    "$.OldStor"
+                ],
+                "problem": null,
+                "size": 15,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "exec": "38023",
+                    "load": "31900",
+                    "locked": true
+                },
+                "created": null,
+                "display": "$.GAME",
+                "kind": "file",
+                "modified": null,
+                "name": "$.GAME",
+                "path": [
+                    "$.GAME"
+                ],
+                "problem": null,
+                "size": 600,
+                "sizeExact": true
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "drive 0",
+    "warnings": [
+    ]
+}

@@ -37,11 +37,11 @@ add_executable(acorndiskwrangler MACOSX_BUNDLE ${ACORNDISKWRANGLER_RC} ${ACORNDI
     src/viewer.cpp src/viewtext.cpp src/adfs.cpp src/arcfs.cpp src/arcfs_dir.cpp src/arcfs_map.cpp
     src/arcfs_write.cpp src/arcvolume.cpp
     src/adfsvolume.cpp
-    src/cfs.cpp src/cfsvolume.cpp src/zipvolume.cpp src/icon.cpp src/newdisc.cpp src/dragout.cpp src/hostpolicy.cpp
+    src/cfs.cpp src/cfsvolume.cpp src/zipvolume.cpp src/archivevolume.cpp src/riscosvolume.cpp src/riscosarchive.cpp src/riscosunpack.cpp src/icon.cpp src/newdisc.cpp src/dragout.cpp src/hostpolicy.cpp
     src/mainwindow_open.cpp src/mainwindow_tree.cpp
     src/mainwindow_files.cpp src/mainwindow_props.cpp
     src/icon.h src/mainwindow.h src/mainwindow_p.h src/viewer.h src/viewtext.h src/diskformat.h src/adfs.h
-    src/arcfs.h src/arcfs_p.h src/arcvolume.h src/adfsflags.h src/adfsvolume.h src/cfs.h src/cfsvolume.h src/zipvolume.h
+    src/arcfs.h src/arcfs_p.h src/arcvolume.h src/adfsflags.h src/adfsvolume.h src/cfs.h src/cfsvolume.h src/zipvolume.h src/archivevolume.h src/riscosvolume.h src/riscosarchive.h src/riscosunpack.h
     src/newdisc.h src/dragout.h src/hostpolicy.h)
 if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/licences-bundled.qrc)   # a release build's library licences (ci/)
     target_sources(acorndiskwrangler PRIVATE licences-bundled.qrc)
@@ -60,11 +60,11 @@ install(TARGETS acorndiskwrangler RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} BU
 # acorndw: the command-line program (QtCore only; no window, no display). Built beside the GUI program.
 add_executable(acorndw src/cli/main.cpp src/cli/backend.cpp src/diskformat.cpp src/adfs.cpp src/arcfs.cpp
     src/arcfs_dir.cpp src/arcfs_map.cpp src/arcfs_write.cpp src/arcvolume.cpp src/adfsvolume.cpp src/cfs.cpp
-    src/cfsvolume.cpp src/zipvolume.cpp
+    src/cfsvolume.cpp src/zipvolume.cpp src/archivevolume.cpp src/riscosvolume.cpp src/riscosarchive.cpp src/riscosunpack.cpp
     src/newdisc.cpp
     src/hostpolicy.cpp
     src/cli/backend.h src/diskformat.h src/adfs.h src/arcfs.h src/arcfs_p.h src/arcvolume.h src/adfsflags.h
-    src/adfsvolume.h src/cfs.h src/cfsvolume.h src/zipvolume.h src/newdisc.h src/hostpolicy.h)
+    src/adfsvolume.h src/cfs.h src/cfsvolume.h src/zipvolume.h src/archivevolume.h src/riscosvolume.h src/riscosarchive.h src/riscosunpack.h src/newdisc.h src/hostpolicy.h)
 target_compile_definitions(acorndw PRIVATE APP_VERSION="${APP_VERSION}")
 target_link_libraries(acorndw DiskWrangler::Cli DiskWrangler::Dfs DiskWrangler::Fat DiskWrangler::Tape DiskWrangler::Archive Qt${QT_VERSION_MAJOR}::Core)
 if(WIN32)

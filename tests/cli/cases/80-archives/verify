@@ -1,0 +1,15 @@
+#!/bin/bash
+# What was unpacked, against what make_testdata.py packed (every method the same text), and the archives unchanged
+python3 -I - <<'PY'
+import os
+r = lambda p: open(p, 'rb').read()
+text = r('out/packed/Crunched')
+assert len(text) > 150000 and text.endswith(b'aaaaaaaaaaaaa')
+for p in ('packed/Squashed', 'packed/Compressed', 'arcfs/Crunched', 'arcfs/Compressed'): assert r('out/' + p) == text, p
+assert r('out/packed/Packed') == b'\x90 and' + bytes(300) + b'\x90' and r('out/arcfs/Packed') == b'\x90 and' + bytes(300)
+assert r('out/packed/Nested')[:1] == b'\x1A' and r('out/arcfs/Nested')[:8] == b'Archive\0'
+assert r('out/locked/Stored') == text[:2000]
+assert r('spark.arc').count(r('out/inf/GAME')) == 1
+PY
+python3 -I "$TESTS/make_testdata.py" archives again
+for a in again/*.arc; do cmp "$(basename "$a")" "$a"; done

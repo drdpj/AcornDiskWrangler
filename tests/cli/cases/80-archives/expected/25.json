@@ -1,0 +1,86 @@
+{
+    "changes": [
+        {
+            "from": "Compressed",
+            "note": null,
+            "op": "add",
+            "path": "Compressed",
+            "vol": "spark"
+        },
+        {
+            "from": "Crunched",
+            "note": null,
+            "op": "add",
+            "path": "Crunched",
+            "vol": "spark"
+        },
+        {
+            "from": "Nested",
+            "note": null,
+            "op": "add",
+            "path": "Nested",
+            "vol": "spark"
+        },
+        {
+            "from": "Packed",
+            "note": null,
+            "op": "add",
+            "path": "Packed",
+            "vol": "spark"
+        },
+        {
+            "from": "Squashed",
+            "note": null,
+            "op": "add",
+            "path": "Squashed",
+            "vol": "spark"
+        }
+    ],
+    "command": "get",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "spark.arc",
+    "ok": true,
+    "result": {
+        "manifest": null,
+        "written": [
+            {
+                "from": "Compressed",
+                "host": "Compressed",
+                "sidecar": false,
+                "size": 161333
+            },
+            {
+                "from": "Crunched",
+                "host": "Crunched",
+                "sidecar": false,
+                "size": 161333
+            },
+            {
+                "from": "Nested",
+                "host": "Nested",
+                "sidecar": false,
+                "size": 77
+            },
+            {
+                "from": "Packed",
+                "host": "Packed",
+                "sidecar": false,
+                "size": 306
+            },
+            {
+                "from": "Squashed",
+                "host": "Squashed",
+                "sidecar": false,
+                "size": 161333
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": "spark",
+    "warnings": [
+    ]
+}

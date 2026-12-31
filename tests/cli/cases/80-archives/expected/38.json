@@ -1,0 +1,192 @@
+{
+    "changes": [
+    ],
+    "command": "info",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "spark.arc",
+    "ok": true,
+    "result": {
+        "app": {
+            "description": "Spark archive: 10 files, with Acorn addresses",
+            "fullSize": 0,
+            "kind": "spark",
+            "notes": [
+            ],
+            "sides": {
+                "confirmed": true,
+                "doubleSided": false,
+                "forced": false,
+                "order": null
+            }
+        },
+        "candidates": [
+            {
+                "description": "Spark archive",
+                "evidence": [
+                    "it begins as a Spark archive does"
+                ],
+                "fsId": "spark",
+                "name": "Spark",
+                "notes": [
+                ],
+                "probe": "spark",
+                "safeToWrite": true,
+                "supported": true,
+                "tier": "certain"
+            }
+        ],
+        "chosen": {
+            "description": "Spark archive",
+            "evidence": [
+                "it begins as a Spark archive does"
+            ],
+            "fsId": "spark",
+            "name": "Spark",
+            "notes": [
+            ],
+            "probe": "spark",
+            "safeToWrite": true,
+            "supported": true,
+            "tier": "certain"
+        },
+        "container": {
+            "kind": "spark",
+            "name": "spark",
+            "readOnly": true,
+            "size": 65128
+        },
+        "owner": null,
+        "verdict": "open",
+        "volumes": [
+            {
+                "caps": {
+                    "contiguousOnly": false,
+                    "dates": true,
+                    "dirs": true,
+                    "maxEntriesPerDir": -1,
+                    "namespaces": false,
+                    "rename": false,
+                    "renameAcrossDirs": false,
+                    "settableDates": false,
+                    "title": false
+                },
+                "fileAttrSpecs": [
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": true,
+                        "editable": false,
+                        "key": "locked",
+                        "label": "Locked",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": true,
+                        "editable": false,
+                        "key": "write",
+                        "label": "Write",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": true,
+                        "editable": false,
+                        "key": "read",
+                        "label": "Read",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": true,
+                        "editable": false,
+                        "key": "execute",
+                        "label": "Execute",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": true,
+                        "editable": false,
+                        "key": "pubwrite",
+                        "label": "Public write",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": true,
+                        "editable": false,
+                        "key": "pubread",
+                        "label": "Public read",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": false,
+                        "key": "load",
+                        "label": "Load",
+                        "type": "hex"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": false,
+                        "key": "exec",
+                        "label": "Exec",
+                        "type": "hex"
+                    },
+                    {
+                        "bits": 12,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": false,
+                        "key": "type",
+                        "label": "Type",
+                        "type": "hex"
+                    }
+                ],
+                "fsId": "spark",
+                "info": {
+                    "entriesFree": -1,
+                    "free": 0,
+                    "largestFree": -1,
+                    "title": "",
+                    "total": 488030
+                },
+                "label": "spark",
+                "readOnly": true,
+                "readOnlyWhy": "Spark archives can only be read",
+                "vol": "spark",
+                "volumeAttrSpecs": [
+                ],
+                "volumeAttrs": {
+                }
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "acorndw",
+    "vol": null,
+    "warnings": [
+    ]
+}
